@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-22
+
 ### Added
 
 - Pair Herald TVs, found automatically or by address.
@@ -11,4 +13,5 @@
 - Scene triggers: TV button pressed, and TV remote key pressed.
 - TV device: screen, Do Not Disturb, and a speaker for the spoken messages of Gladys.
 
-[Unreleased]: https://github.com/iwinties/gladys-herald/commits/main
+[Unreleased]: https://github.com/iwinties/gladys-herald/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/iwinties/gladys-herald/releases/tag/v0.1.0
