@@ -1,0 +1,2221 @@
+{
+  "manifest_version": 1,
+  "type": "device",
+  "name": "Herald",
+  "description": {
+    "en": "Show notifications, questions and cameras on your TV from your scenes.",
+    "fr": "Affichez notifications, questions et caméras sur votre TV depuis vos scènes."
+  },
+  "version": "0.0.0",
+  "docker_image": "ghcr.io/iwinties/gladys-herald:0.0.0",
+  "gladys_version": ">=5.3.0",
+  "cover_image": "https://raw.githubusercontent.com/iwinties/gladys-herald/main/cover.png",
+  "categories": ["notifications", "multimedia", "security"],
+  "keywords": [
+    "Android TV",
+    "Google TV",
+    "Fire TV",
+    "Samsung",
+    "LG webOS",
+    "Tizen",
+    "télévision",
+    "doorbell",
+    "sonnette",
+    "popup"
+  ],
+  "transports": ["local"],
+  "network_discovery": [
+    {
+      "type": "mdns",
+      "service": "_herald._tcp"
+    }
+  ],
+  "config_schema": [
+    {
+      "key": "intro",
+      "type": "section",
+      "label": {
+        "en": "Pair a TV",
+        "fr": "Appairer une TV"
+      },
+      "description": {
+        "en": "Install Herald on the TV and keep the TV on. Show a pairing code, check the 16 characters on the TV, then enter the code.",
+        "fr": "Installez Herald sur la TV et laissez-la allumée. Affichez un code d'appairage, vérifiez les 16 caractères sur la TV, puis saisissez le code."
+      },
+      "links": [
+        {
+          "url": "https://github.com/iwinties/herald",
+          "label": {
+            "en": "Get Herald",
+            "fr": "Obtenir Herald"
+          }
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "key": "start_pairing",
+      "label": {
+        "en": "1. Show a pairing code",
+        "fr": "1. Afficher un code d'appairage"
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "address",
+          "type": "string",
+          "label": {
+            "en": "TV address",
+            "fr": "Adresse de la TV"
+          },
+          "description": {
+            "en": "Leave empty to look for the TV on your network.",
+            "fr": "Laissez vide pour chercher la TV sur votre réseau."
+          },
+          "placeholder": {
+            "en": "192.168.1.20",
+            "fr": "192.168.1.20"
+          }
+        }
+      ]
+    },
+    {
+      "key": "finish_pairing",
+      "label": {
+        "en": "2. Enter the code",
+        "fr": "2. Saisir le code"
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "code",
+          "type": "string",
+          "label": {
+            "en": "Code shown on the TV",
+            "fr": "Code affiché sur la TV"
+          },
+          "required": true,
+          "placeholder": {
+            "en": "123456",
+            "fr": "123456"
+          }
+        }
+      ]
+    },
+    {
+      "key": "test_notification",
+      "label": {
+        "en": "Send a test notification",
+        "fr": "Envoyer une notification de test"
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "tv",
+          "type": "select",
+          "label": {
+            "en": "TV",
+            "fr": "TV"
+          },
+          "source": "devices",
+          "description": {
+            "en": "Can stay empty with a single TV. Add a TV from the Discovery tab to see it here.",
+            "fr": "Peut rester vide avec une seule TV. Ajoutez une TV depuis l'onglet Découverte pour la voir ici."
+          }
+        }
+      ]
+    },
+    {
+      "key": "unpair_tv",
+      "label": {
+        "en": "Unpair a TV",
+        "fr": "Supprimer l'appairage d'une TV"
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "tv",
+          "type": "select",
+          "label": {
+            "en": "TV",
+            "fr": "TV"
+          },
+          "source": "devices",
+          "description": {
+            "en": "Can stay empty with a single TV. Add a TV from the Discovery tab to see it here.",
+            "fr": "Peut rester vide avec une seule TV. Ajoutez une TV depuis l'onglet Découverte pour la voir ici."
+          }
+        }
+      ]
+    },
+    {
+      "key": "save_camera",
+      "label": {
+        "en": "Save a camera",
+        "fr": "Enregistrer une caméra"
+      },
+      "timeout_seconds": 10,
+      "fields": [
+        {
+          "key": "name",
+          "type": "string",
+          "label": {
+            "en": "Name",
+            "fr": "Nom"
+          },
+          "required": true,
+          "description": {
+            "en": "Type this name in your scenes. An existing name is replaced.",
+            "fr": "Saisissez ce nom dans vos scènes. Un nom existant est remplacé."
+          },
+          "placeholder": {
+            "en": "Gate",
+            "fr": "Portail"
+          }
+        },
+        {
+          "key": "address",
+          "type": "secret",
+          "label": {
+            "en": "Camera address",
+            "fr": "Adresse de la caméra"
+          },
+          "required": true,
+          "description": {
+            "en": "The TV connects to it directly. For example rtsp://user:password@192.168.1.30/stream",
+            "fr": "La TV s'y connecte directement. Par exemple rtsp://utilisateur:motdepasse@192.168.1.30/stream"
+          }
+        },
+        {
+          "key": "source",
+          "type": "select",
+          "label": {
+            "en": "Type",
+            "fr": "Type"
+          },
+          "default": "url",
+          "options": [
+            {
+              "value": "url",
+              "label": {
+                "en": "RTSP, HLS or video file",
+                "fr": "RTSP, HLS ou fichier vidéo"
+              }
+            },
+            {
+              "value": "whep",
+              "label": {
+                "en": "WebRTC (WHEP)",
+                "fr": "WebRTC (WHEP)"
+              }
+            },
+            {
+              "value": "mjpeg",
+              "label": {
+                "en": "MJPEG",
+                "fr": "MJPEG"
+              }
+            },
+            {
+              "value": "snapshot",
+              "label": {
+                "en": "Refreshed snapshot",
+                "fr": "Image rafraîchie"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "remove_camera",
+      "label": {
+        "en": "Remove a saved camera",
+        "fr": "Supprimer une caméra enregistrée"
+      },
+      "timeout_seconds": 10,
+      "fields": [
+        {
+          "key": "name",
+          "type": "string",
+          "label": {
+            "en": "Name",
+            "fr": "Nom"
+          },
+          "required": true
+        }
+      ]
+    }
+  ],
+  "scene_triggers": [
+    {
+      "key": "button_pressed",
+      "label": {
+        "en": "TV button pressed",
+        "fr": "Bouton pressé sur la TV"
+      },
+      "description": {
+        "en": "Someone pressed a button of a notification or camera sent by Gladys.",
+        "fr": "Quelqu'un a appuyé sur un bouton d'une notification ou d'une caméra envoyée par Gladys."
+      },
+      "fields": [
+        {
+          "key": "tv",
+          "type": "select",
+          "label": {
+            "en": "TV",
+            "fr": "TV"
+          },
+          "source": "devices"
+        },
+        {
+          "key": "button",
+          "type": "string",
+          "label": {
+            "en": "Button",
+            "fr": "Bouton"
+          },
+          "description": {
+            "en": "The exact text of the button.",
+            "fr": "Le texte exact du bouton."
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "button",
+          "type": "string",
+          "label": {
+            "en": "Button",
+            "fr": "Bouton"
+          }
+        },
+        {
+          "key": "tv_name",
+          "type": "string",
+          "label": {
+            "en": "TV name",
+            "fr": "Nom de la TV"
+          }
+        },
+        {
+          "key": "title",
+          "type": "string",
+          "label": {
+            "en": "Title",
+            "fr": "Titre"
+          }
+        },
+        {
+          "key": "card_id",
+          "type": "string",
+          "label": {
+            "en": "Card ID",
+            "fr": "Identifiant de la carte"
+          }
+        }
+      ]
+    },
+    {
+      "key": "remote_key",
+      "label": {
+        "en": "TV remote key pressed",
+        "fr": "Touche de la télécommande pressée"
+      },
+      "description": {
+        "en": "A key learned in Herald on the TV and set to send an event. Needs Herald Pro.",
+        "fr": "Une touche apprise dans Herald sur la TV et réglée pour envoyer un événement. Nécessite Herald Pro."
+      },
+      "fields": [
+        {
+          "key": "tv",
+          "type": "select",
+          "label": {
+            "en": "TV",
+            "fr": "TV"
+          },
+          "source": "devices"
+        },
+        {
+          "key": "key",
+          "type": "string",
+          "label": {
+            "en": "Key",
+            "fr": "Touche"
+          },
+          "description": {
+            "en": "The exact name of the key in Herald.",
+            "fr": "Le nom exact de la touche dans Herald."
+          }
+        },
+        {
+          "key": "gesture",
+          "type": "select",
+          "label": {
+            "en": "Gesture",
+            "fr": "Geste"
+          },
+          "options": [
+            {
+              "value": "press",
+              "label": {
+                "en": "Press",
+                "fr": "Appui"
+              }
+            },
+            {
+              "value": "double_press",
+              "label": {
+                "en": "Double press",
+                "fr": "Double appui"
+              }
+            },
+            {
+              "value": "hold",
+              "label": {
+                "en": "Hold",
+                "fr": "Appui long"
+              }
+            },
+            {
+              "value": "release",
+              "label": {
+                "en": "Release after a hold",
+                "fr": "Relâchement après un appui long"
+              }
+            }
+          ]
+        }
+      ],
+      "variables": [
+        {
+          "key": "key",
+          "type": "string",
+          "label": {
+            "en": "Key",
+            "fr": "Touche"
+          }
+        },
+        {
+          "key": "gesture",
+          "type": "string",
+          "label": {
+            "en": "Gesture",
+            "fr": "Geste"
+          }
+        },
+        {
+          "key": "tv_name",
+          "type": "string",
+          "label": {
+            "en": "TV name",
+            "fr": "Nom de la TV"
+          }
+        }
+      ]
+    }
+  ],
+  "scene_actions": [
+    {
+      "key": "show_notification",
+      "label": {
+        "en": "Show a notification on TV",
+        "fr": "Afficher une notification sur la TV"
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "tvs",
+          "type": "multi_select",
+          "label": {
+            "en": "TVs",
+            "fr": "TV"
+          },
+          "source": "devices",
+          "description": {
+            "en": "Leave empty for every paired TV.",
+            "fr": "Laissez vide pour toutes les TV appairées."
+          }
+        },
+        {
+          "key": "title",
+          "type": "string",
+          "label": {
+            "en": "Title",
+            "fr": "Titre"
+          }
+        },
+        {
+          "key": "message",
+          "type": "string",
+          "label": {
+            "en": "Message",
+            "fr": "Message"
+          }
+        },
+        {
+          "key": "icon",
+          "type": "select",
+          "label": {
+            "en": "Icon",
+            "fr": "Icône"
+          },
+          "options": [
+            {
+              "value": "none",
+              "label": {
+                "en": "None",
+                "fr": "Aucune"
+              }
+            },
+            {
+              "value": "info",
+              "label": {
+                "en": "Info",
+                "fr": "Info"
+              }
+            },
+            {
+              "value": "bell",
+              "label": {
+                "en": "Bell",
+                "fr": "Cloche"
+              }
+            },
+            {
+              "value": "door",
+              "label": {
+                "en": "Door",
+                "fr": "Porte"
+              }
+            },
+            {
+              "value": "camera",
+              "label": {
+                "en": "Camera",
+                "fr": "Caméra"
+              }
+            },
+            {
+              "value": "alarm",
+              "label": {
+                "en": "Alarm",
+                "fr": "Alarme"
+              }
+            },
+            {
+              "value": "warning",
+              "label": {
+                "en": "Warning",
+                "fr": "Avertissement"
+              }
+            },
+            {
+              "value": "home",
+              "label": {
+                "en": "Home",
+                "fr": "Maison"
+              }
+            },
+            {
+              "value": "media",
+              "label": {
+                "en": "Media",
+                "fr": "Média"
+              }
+            },
+            {
+              "value": "megaphone",
+              "label": {
+                "en": "Megaphone",
+                "fr": "Mégaphone"
+              }
+            },
+            {
+              "value": "person",
+              "label": {
+                "en": "Person",
+                "fr": "Personne"
+              }
+            },
+            {
+              "value": "package",
+              "label": {
+                "en": "Package",
+                "fr": "Colis"
+              }
+            },
+            {
+              "value": "tv",
+              "label": {
+                "en": "TV",
+                "fr": "TV"
+              }
+            },
+            {
+              "value": "timer",
+              "label": {
+                "en": "Timer",
+                "fr": "Minuteur"
+              }
+            },
+            {
+              "value": "check",
+              "label": {
+                "en": "Check mark",
+                "fr": "Coche"
+              }
+            }
+          ]
+        },
+        {
+          "key": "image",
+          "type": "string",
+          "label": {
+            "en": "Picture",
+            "fr": "Image"
+          },
+          "description": {
+            "en": "An address, or the last_value_string variable of a Gladys camera.",
+            "fr": "Une adresse, ou la variable last_value_string d'une caméra Gladys."
+          },
+          "placeholder": {
+            "en": "https://…",
+            "fr": "https://…"
+          }
+        },
+        {
+          "key": "position",
+          "type": "select",
+          "label": {
+            "en": "Position",
+            "fr": "Position"
+          },
+          "options": [
+            {
+              "value": "top_left",
+              "label": {
+                "en": "Top left",
+                "fr": "En haut à gauche"
+              }
+            },
+            {
+              "value": "top",
+              "label": {
+                "en": "Top",
+                "fr": "En haut"
+              }
+            },
+            {
+              "value": "top_right",
+              "label": {
+                "en": "Top right",
+                "fr": "En haut à droite"
+              }
+            },
+            {
+              "value": "left",
+              "label": {
+                "en": "Left",
+                "fr": "À gauche"
+              }
+            },
+            {
+              "value": "center",
+              "label": {
+                "en": "Center",
+                "fr": "Au centre"
+              }
+            },
+            {
+              "value": "right",
+              "label": {
+                "en": "Right",
+                "fr": "À droite"
+              }
+            },
+            {
+              "value": "bottom_left",
+              "label": {
+                "en": "Bottom left",
+                "fr": "En bas à gauche"
+              }
+            },
+            {
+              "value": "bottom",
+              "label": {
+                "en": "Bottom",
+                "fr": "En bas"
+              }
+            },
+            {
+              "value": "bottom_right",
+              "label": {
+                "en": "Bottom right",
+                "fr": "En bas à droite"
+              }
+            },
+            {
+              "value": "fullscreen",
+              "label": {
+                "en": "Full screen",
+                "fr": "Plein écran"
+              }
+            }
+          ]
+        },
+        {
+          "key": "duration",
+          "type": "number",
+          "label": {
+            "en": "Duration (s)",
+            "fr": "Durée (s)"
+          },
+          "description": {
+            "en": "0 keeps it until it is dismissed.",
+            "fr": "0 la garde jusqu'à ce qu'elle soit fermée."
+          },
+          "min": 0,
+          "max": 3600
+        },
+        {
+          "key": "priority",
+          "type": "select",
+          "label": {
+            "en": "Priority",
+            "fr": "Priorité"
+          },
+          "default": "normal",
+          "description": {
+            "en": "Critical is shown even in Do Not Disturb.",
+            "fr": "Critique est affichée même en mode Ne pas déranger."
+          },
+          "options": [
+            {
+              "value": "low",
+              "label": {
+                "en": "Low",
+                "fr": "Basse"
+              }
+            },
+            {
+              "value": "normal",
+              "label": {
+                "en": "Normal",
+                "fr": "Normale"
+              }
+            },
+            {
+              "value": "high",
+              "label": {
+                "en": "High",
+                "fr": "Haute"
+              }
+            },
+            {
+              "value": "critical",
+              "label": {
+                "en": "Critical",
+                "fr": "Critique"
+              }
+            }
+          ]
+        },
+        {
+          "key": "button_1",
+          "type": "string",
+          "label": {
+            "en": "Button 1",
+            "fr": "Bouton 1"
+          },
+          "description": {
+            "en": "Pressing it fires the \"TV button pressed\" trigger. 24 characters at most.",
+            "fr": "Un appui lance le déclencheur « Bouton pressé sur la TV ». 24 caractères au maximum."
+          }
+        },
+        {
+          "key": "button_2",
+          "type": "string",
+          "label": {
+            "en": "Button 2",
+            "fr": "Bouton 2"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "key": "tv_count",
+          "type": "number",
+          "label": {
+            "en": "Number of TVs",
+            "fr": "Nombre de TV"
+          }
+        },
+        {
+          "key": "card_id",
+          "type": "string",
+          "label": {
+            "en": "Card ID",
+            "fr": "Identifiant de la carte"
+          }
+        }
+      ]
+    },
+    {
+      "key": "ask",
+      "label": {
+        "en": "Ask a question on TV",
+        "fr": "Poser une question sur la TV"
+      },
+      "description": {
+        "en": "The scene waits for the answer. The first TV to answer wins.",
+        "fr": "La scène attend la réponse. La première TV qui répond l'emporte."
+      },
+      "timeout_seconds": 120,
+      "fields": [
+        {
+          "key": "tvs",
+          "type": "multi_select",
+          "label": {
+            "en": "TVs",
+            "fr": "TV"
+          },
+          "source": "devices",
+          "description": {
+            "en": "Leave empty for every paired TV.",
+            "fr": "Laissez vide pour toutes les TV appairées."
+          }
+        },
+        {
+          "key": "question",
+          "type": "string",
+          "label": {
+            "en": "Question",
+            "fr": "Question"
+          },
+          "required": true
+        },
+        {
+          "key": "message",
+          "type": "string",
+          "label": {
+            "en": "Details",
+            "fr": "Détails"
+          }
+        },
+        {
+          "key": "answer_1",
+          "type": "string",
+          "label": {
+            "en": "Answer 1",
+            "fr": "Réponse 1"
+          },
+          "required": true,
+          "description": {
+            "en": "24 characters at most.",
+            "fr": "24 caractères au maximum."
+          },
+          "placeholder": {
+            "en": "Yes",
+            "fr": "Oui"
+          }
+        },
+        {
+          "key": "answer_2",
+          "type": "string",
+          "label": {
+            "en": "Answer 2",
+            "fr": "Réponse 2"
+          },
+          "placeholder": {
+            "en": "No",
+            "fr": "Non"
+          }
+        },
+        {
+          "key": "wait",
+          "type": "number",
+          "label": {
+            "en": "Wait (s)",
+            "fr": "Attente (s)"
+          },
+          "default": 60,
+          "min": 5,
+          "max": 110
+        },
+        {
+          "key": "icon",
+          "type": "select",
+          "label": {
+            "en": "Icon",
+            "fr": "Icône"
+          },
+          "options": [
+            {
+              "value": "none",
+              "label": {
+                "en": "None",
+                "fr": "Aucune"
+              }
+            },
+            {
+              "value": "info",
+              "label": {
+                "en": "Info",
+                "fr": "Info"
+              }
+            },
+            {
+              "value": "bell",
+              "label": {
+                "en": "Bell",
+                "fr": "Cloche"
+              }
+            },
+            {
+              "value": "door",
+              "label": {
+                "en": "Door",
+                "fr": "Porte"
+              }
+            },
+            {
+              "value": "camera",
+              "label": {
+                "en": "Camera",
+                "fr": "Caméra"
+              }
+            },
+            {
+              "value": "alarm",
+              "label": {
+                "en": "Alarm",
+                "fr": "Alarme"
+              }
+            },
+            {
+              "value": "warning",
+              "label": {
+                "en": "Warning",
+                "fr": "Avertissement"
+              }
+            },
+            {
+              "value": "home",
+              "label": {
+                "en": "Home",
+                "fr": "Maison"
+              }
+            },
+            {
+              "value": "media",
+              "label": {
+                "en": "Media",
+                "fr": "Média"
+              }
+            },
+            {
+              "value": "megaphone",
+              "label": {
+                "en": "Megaphone",
+                "fr": "Mégaphone"
+              }
+            },
+            {
+              "value": "person",
+              "label": {
+                "en": "Person",
+                "fr": "Personne"
+              }
+            },
+            {
+              "value": "package",
+              "label": {
+                "en": "Package",
+                "fr": "Colis"
+              }
+            },
+            {
+              "value": "tv",
+              "label": {
+                "en": "TV",
+                "fr": "TV"
+              }
+            },
+            {
+              "value": "timer",
+              "label": {
+                "en": "Timer",
+                "fr": "Minuteur"
+              }
+            },
+            {
+              "value": "check",
+              "label": {
+                "en": "Check mark",
+                "fr": "Coche"
+              }
+            }
+          ]
+        },
+        {
+          "key": "position",
+          "type": "select",
+          "label": {
+            "en": "Position",
+            "fr": "Position"
+          },
+          "options": [
+            {
+              "value": "top_left",
+              "label": {
+                "en": "Top left",
+                "fr": "En haut à gauche"
+              }
+            },
+            {
+              "value": "top",
+              "label": {
+                "en": "Top",
+                "fr": "En haut"
+              }
+            },
+            {
+              "value": "top_right",
+              "label": {
+                "en": "Top right",
+                "fr": "En haut à droite"
+              }
+            },
+            {
+              "value": "left",
+              "label": {
+                "en": "Left",
+                "fr": "À gauche"
+              }
+            },
+            {
+              "value": "center",
+              "label": {
+                "en": "Center",
+                "fr": "Au centre"
+              }
+            },
+            {
+              "value": "right",
+              "label": {
+                "en": "Right",
+                "fr": "À droite"
+              }
+            },
+            {
+              "value": "bottom_left",
+              "label": {
+                "en": "Bottom left",
+                "fr": "En bas à gauche"
+              }
+            },
+            {
+              "value": "bottom",
+              "label": {
+                "en": "Bottom",
+                "fr": "En bas"
+              }
+            },
+            {
+              "value": "bottom_right",
+              "label": {
+                "en": "Bottom right",
+                "fr": "En bas à droite"
+              }
+            },
+            {
+              "value": "fullscreen",
+              "label": {
+                "en": "Full screen",
+                "fr": "Plein écran"
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "key": "answer_number",
+          "type": "number",
+          "label": {
+            "en": "Answer number",
+            "fr": "Numéro de la réponse"
+          },
+          "description": {
+            "en": "1 or 2, and 0 without an answer. Use it in \"Condition on variables\".",
+            "fr": "1 ou 2, et 0 sans réponse. À utiliser dans « Condition sur variables »."
+          }
+        },
+        {
+          "key": "answer",
+          "type": "string",
+          "label": {
+            "en": "Answer",
+            "fr": "Réponse"
+          }
+        },
+        {
+          "key": "tv_name",
+          "type": "string",
+          "label": {
+            "en": "TV name",
+            "fr": "Nom de la TV"
+          }
+        }
+      ]
+    },
+    {
+      "key": "show_camera",
+      "label": {
+        "en": "Show a camera on TV",
+        "fr": "Afficher une caméra sur la TV"
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "tvs",
+          "type": "multi_select",
+          "label": {
+            "en": "TVs",
+            "fr": "TV"
+          },
+          "source": "devices",
+          "description": {
+            "en": "Leave empty for every paired TV.",
+            "fr": "Laissez vide pour toutes les TV appairées."
+          }
+        },
+        {
+          "key": "camera",
+          "type": "string",
+          "label": {
+            "en": "Camera",
+            "fr": "Caméra"
+          },
+          "required": true,
+          "description": {
+            "en": "The name of a saved camera, an address, or the last_value_string variable of a Gladys camera.",
+            "fr": "Le nom d'une caméra enregistrée, une adresse, ou la variable last_value_string d'une caméra Gladys."
+          },
+          "placeholder": {
+            "en": "Gate",
+            "fr": "Portail"
+          }
+        },
+        {
+          "key": "source",
+          "type": "select",
+          "label": {
+            "en": "Type",
+            "fr": "Type"
+          },
+          "default": "url",
+          "options": [
+            {
+              "value": "url",
+              "label": {
+                "en": "RTSP, HLS or video file",
+                "fr": "RTSP, HLS ou fichier vidéo"
+              }
+            },
+            {
+              "value": "whep",
+              "label": {
+                "en": "WebRTC (WHEP)",
+                "fr": "WebRTC (WHEP)"
+              }
+            },
+            {
+              "value": "mjpeg",
+              "label": {
+                "en": "MJPEG",
+                "fr": "MJPEG"
+              }
+            },
+            {
+              "value": "snapshot",
+              "label": {
+                "en": "Refreshed snapshot",
+                "fr": "Image rafraîchie"
+              }
+            }
+          ],
+          "description": {
+            "en": "Only used with an address.",
+            "fr": "Utilisé seulement avec une adresse."
+          }
+        },
+        {
+          "key": "title",
+          "type": "string",
+          "label": {
+            "en": "Title",
+            "fr": "Titre"
+          }
+        },
+        {
+          "key": "position",
+          "type": "select",
+          "label": {
+            "en": "Position",
+            "fr": "Position"
+          },
+          "options": [
+            {
+              "value": "top_left",
+              "label": {
+                "en": "Top left",
+                "fr": "En haut à gauche"
+              }
+            },
+            {
+              "value": "top",
+              "label": {
+                "en": "Top",
+                "fr": "En haut"
+              }
+            },
+            {
+              "value": "top_right",
+              "label": {
+                "en": "Top right",
+                "fr": "En haut à droite"
+              }
+            },
+            {
+              "value": "left",
+              "label": {
+                "en": "Left",
+                "fr": "À gauche"
+              }
+            },
+            {
+              "value": "center",
+              "label": {
+                "en": "Center",
+                "fr": "Au centre"
+              }
+            },
+            {
+              "value": "right",
+              "label": {
+                "en": "Right",
+                "fr": "À droite"
+              }
+            },
+            {
+              "value": "bottom_left",
+              "label": {
+                "en": "Bottom left",
+                "fr": "En bas à gauche"
+              }
+            },
+            {
+              "value": "bottom",
+              "label": {
+                "en": "Bottom",
+                "fr": "En bas"
+              }
+            },
+            {
+              "value": "bottom_right",
+              "label": {
+                "en": "Bottom right",
+                "fr": "En bas à droite"
+              }
+            },
+            {
+              "value": "fullscreen",
+              "label": {
+                "en": "Full screen",
+                "fr": "Plein écran"
+              }
+            }
+          ]
+        },
+        {
+          "key": "size",
+          "type": "select",
+          "label": {
+            "en": "Size",
+            "fr": "Taille"
+          },
+          "options": [
+            {
+              "value": "small",
+              "label": {
+                "en": "Small",
+                "fr": "Petite"
+              }
+            },
+            {
+              "value": "medium",
+              "label": {
+                "en": "Medium",
+                "fr": "Moyenne"
+              }
+            },
+            {
+              "value": "large",
+              "label": {
+                "en": "Large",
+                "fr": "Grande"
+              }
+            },
+            {
+              "value": "full",
+              "label": {
+                "en": "Full width",
+                "fr": "Pleine largeur"
+              }
+            }
+          ]
+        },
+        {
+          "key": "duration",
+          "type": "number",
+          "label": {
+            "en": "Duration (s)",
+            "fr": "Durée (s)"
+          },
+          "description": {
+            "en": "0 keeps it until it is dismissed.",
+            "fr": "0 la garde jusqu'à ce qu'elle soit fermée."
+          },
+          "min": 0,
+          "max": 3600,
+          "default": 30
+        },
+        {
+          "key": "button_1",
+          "type": "string",
+          "label": {
+            "en": "Button 1",
+            "fr": "Bouton 1"
+          },
+          "description": {
+            "en": "Pressing it fires the \"TV button pressed\" trigger. 24 characters at most.",
+            "fr": "Un appui lance le déclencheur « Bouton pressé sur la TV ». 24 caractères au maximum."
+          }
+        },
+        {
+          "key": "button_2",
+          "type": "string",
+          "label": {
+            "en": "Button 2",
+            "fr": "Bouton 2"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "key": "tv_count",
+          "type": "number",
+          "label": {
+            "en": "Number of TVs",
+            "fr": "Nombre de TV"
+          }
+        },
+        {
+          "key": "card_id",
+          "type": "string",
+          "label": {
+            "en": "Card ID",
+            "fr": "Identifiant de la carte"
+          }
+        }
+      ]
+    },
+    {
+      "key": "show_cameras",
+      "label": {
+        "en": "Show several cameras on TV",
+        "fr": "Afficher plusieurs caméras sur la TV"
+      },
+      "description": {
+        "en": "Side by side, until they are dismissed.",
+        "fr": "Côte à côte, jusqu'à ce qu'elles soient fermées."
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "tvs",
+          "type": "multi_select",
+          "label": {
+            "en": "TVs",
+            "fr": "TV"
+          },
+          "source": "devices",
+          "description": {
+            "en": "Leave empty for every paired TV.",
+            "fr": "Laissez vide pour toutes les TV appairées."
+          }
+        },
+        {
+          "key": "camera_1",
+          "type": "string",
+          "label": {
+            "en": "Camera 1",
+            "fr": "Caméra 1"
+          },
+          "required": true,
+          "description": {
+            "en": "The name of a saved camera, or an RTSP or HLS address.",
+            "fr": "Le nom d'une caméra enregistrée, ou une adresse RTSP ou HLS."
+          }
+        },
+        {
+          "key": "camera_2",
+          "type": "string",
+          "label": {
+            "en": "Camera 2",
+            "fr": "Caméra 2"
+          }
+        },
+        {
+          "key": "camera_3",
+          "type": "string",
+          "label": {
+            "en": "Camera 3",
+            "fr": "Caméra 3"
+          }
+        },
+        {
+          "key": "camera_4",
+          "type": "string",
+          "label": {
+            "en": "Camera 4",
+            "fr": "Caméra 4"
+          }
+        },
+        {
+          "key": "title",
+          "type": "string",
+          "label": {
+            "en": "Title",
+            "fr": "Titre"
+          }
+        },
+        {
+          "key": "fullscreen",
+          "type": "boolean",
+          "label": {
+            "en": "Full screen",
+            "fr": "Plein écran"
+          },
+          "default": false
+        },
+        {
+          "key": "position",
+          "type": "select",
+          "label": {
+            "en": "Position",
+            "fr": "Position"
+          },
+          "options": [
+            {
+              "value": "top_left",
+              "label": {
+                "en": "Top left",
+                "fr": "En haut à gauche"
+              }
+            },
+            {
+              "value": "top",
+              "label": {
+                "en": "Top",
+                "fr": "En haut"
+              }
+            },
+            {
+              "value": "top_right",
+              "label": {
+                "en": "Top right",
+                "fr": "En haut à droite"
+              }
+            },
+            {
+              "value": "bottom_left",
+              "label": {
+                "en": "Bottom left",
+                "fr": "En bas à gauche"
+              }
+            },
+            {
+              "value": "bottom",
+              "label": {
+                "en": "Bottom",
+                "fr": "En bas"
+              }
+            },
+            {
+              "value": "bottom_right",
+              "label": {
+                "en": "Bottom right",
+                "fr": "En bas à droite"
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "key": "tv_count",
+          "type": "number",
+          "label": {
+            "en": "Number of TVs",
+            "fr": "Nombre de TV"
+          }
+        },
+        {
+          "key": "card_id",
+          "type": "string",
+          "label": {
+            "en": "Card ID",
+            "fr": "Identifiant de la carte"
+          }
+        }
+      ]
+    },
+    {
+      "key": "set_status",
+      "label": {
+        "en": "Show a status on TV",
+        "fr": "Afficher un statut sur la TV"
+      },
+      "description": {
+        "en": "A small line that stays in a corner of the screen.",
+        "fr": "Une petite ligne qui reste dans un coin de l'écran."
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "tvs",
+          "type": "multi_select",
+          "label": {
+            "en": "TVs",
+            "fr": "TV"
+          },
+          "source": "devices",
+          "description": {
+            "en": "Leave empty for every paired TV.",
+            "fr": "Laissez vide pour toutes les TV appairées."
+          }
+        },
+        {
+          "key": "name",
+          "type": "string",
+          "label": {
+            "en": "Name",
+            "fr": "Nom"
+          },
+          "required": true,
+          "description": {
+            "en": "Showing a status with the same name replaces it.",
+            "fr": "Afficher un statut du même nom le remplace."
+          },
+          "placeholder": {
+            "en": "Washer",
+            "fr": "Lave-linge"
+          }
+        },
+        {
+          "key": "text",
+          "type": "string",
+          "label": {
+            "en": "Text",
+            "fr": "Texte"
+          },
+          "description": {
+            "en": "40 characters at most.",
+            "fr": "40 caractères au maximum."
+          }
+        },
+        {
+          "key": "icon",
+          "type": "select",
+          "label": {
+            "en": "Icon",
+            "fr": "Icône"
+          },
+          "options": [
+            {
+              "value": "none",
+              "label": {
+                "en": "None",
+                "fr": "Aucune"
+              }
+            },
+            {
+              "value": "info",
+              "label": {
+                "en": "Info",
+                "fr": "Info"
+              }
+            },
+            {
+              "value": "bell",
+              "label": {
+                "en": "Bell",
+                "fr": "Cloche"
+              }
+            },
+            {
+              "value": "door",
+              "label": {
+                "en": "Door",
+                "fr": "Porte"
+              }
+            },
+            {
+              "value": "camera",
+              "label": {
+                "en": "Camera",
+                "fr": "Caméra"
+              }
+            },
+            {
+              "value": "alarm",
+              "label": {
+                "en": "Alarm",
+                "fr": "Alarme"
+              }
+            },
+            {
+              "value": "warning",
+              "label": {
+                "en": "Warning",
+                "fr": "Avertissement"
+              }
+            },
+            {
+              "value": "home",
+              "label": {
+                "en": "Home",
+                "fr": "Maison"
+              }
+            },
+            {
+              "value": "media",
+              "label": {
+                "en": "Media",
+                "fr": "Média"
+              }
+            },
+            {
+              "value": "megaphone",
+              "label": {
+                "en": "Megaphone",
+                "fr": "Mégaphone"
+              }
+            },
+            {
+              "value": "person",
+              "label": {
+                "en": "Person",
+                "fr": "Personne"
+              }
+            },
+            {
+              "value": "package",
+              "label": {
+                "en": "Package",
+                "fr": "Colis"
+              }
+            },
+            {
+              "value": "tv",
+              "label": {
+                "en": "TV",
+                "fr": "TV"
+              }
+            },
+            {
+              "value": "timer",
+              "label": {
+                "en": "Timer",
+                "fr": "Minuteur"
+              }
+            },
+            {
+              "value": "check",
+              "label": {
+                "en": "Check mark",
+                "fr": "Coche"
+              }
+            }
+          ]
+        },
+        {
+          "key": "color",
+          "type": "select",
+          "label": {
+            "en": "Color",
+            "fr": "Couleur"
+          },
+          "options": [
+            {
+              "value": "#FFFFFF",
+              "label": {
+                "en": "White",
+                "fr": "Blanc"
+              }
+            },
+            {
+              "value": "#4CAF50",
+              "label": {
+                "en": "Green",
+                "fr": "Vert"
+              }
+            },
+            {
+              "value": "#FFB300",
+              "label": {
+                "en": "Orange",
+                "fr": "Orange"
+              }
+            },
+            {
+              "value": "#F44336",
+              "label": {
+                "en": "Red",
+                "fr": "Rouge"
+              }
+            },
+            {
+              "value": "#42A5F5",
+              "label": {
+                "en": "Blue",
+                "fr": "Bleu"
+              }
+            }
+          ]
+        },
+        {
+          "key": "countdown",
+          "type": "number",
+          "label": {
+            "en": "Countdown (min)",
+            "fr": "Compte à rebours (min)"
+          },
+          "min": 1,
+          "max": 1440
+        },
+        {
+          "key": "expires",
+          "type": "number",
+          "label": {
+            "en": "Remove after (min)",
+            "fr": "Retirer après (min)"
+          },
+          "description": {
+            "en": "Leave empty to keep it until it is removed, or until the end of the countdown.",
+            "fr": "Laissez vide pour le garder jusqu'à son retrait, ou jusqu'à la fin du compte à rebours."
+          },
+          "min": 0,
+          "max": 10080
+        },
+        {
+          "key": "position",
+          "type": "select",
+          "label": {
+            "en": "Position",
+            "fr": "Position"
+          },
+          "options": [
+            {
+              "value": "top_left",
+              "label": {
+                "en": "Top left",
+                "fr": "En haut à gauche"
+              }
+            },
+            {
+              "value": "top",
+              "label": {
+                "en": "Top",
+                "fr": "En haut"
+              }
+            },
+            {
+              "value": "top_right",
+              "label": {
+                "en": "Top right",
+                "fr": "En haut à droite"
+              }
+            },
+            {
+              "value": "bottom_left",
+              "label": {
+                "en": "Bottom left",
+                "fr": "En bas à gauche"
+              }
+            },
+            {
+              "value": "bottom",
+              "label": {
+                "en": "Bottom",
+                "fr": "En bas"
+              }
+            },
+            {
+              "value": "bottom_right",
+              "label": {
+                "en": "Bottom right",
+                "fr": "En bas à droite"
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "key": "tv_count",
+          "type": "number",
+          "label": {
+            "en": "Number of TVs",
+            "fr": "Nombre de TV"
+          }
+        }
+      ]
+    },
+    {
+      "key": "clear_status",
+      "label": {
+        "en": "Remove a status from TV",
+        "fr": "Retirer un statut de la TV"
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "tvs",
+          "type": "multi_select",
+          "label": {
+            "en": "TVs",
+            "fr": "TV"
+          },
+          "source": "devices",
+          "description": {
+            "en": "Leave empty for every paired TV.",
+            "fr": "Laissez vide pour toutes les TV appairées."
+          }
+        },
+        {
+          "key": "name",
+          "type": "string",
+          "label": {
+            "en": "Name",
+            "fr": "Nom"
+          },
+          "description": {
+            "en": "Leave empty for every status shown by Gladys.",
+            "fr": "Laissez vide pour tous les statuts affichés par Gladys."
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "key": "status_count",
+          "type": "number",
+          "label": {
+            "en": "Number of statuses",
+            "fr": "Nombre de statuts"
+          }
+        }
+      ]
+    },
+    {
+      "key": "speak",
+      "label": {
+        "en": "Speak on TV",
+        "fr": "Parler sur la TV"
+      },
+      "description": {
+        "en": "Uses the voice installed on the TV.",
+        "fr": "Utilise la voix installée sur la TV."
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "tvs",
+          "type": "multi_select",
+          "label": {
+            "en": "TVs",
+            "fr": "TV"
+          },
+          "source": "devices",
+          "description": {
+            "en": "Leave empty for every paired TV.",
+            "fr": "Laissez vide pour toutes les TV appairées."
+          }
+        },
+        {
+          "key": "text",
+          "type": "string",
+          "label": {
+            "en": "Text",
+            "fr": "Texte"
+          },
+          "required": true
+        },
+        {
+          "key": "volume",
+          "type": "number",
+          "label": {
+            "en": "Volume (%)",
+            "fr": "Volume (%)"
+          },
+          "min": 0,
+          "max": 100
+        },
+        {
+          "key": "chime",
+          "type": "boolean",
+          "label": {
+            "en": "Play a chime first",
+            "fr": "Jouer un carillon d'abord"
+          },
+          "default": true
+        }
+      ],
+      "outputs": [
+        {
+          "key": "tv_count",
+          "type": "number",
+          "label": {
+            "en": "Number of TVs",
+            "fr": "Nombre de TV"
+          }
+        }
+      ]
+    },
+    {
+      "key": "play_sound",
+      "label": {
+        "en": "Play a sound on TV",
+        "fr": "Jouer un son sur la TV"
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "tvs",
+          "type": "multi_select",
+          "label": {
+            "en": "TVs",
+            "fr": "TV"
+          },
+          "source": "devices",
+          "description": {
+            "en": "Leave empty for every paired TV.",
+            "fr": "Laissez vide pour toutes les TV appairées."
+          }
+        },
+        {
+          "key": "url",
+          "type": "string",
+          "label": {
+            "en": "Sound address",
+            "fr": "Adresse du son"
+          },
+          "required": true,
+          "description": {
+            "en": "A file of 4 MB and 60 seconds at most. The TV downloads it.",
+            "fr": "Un fichier de 4 Mo et 60 secondes au maximum. La TV le télécharge."
+          },
+          "placeholder": {
+            "en": "https://…",
+            "fr": "https://…"
+          }
+        },
+        {
+          "key": "volume",
+          "type": "number",
+          "label": {
+            "en": "Volume (%)",
+            "fr": "Volume (%)"
+          },
+          "min": 0,
+          "max": 100
+        }
+      ],
+      "outputs": [
+        {
+          "key": "tv_count",
+          "type": "number",
+          "label": {
+            "en": "Number of TVs",
+            "fr": "Nombre de TV"
+          }
+        }
+      ]
+    },
+    {
+      "key": "stop_sound",
+      "label": {
+        "en": "Stop the sound of Herald on TV",
+        "fr": "Arrêter le son de Herald sur la TV"
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "tvs",
+          "type": "multi_select",
+          "label": {
+            "en": "TVs",
+            "fr": "TV"
+          },
+          "source": "devices",
+          "description": {
+            "en": "Leave empty for every paired TV.",
+            "fr": "Laissez vide pour toutes les TV appairées."
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "key": "tv_count",
+          "type": "number",
+          "label": {
+            "en": "Number of TVs",
+            "fr": "Nombre de TV"
+          }
+        }
+      ]
+    },
+    {
+      "key": "open_app",
+      "label": {
+        "en": "Open an app on TV",
+        "fr": "Ouvrir une application sur la TV"
+      },
+      "description": {
+        "en": "Needs Herald Pro.",
+        "fr": "Nécessite Herald Pro."
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "tvs",
+          "type": "multi_select",
+          "label": {
+            "en": "TVs",
+            "fr": "TV"
+          },
+          "source": "devices",
+          "description": {
+            "en": "Leave empty for every paired TV.",
+            "fr": "Laissez vide pour toutes les TV appairées."
+          }
+        },
+        {
+          "key": "app",
+          "type": "string",
+          "label": {
+            "en": "App",
+            "fr": "Application"
+          },
+          "required": true,
+          "description": {
+            "en": "The name shown on the TV, or a link to open.",
+            "fr": "Le nom affiché sur la TV, ou un lien à ouvrir."
+          },
+          "placeholder": {
+            "en": "YouTube",
+            "fr": "YouTube"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "key": "tv_count",
+          "type": "number",
+          "label": {
+            "en": "Number of TVs",
+            "fr": "Nombre de TV"
+          }
+        }
+      ]
+    },
+    {
+      "key": "control_tv",
+      "label": {
+        "en": "Control playback on TV",
+        "fr": "Contrôler la lecture sur la TV"
+      },
+      "description": {
+        "en": "Needs Herald Pro.",
+        "fr": "Nécessite Herald Pro."
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "tvs",
+          "type": "multi_select",
+          "label": {
+            "en": "TVs",
+            "fr": "TV"
+          },
+          "source": "devices",
+          "description": {
+            "en": "Leave empty for every paired TV.",
+            "fr": "Laissez vide pour toutes les TV appairées."
+          }
+        },
+        {
+          "key": "command",
+          "type": "select",
+          "label": {
+            "en": "Command",
+            "fr": "Commande"
+          },
+          "required": true,
+          "options": [
+            {
+              "value": "play",
+              "label": {
+                "en": "Play",
+                "fr": "Lecture"
+              }
+            },
+            {
+              "value": "pause",
+              "label": {
+                "en": "Pause",
+                "fr": "Pause"
+              }
+            },
+            {
+              "value": "play_pause",
+              "label": {
+                "en": "Play or pause",
+                "fr": "Lecture ou pause"
+              }
+            },
+            {
+              "value": "stop",
+              "label": {
+                "en": "Stop",
+                "fr": "Arrêt"
+              }
+            },
+            {
+              "value": "next",
+              "label": {
+                "en": "Next",
+                "fr": "Suivant"
+              }
+            },
+            {
+              "value": "previous",
+              "label": {
+                "en": "Previous",
+                "fr": "Précédent"
+              }
+            },
+            {
+              "value": "volume_up",
+              "label": {
+                "en": "Volume up",
+                "fr": "Augmenter le volume"
+              }
+            },
+            {
+              "value": "volume_down",
+              "label": {
+                "en": "Volume down",
+                "fr": "Baisser le volume"
+              }
+            },
+            {
+              "value": "mute",
+              "label": {
+                "en": "Mute",
+                "fr": "Couper le son"
+              }
+            },
+            {
+              "value": "home",
+              "label": {
+                "en": "Home",
+                "fr": "Accueil"
+              }
+            },
+            {
+              "value": "back",
+              "label": {
+                "en": "Back",
+                "fr": "Retour"
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "key": "tv_count",
+          "type": "number",
+          "label": {
+            "en": "Number of TVs",
+            "fr": "Nombre de TV"
+          }
+        }
+      ]
+    },
+    {
+      "key": "dismiss",
+      "label": {
+        "en": "Dismiss TV notifications",
+        "fr": "Fermer les notifications de la TV"
+      },
+      "description": {
+        "en": "Removes what Gladys is showing. Notifications of other apps stay.",
+        "fr": "Retire ce que Gladys affiche. Les notifications des autres applications restent."
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "tvs",
+          "type": "multi_select",
+          "label": {
+            "en": "TVs",
+            "fr": "TV"
+          },
+          "source": "devices",
+          "description": {
+            "en": "Leave empty for every paired TV.",
+            "fr": "Laissez vide pour toutes les TV appairées."
+          }
+        },
+        {
+          "key": "card_id",
+          "type": "string",
+          "label": {
+            "en": "Card ID",
+            "fr": "Identifiant de la carte"
+          },
+          "description": {
+            "en": "Leave empty for everything Gladys shows.",
+            "fr": "Laissez vide pour tout ce que Gladys affiche."
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "key": "card_count",
+          "type": "number",
+          "label": {
+            "en": "Number of cards",
+            "fr": "Nombre de cartes"
+          }
+        }
+      ]
+    }
+  ]
+}

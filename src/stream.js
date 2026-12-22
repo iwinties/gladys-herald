@@ -1,0 +1,167 @@
+// One long poll per paired TV: its screen, its settings, its remote, and the
+// buttons of the cards sent by Gladys.
+//
+// A press can open a gate, so a late one is dropped: after an outage of more
+// than MAX_SILENCE, or a restart of the TV, listening starts again from now and
+// the cards being watched are forgotten.
+
+const WAIT_SECONDS = 25;
+const MAX_SILENCE = 60_000;
+const MAX_BACKOFF = 60_000;
+
+class Stream {
+  constructor(request, { onStatus, onEvent }) {
+    this.request = request;
+    this.onStatus = onStatus;
+    this.onEvent = onEvent;
+    this.cards = new Map();
+    this.controller = new AbortController();
+  }
+
+  async run() {
+    const { signal } = this.controller;
+    let backoff = 1000;
+    while (!signal.aborted) {
+      try {
+        await this.sync({ background: true });
+        const batch = await this.request(`events?after=${this.cursor}&wait=${WAIT_SECONDS}`, {
+          timeout: (WAIT_SECONDS + 10) * 1000,
+          background: true,
+          signal,
+        });
+        if (signal.aborted) return;
+        this.accept(batch);
+        backoff = 1000;
+      } catch (error) {
+        if (signal.aborted) return;
+        this.down = true;
+        if (error.unpaired || this.isLate()) this.lose();
+        await this.pause(error.unpaired ? MAX_BACKOFF : backoff);
+        backoff = Math.min(MAX_BACKOFF, backoff * 2);
+      }
+    }
+  }
+
+  /** Check that the TV is there, and that we know where its events are. */
+  sync(options) {
+    if (this.cursor !== undefined && !this.down) return Promise.resolve();
+    this.syncing ??= this.request('status', { ...options, signal: this.controller.signal })
+      .then((status) => {
+        if (this.cursor === undefined || status.stream !== this.stream || this.isLate()) {
+          this.lose();
+          this.stream = status.stream;
+          this.cursor = status.event_seq;
+          this.heardAt = performance.now();
+        }
+        this.down = false;
+        this.wake?.();
+        this.onStatus(status);
+      })
+      .finally(() => {
+        this.syncing = undefined;
+      });
+    return this.syncing;
+  }
+
+  isLate() {
+    return performance.now() - this.heardAt > MAX_SILENCE;
+  }
+
+  accept(batch) {
+    if (batch.stream !== this.stream || batch.reset || batch.gap || this.isLate()) {
+      this.lose();
+      return;
+    }
+    this.heardAt = performance.now();
+    this.cursor = batch.seq;
+    for (const event of batch.events) {
+      if (event.type === 'card.button') this.end(event.id, event.button);
+      else if (event.type === 'card.ended' || event.type === 'card.skipped') this.end(event.id);
+      else this.onEvent(event);
+    }
+  }
+
+  // A card is over at its first press, or when it left the screen without one.
+  end(id, button) {
+    const onEnd = this.cards.get(id);
+    if (this.cards.delete(id)) onEnd(button);
+  }
+
+  lose() {
+    this.cursor = undefined;
+    for (const id of [...this.cards.keys()]) this.end(id);
+  }
+
+  // Cut short when a scene found the TV before we did.
+  pause(delay) {
+    const { signal } = this.controller;
+    return new Promise((resolve) => {
+      const done = () => {
+        clearTimeout(timer);
+        signal.removeEventListener('abort', done);
+        resolve();
+      };
+      const timer = setTimeout(done, delay);
+      signal.addEventListener('abort', done);
+      this.wake = done;
+    });
+  }
+
+  stop() {
+    this.controller.abort();
+    this.lose();
+  }
+}
+
+export class Streams {
+  /**
+   * @param request (tvId, route, options) => Promise of the JSON answer
+   * @param handlers `onStatus(tvId, status)` when a TV is (again) there, and
+   *   `onEvent(tvId, event)` for what does not concern a card of Gladys
+   */
+  constructor(request, { onStatus = () => {}, onEvent = () => {} } = {}) {
+    this.request = request;
+    this.onStatus = onStatus;
+    this.onEvent = onEvent;
+    this.streams = new Map();
+  }
+
+  /** Listen to these TVs, and to no other. */
+  follow(tvIds) {
+    const wanted = new Set(tvIds);
+    for (const [id, stream] of this.streams) {
+      if (wanted.has(id)) continue;
+      this.streams.delete(id);
+      stream.stop();
+    }
+    for (const id of wanted) {
+      if (this.streams.has(id)) continue;
+      const stream = new Stream((route, options) => this.request(id, route, options), {
+        onStatus: (status) => this.onStatus(id, status),
+        onEvent: (event) => this.onEvent(id, event),
+      });
+      this.streams.set(id, stream);
+      stream.run();
+    }
+  }
+
+  /**
+   * Watch a card about to be posted. `onEnd` is called once, with the id of the
+   * pressed button, or without it when the card ended or was lost.
+   */
+  async watch(tvId, cardId, onEnd) {
+    const stream = this.streams.get(tvId);
+    // Known BEFORE the card is posted: no press is missed.
+    await stream?.sync();
+    stream?.cards.set(cardId, onEnd);
+  }
+
+  /** Stop watching a card, without calling its `onEnd`. */
+  forget(tvId, cardId) {
+    this.streams.get(tvId)?.cards.delete(cardId);
+  }
+
+  close() {
+    this.follow([]);
+  }
+}

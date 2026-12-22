@@ -1,0 +1,206 @@
+// Client for the Herald HTTPS API (https://github.com/iwinties/herald/blob/main/docs/API.md).
+//
+// A TV has a self-signed certificate, so trust comes from its public key: it is
+// recorded when the user pairs the TV (they compare the fingerprint on screen)
+// and checked on every connection before a single byte is sent.
+
+import { createHash } from 'node:crypto';
+import { once } from 'node:events';
+import http from 'node:http';
+import { isIP } from 'node:net';
+import tls from 'node:tls';
+import { UserError } from './text.js';
+
+export const CLIENT_NAME = 'Gladys';
+const DEFAULT_PORT = 7979;
+const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
+
+// Refusals a user can act on, by the `error` text of the TV.
+const REFUSALS = {
+  'wrong code': [
+    'Wrong code. Check the code on the TV.',
+    'Code incorrect. Vérifiez le code sur la TV.',
+  ],
+  'pairing expired': [
+    'The code expired. Show a new one.',
+    'Le code a expiré. Affichez-en un nouveau.',
+  ],
+  'no pairing': [
+    'No code is active. Show a new one.',
+    "Aucun code n'est actif. Affichez-en un nouveau.",
+  ],
+  'try later': [
+    'Too many wrong codes. Wait one minute.',
+    'Trop de codes incorrects. Attendez une minute.',
+  ],
+  'screen off': ['Turn the TV on first.', "Allumez d'abord la TV."],
+  'pairing disabled': [
+    'Pairing is turned off in Herald on the TV.',
+    "L'appairage est désactivé dans Herald sur la TV.",
+  ],
+  'too many clients': [
+    'The TV has too many paired apps. Remove one in Herald.',
+    "Trop d'applications sont appairées à la TV. Retirez-en une dans Herald.",
+  ],
+  'overlay not allowed': [
+    'Allow Herald to display over other apps on the TV.',
+    "Autorisez Herald à s'afficher par-dessus les autres applications sur la TV.",
+  ],
+  'output not available': ['The TV has no audio output.', "La TV n'a pas de sortie audio."],
+  'speech engine not ready': [
+    'The TV has no text-to-speech engine ready.',
+    "Aucune synthèse vocale n'est prête sur la TV.",
+  ],
+  'unknown path': [
+    'Herald on this TV cannot do this. Update it, or use another TV.',
+    'Herald ne peut pas faire cela sur cette TV. Mettez-le à jour, ou utilisez une autre TV.',
+  ],
+  'quiet hours': ['Herald is in quiet hours.', 'Herald est en heures calmes.'],
+};
+
+/** A request the TV refused, or that never reached it (`offline`). */
+export class HeraldError extends UserError {
+  constructor(en, fr, { status, code, offline = false } = {}) {
+    super(en, fr);
+    this.status = status;
+    this.code = code;
+    this.offline = offline;
+    this.unpaired = status === 401;
+  }
+}
+
+const offline = () =>
+  new HeraldError(
+    'The TV did not answer. Check that it is on and that Herald is running.',
+    "La TV n'a pas répondu. Vérifiez qu'elle est allumée et que Herald est actif.",
+    { offline: true },
+  );
+
+function refusal(status, body) {
+  const code = typeof body?.error === 'string' ? body.error.slice(0, 80) : '';
+  if (status === 402) {
+    return new HeraldError('This needs Herald Pro.', 'Cette option nécessite Herald Pro.', {
+      status,
+      code,
+    });
+  }
+  if (status === 401) {
+    return new HeraldError(
+      'The TV no longer accepts Gladys. Pair it again.',
+      "La TV n'accepte plus Gladys. Appairez-la à nouveau.",
+      { status, code },
+    );
+  }
+  const [en, fr] = REFUSALS[code] ?? [
+    `The TV refused the request: ${code || status}.`,
+    `La TV a refusé la demande : ${code || status}.`,
+  ];
+  return new HeraldError(en, fr, { status, code });
+}
+
+/** Parse "192.168.1.20", "192.168.1.20:7979" or "[fd00::1]:7979". */
+export function parseAddress(input) {
+  const match = /^(?:\[([a-f0-9:]+)\]|([\w.-]+))(?::(\d{1,5}))?$/i.exec(String(input ?? '').trim());
+  const port = Number(match?.[3] ?? DEFAULT_PORT);
+  if (!match || port < 1 || port > 65535 || (match[1] && isIP(match[1]) !== 6)) {
+    throw new UserError(
+      'Enter the address of the TV, for example 192.168.1.20.',
+      "Saisissez l'adresse de la TV, par exemple 192.168.1.20.",
+    );
+  }
+  return { host: match[1] ?? match[2], port };
+}
+
+/** "3FA9 01BC 77D2 E410", as Herald shows it on the TV. */
+export const formatFingerprint = (fingerprint) =>
+  fingerprint.slice(0, 16).toUpperCase().match(/.{4}/g).join(' ');
+
+/**
+ * Send one request. Resolves with the JSON body and the identity of the peer.
+ * Without `pin` (a TV we do not know yet) only the public identity can be read.
+ */
+export async function call(
+  { host, port, pin, token },
+  route,
+  { method, body, timeout = 5000, signal } = {},
+) {
+  if (!pin && route !== 'info') {
+    throw new Error('Refusing to talk to a TV whose key is unknown');
+  }
+  const limit = AbortSignal.any([AbortSignal.timeout(timeout), ...(signal ? [signal] : [])]);
+  const socket = tls.connect({ host, port, minVersion: 'TLSv1.2', rejectUnauthorized: false });
+  // Destroying the socket at the end can still emit an error nobody waits for.
+  socket.on('error', () => {});
+  try {
+    await once(socket, 'secureConnect', { signal: limit });
+    const certificate = socket.getPeerX509Certificate();
+    const peer = {
+      fingerprint: createHash('sha256').update(certificate.raw).digest('hex'),
+      pin: createHash('sha256')
+        .update(certificate.publicKey.export({ type: 'spki', format: 'der' }))
+        .digest('base64'),
+    };
+    if (pin && peer.pin !== pin) {
+      throw new HeraldError(
+        'Another device answered at this address. Pair the TV again.',
+        'Un autre appareil a répondu à cette adresse. Appairez à nouveau la TV.',
+        { code: 'identity changed', offline: true },
+      );
+    }
+
+    const payload = body === undefined ? undefined : Buffer.from(JSON.stringify(body));
+    const request = http.request({
+      createConnection: () => socket,
+      host,
+      port,
+      method: method ?? (payload ? 'POST' : 'GET'),
+      path: `/v1/${route}`,
+      signal: limit,
+      headers: {
+        Connection: 'close',
+        ...(payload && { 'Content-Type': 'application/json', 'Content-Length': payload.length }),
+        ...(token && { Authorization: `Bearer ${token}` }),
+      },
+    });
+    request.on('error', () => {});
+    request.end(payload);
+    const [response] = await once(request, 'response', { signal: limit });
+    const chunks = [];
+    let size = 0;
+    for await (const chunk of response) {
+      size += chunk.length;
+      if (size > MAX_RESPONSE_BYTES) throw new Error('Response too large');
+      chunks.push(chunk);
+    }
+    const result = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    if (response.statusCode !== 200 || result?.ok !== true) {
+      throw refusal(response.statusCode, result);
+    }
+    return { result, peer };
+  } catch (error) {
+    // Network errors, timeouts and unreadable answers all mean the same thing
+    // to the user, and must not echo a request that can carry a camera password.
+    throw error instanceof UserError ? error : offline();
+  } finally {
+    socket.destroy();
+  }
+}
+
+/** Read who answers at an address, and check that it is a Herald TV. */
+export async function identify({ host, port }) {
+  const { result, peer } = await call({ host, port }, 'info');
+  if (
+    result.app !== 'herald' ||
+    result.api !== 2 ||
+    typeof result.id !== 'string' ||
+    !/^[a-f0-9-]{36}$/i.test(result.id) ||
+    result.cert_sha256 !== peer.fingerprint ||
+    result.pin_sha256 !== peer.pin
+  ) {
+    throw new UserError(
+      'The device at this address is not a supported Herald TV.',
+      "L'appareil à cette adresse n'est pas une TV Herald compatible.",
+    );
+  }
+  return { id: result.id, name: result.name || result.model || 'TV', host, port, ...peer };
+}

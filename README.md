@@ -1,0 +1,55 @@
+# Herald for Gladys Assistant
+
+Show notifications, questions and live cameras on your TV from your
+[Gladys Assistant](https://gladysassistant.com) scenes, with
+[Herald](https://github.com/iwinties/herald).
+
+- **Notifications** with an icon or picture and up to two buttons
+- **Questions** your scene waits on, answered with the TV remote
+- **Cameras**: live (RTSP, HLS, WebRTC, MJPEG or snapshots), up to four at once, or the
+  last picture of a Gladys camera
+- **Statuses** that stay in a corner of the screen, with a countdown
+- **Speech and sounds** through the TV, also with the voice of Gladys
+- **Triggers** for TV buttons and remote keys
+- **TV device** with the state of the screen and Do Not Disturb
+
+Requires Gladys 5.3 or newer and Herald on the TV. Setup and usage:
+[English](docs/en.md) · [Français](docs/fr.md). To put Herald on a Samsung or LG TV from
+Gladys, see [Herald Installer](https://github.com/iwinties/gladys-herald-installer).
+
+## Security
+
+The TV has a self-signed certificate. When you pair it, you compare its
+fingerprint on both screens, and the integration then checks the TV's public key
+on every connection before sending anything. Access tokens stay in the
+integration's `/data` volume, readable by the integration only, and are never
+logged or sent to Gladys. The addresses of saved cameras are kept the same way.
+
+## Development
+
+```bash
+npm install
+npm test               # needs openssl, for the fake TV's certificate
+npm run lint
+npm run format:check
+```
+
+Check manifest changes with the
+[store validator](https://github.com/GladysAssistant/integration-store).
+
+| File             | Role                                               |
+| ---------------- | -------------------------------------------------- |
+| `src/app.js`     | Connects the handlers to the Gladys SDK            |
+| `src/herald.js`  | HTTPS client with the pinned TV identity           |
+| `src/tvs.js`     | Discovery, pairing, address changes and TV devices |
+| `src/stream.js`  | Follows each TV: button presses, screen, settings  |
+| `src/cameras.js` | Saved cameras, addresses and pictures              |
+| `src/scenes.js`  | Scene actions and the button trigger               |
+| `src/store.js`   | Saves the paired TVs and the cameras               |
+
+Releases run from the **Release** workflow, which updates the version, the
+changelog and the image tag. The first one is a `minor` release, 0.1.0.
+
+## License
+
+[Apache-2.0](LICENSE)
