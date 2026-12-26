@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-26
+
 ### Added
 
 - Dashboard widget **Message on TV**: send a message to a TV, or to all of them, and turn Do
@@ -27,5 +29,6 @@
 - Scene triggers: TV button pressed, and TV remote key pressed.
 - TV device: screen, Do Not Disturb, and a speaker for the spoken messages of Gladys.
 
-[Unreleased]: https://github.com/iwinties/gladys-herald/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/iwinties/gladys-herald/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/iwinties/gladys-herald/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/iwinties/gladys-herald/releases/tag/v0.1.0
