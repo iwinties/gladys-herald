@@ -95,7 +95,6 @@
             "en": "Code shown on the TV",
             "fr": "Code affiché sur la TV"
           },
-          "required": true,
           "placeholder": {
             "en": "123456",
             "fr": "123456"
@@ -164,7 +163,6 @@
             "en": "Name",
             "fr": "Nom"
           },
-          "required": true,
           "description": {
             "en": "Type this name in your scenes. An existing name is replaced.",
             "fr": "Saisissez ce nom dans vos scènes. Un nom existant est remplacé."
@@ -181,7 +179,6 @@
             "en": "Camera address",
             "fr": "Adresse de la caméra"
           },
-          "required": true,
           "description": {
             "en": "The TV connects to it directly. For example rtsp://user:password@192.168.1.30/stream",
             "fr": "La TV s'y connecte directement. Par exemple rtsp://utilisateur:motdepasse@192.168.1.30/stream"
@@ -229,6 +226,45 @@
       ]
     },
     {
+      "key": "test_camera",
+      "label": {
+        "en": "Test a camera",
+        "fr": "Tester une caméra"
+      },
+      "timeout_seconds": 60,
+      "fields": [
+        {
+          "key": "tv",
+          "type": "select",
+          "label": {
+            "en": "TV",
+            "fr": "TV"
+          },
+          "source": "devices",
+          "description": {
+            "en": "Can stay empty with a single TV. Add a TV from the Discovery tab to see it here.",
+            "fr": "Peut rester vide avec une seule TV. Ajoutez une TV depuis l'onglet Découverte pour la voir ici."
+          }
+        },
+        {
+          "key": "camera",
+          "type": "string",
+          "label": {
+            "en": "Name",
+            "fr": "Nom"
+          },
+          "description": {
+            "en": "The name of a saved camera. Can stay empty with a single one. The TV shows it for about 10 seconds.",
+            "fr": "Le nom d'une caméra enregistrée. Peut rester vide s'il n'y en a qu'une. La TV l'affiche pendant une dizaine de secondes."
+          },
+          "placeholder": {
+            "en": "Gate",
+            "fr": "Portail"
+          }
+        }
+      ]
+    },
+    {
       "key": "remove_camera",
       "label": {
         "en": "Remove a saved camera",
@@ -242,10 +278,39 @@
           "label": {
             "en": "Name",
             "fr": "Nom"
-          },
-          "required": true
+          }
         }
       ]
+    }
+  ],
+  "widgets": [
+    {
+      "key": "message",
+      "label": {
+        "en": "Message on TV",
+        "fr": "Message sur la TV"
+      },
+      "description": {
+        "en": "Show a message on a TV, and turn Do Not Disturb on or off.",
+        "fr": "Affichez un message sur une TV, et activez ou arrêtez Ne pas déranger."
+      },
+      "icon": "tv",
+      "settings": [
+        {
+          "key": "tv",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "TV",
+            "fr": "TV"
+          },
+          "description": {
+            "en": "Leave empty to use every paired TV: you then choose one for each message.",
+            "fr": "Laissez vide pour utiliser toutes les TV appairées : vous en choisissez alors une à chaque message."
+          }
+        }
+      ],
+      "action_timeout_seconds": 30
     }
   ],
   "scene_triggers": [

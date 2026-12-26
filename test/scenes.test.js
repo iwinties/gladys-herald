@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Store } from '../src/store.js';
-import { run, setup, until } from './helpers/setup.js';
+import { refused, run, setup, until } from './helpers/setup.js';
 
 const lastCard = (tv) =>
   tv
@@ -259,7 +259,14 @@ test('sends a test notification', async (t) => {
   await run(fake.action('test_notification', { tv: deviceId(tv) }));
   assert.equal(lastCard(tv).title, 'Gladys');
   tv.screenOn = false;
-  assert.match((await fake.action('test_notification', {})).error, /The TV skipped it/);
+  assert.match(
+    (await refused(fake.action('test_notification', {}))).en,
+    /TV 1 did not show it: its screen is off/,
+  );
+  tv.screenOn = true;
+  tv.setDnd(true);
+  const { fr } = await refused(fake.action('test_notification', {}));
+  assert.match(fr, /TV 1 ne l'a pas affiché : Ne pas déranger est activé/);
 });
 
 const JPEG = '/9j/4AAQSkZJRg==';
@@ -312,8 +319,11 @@ test('shows a saved camera by its name, and keeps its address private', async (t
 
   const unknown = await fake.sceneAction('show_camera', { camera: 'Gat' });
   assert.match(unknown.error, /Saved cameras: gate, Garden/);
-  assert.match((await save({ name: 'x', address: 'ftp://user:hunter2@cam' })).error, /not valid/);
-  assert.match((await save({ name: 'rtsp://cam', address })).error, /Enter a name/);
+  const wrong = async (fields) => (await refused(save(fields))).en;
+  assert.match(await wrong({ name: 'x', address: 'ftp://user:hunter2@cam' }), /not valid/);
+  assert.match(await wrong({ name: 'rtsp://cam', address }), /Enter a name/);
+  assert.match(await wrong({}), /Enter a name/);
+  assert.match(await wrong({ name: 'x' }), /Enter a camera address/);
   assert.doesNotMatch(JSON.stringify([fake.requests, fake.wsMessages, unknown]), /hunter2/);
 
   const restarted = new Store(dataDirectory);
@@ -321,7 +331,10 @@ test('shows a saved camera by its name, and keeps its address private', async (t
   assert.equal(restarted.cameras.length, 2);
 
   await run(fake.action('remove_camera', { name: 'Gate' }));
-  assert.match((await fake.action('remove_camera', { name: 'Gate' })).error, /cameras: Garden/);
+  assert.match(
+    (await refused(fake.action('remove_camera', { name: 'Gate' }))).en,
+    /cameras: Garden/,
+  );
 });
 
 test('shows statuses, replaces one by its name and removes them', async (t) => {

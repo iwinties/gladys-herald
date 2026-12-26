@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -37,8 +38,17 @@ export async function setup(t, count = 1) {
 /** Fail the test when a command failed. */
 export async function run(command) {
   const ack = await command;
-  if (!ack.success) throw new Error(ack.error);
+  if (!ack.success) throw new Error(ack.error.en ?? ack.error);
   return ack.data;
+}
+
+/** The error of a button of the Configuration tab: one text per language. */
+export async function refused(command) {
+  const { success, error } = await command;
+  assert.equal(success, false);
+  assert.ok(error.en && error.fr && error.en !== error.fr, JSON.stringify(error));
+  assert.doesNotMatch(error.en, / \/ /);
+  return error;
 }
 
 export async function until(check, message = 'condition') {

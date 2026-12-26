@@ -88,6 +88,7 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room' } =
   const routes = {
     'GET info': () => ({
       app: 'herald',
+      version: '0.4.0',
       api: 2,
       id: tv.id,
       name: tv.name,
@@ -144,6 +145,9 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room' } =
     },
     'POST cards': ({ body }) => {
       if (!tv.screenOn) return { id: body.id, state: 'skipped', reason: 'screen_off' };
+      if (tv.dnd && body.priority !== 'critical') {
+        return { id: body.id, state: 'skipped', reason: 'dnd' };
+      }
       tv.cards.set(body.id, body);
       return { id: body.id, state: 'showing', reason: null };
     },
@@ -153,7 +157,8 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room' } =
       return { id: body.id, state: 'showing', reason: null };
     },
     'GET chips': () => ({ chips: [...tv.chips.keys()].map((chipId) => ({ id: chipId })) }),
-    'POST announce': () => ({ job: randomUUID() }),
+    'POST announce': () => (tv.dnd ? [409, 'dnd'] : { job: randomUUID() }),
+    'GET diagnostics': () => tv.diagnostics,
     'POST stop': () => ({}),
     'GET tv/apps': () => ({ apps: tv.apps }),
     'POST tv/launch': ({ body }) => body,

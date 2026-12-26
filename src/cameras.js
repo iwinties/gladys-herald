@@ -54,6 +54,11 @@ export class Cameras {
     return this.store.cameras.find((camera) => camera.name.toLowerCase() === wanted);
   }
 
+  /** The saved camera, when there is a single one. */
+  only() {
+    return this.store.cameras.length === 1 ? this.store.cameras[0] : undefined;
+  }
+
   /** What to put in a card: `{ video }`, or `{ image }` for a picture. */
   read(value, type = 'url') {
     const image = readPicture(value);

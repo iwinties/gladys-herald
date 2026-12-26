@@ -11,6 +11,7 @@ Show notifications, questions and live cameras on your TV from your
 - **Statuses** that stay in a corner of the screen, with a countdown
 - **Speech and sounds** through the TV, also with the voice of Gladys
 - **Triggers** for TV buttons and remote keys
+- **Dashboard widget** to send a message to a TV, or silence it
 - **TV device** with the state of the screen and Do Not Disturb
 
 Requires Gladys 5.3 or newer and Herald on the TV. Setup and usage:
@@ -37,15 +38,17 @@ npm run format:check
 Check manifest changes with the
 [store validator](https://github.com/GladysAssistant/integration-store).
 
-| File             | Role                                               |
-| ---------------- | -------------------------------------------------- |
-| `src/app.js`     | Connects the handlers to the Gladys SDK            |
-| `src/herald.js`  | HTTPS client with the pinned TV identity           |
-| `src/tvs.js`     | Discovery, pairing, address changes and TV devices |
-| `src/stream.js`  | Follows each TV: button presses, screen, settings  |
-| `src/cameras.js` | Saved cameras, addresses and pictures              |
-| `src/scenes.js`  | Scene actions and the button trigger               |
-| `src/store.js`   | Saves the paired TVs and the cameras               |
+| File                 | Role                                               |
+| -------------------- | -------------------------------------------------- |
+| `src/app.js`         | Connects the handlers to the Gladys SDK            |
+| `src/herald.js`      | HTTPS client with the pinned TV identity           |
+| `src/tvs.js`         | Discovery, pairing, address changes and TV devices |
+| `src/stream.js`      | Follows each TV: button presses, screen, settings  |
+| `src/cameras.js`     | Saved cameras, addresses and pictures              |
+| `src/scenes.js`      | Scene actions and the button trigger               |
+| `src/widget.js`      | Dashboard widget: messages and Do Not Disturb      |
+| `src/camera-test.js` | Shows a camera on a TV and explains a failure      |
+| `src/store.js`       | Saves the paired TVs and the cameras               |
 
 Releases run from the **Release** workflow, which updates the version, the
 changelog and the image tag. The first one is a `minor` release, 0.1.0.

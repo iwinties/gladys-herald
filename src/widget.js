@@ -1,0 +1,181 @@
+// The dashboard widget: send a message to a TV, and turn Do Not Disturb on or off.
+
+import { WIDGET_COLORS } from '@gladysassistant/integration-sdk';
+import { text } from './cameras.js';
+import { UserError } from './text.js';
+
+export const WIDGET = 'message';
+const EVERY_TV = 'all';
+// Gladys shows ten rows at most, and names of 40 characters.
+const MAX_ROWS = 10;
+const MAX_NAME = 40;
+// Gladys waits 15 seconds for a widget: that leaves time to look for a TV that moved.
+const TIMEOUT = 3000;
+
+const STATES = {
+  on: { value: { en: 'On', fr: 'Allumée' }, color: WIDGET_COLORS.SUCCESS },
+  quiet: {
+    value: { en: 'Do Not Disturb', fr: 'Ne pas déranger' },
+    color: WIDGET_COLORS.WARNING,
+  },
+  off: { value: { en: 'Off', fr: 'Éteinte' }, color: WIDGET_COLORS.NEUTRAL },
+  unpaired: { value: { en: 'Pair it again', fr: 'À appairer' }, color: WIDGET_COLORS.DANGER },
+};
+
+export class Widget {
+  constructor(tvs, scenes) {
+    this.tvs = tvs;
+    this.scenes = scenes;
+    this.actions = {
+      send: (params, values) => this.send(params, values),
+      do_not_disturb: (params, values) => this.setDnd(params, values),
+    };
+  }
+
+  label(tv) {
+    return this.tvs.name(tv).slice(0, MAX_NAME);
+  }
+
+  async state(tv) {
+    const ask = (route) => this.tvs.request(tv.id, route, { background: true, timeout: TIMEOUT });
+    try {
+      const [status, settings] = await Promise.all([ask('status'), ask('settings')]);
+      const dnd = Boolean(settings.display?.dnd);
+      if (!status.screen_on) return { tv, dnd, ...STATES.off };
+      return { tv, dnd, ...(dnd ? STATES.quiet : STATES.on) };
+    } catch (error) {
+      if (!(error instanceof UserError)) throw error;
+      // Without `dnd`: nobody knows it.
+      return { tv, ...(error.unpaired ? STATES.unpaired : STATES.off) };
+    }
+  }
+
+  async content({ settings, language }) {
+    let tvs;
+    try {
+      tvs = this.tvs.select(settings.tv);
+    } catch (error) {
+      if (!(error instanceof UserError)) throw error;
+      return { components: [{ type: 'text', text: error.text }] };
+    }
+    const states = await Promise.all(tvs.map((tv) => this.state(tv)));
+    const [only] = states.length === 1 ? states : [];
+    const params = { language, ...(only && { tv: this.tvs.ids(only.tv).device }) };
+    const components = [
+      {
+        type: 'status',
+        items: states.slice(0, MAX_ROWS).map(({ tv, value, color }) => ({
+          label: this.label(tv),
+          value,
+          color,
+        })),
+      },
+      {
+        type: 'button',
+        label: { en: 'Send a message', fr: 'Envoyer un message' },
+        icon: 'message-square',
+        style: 'primary',
+        action: {
+          key: 'send',
+          params,
+          fields: [
+            { key: 'message', type: 'string', label: { en: 'Message', fr: 'Message' } },
+            ...(only ? [] : [this.tvField(tvs)]),
+            ...(states.some(({ dnd }) => dnd)
+              ? [
+                  {
+                    key: 'anyway',
+                    type: 'boolean',
+                    label: {
+                      en: 'Show it despite Do Not Disturb',
+                      fr: 'Afficher malgré Ne pas déranger',
+                    },
+                  },
+                ]
+              : []),
+          ],
+        },
+      },
+    ];
+    if (only && only.dnd !== undefined) {
+      components.push({
+        type: 'button',
+        label: only.dnd
+          ? { en: 'Turn off Do Not Disturb', fr: 'Arrêter Ne pas déranger' }
+          : { en: 'Turn on Do Not Disturb', fr: 'Activer Ne pas déranger' },
+        icon: only.dnd ? 'bell' : 'bell-off',
+        action: { key: 'do_not_disturb', params: { ...params, on: !only.dnd } },
+      });
+    }
+    if (!only) {
+      components.push({
+        type: 'button',
+        label: { en: 'Do Not Disturb', fr: 'Ne pas déranger' },
+        icon: 'bell-off',
+        action: {
+          key: 'do_not_disturb',
+          params,
+          fields: [
+            this.tvField(tvs),
+            { key: 'on', type: 'boolean', default: true, label: { en: 'On', fr: 'Activé' } },
+          ],
+        },
+      });
+    }
+    return { ttl_seconds: 60, components };
+  }
+
+  /** The choice of a TV: the first one, unless the user picks another or all of them. */
+  tvField(tvs) {
+    const options = tvs.map((tv) => ({
+      value: this.tvs.ids(tv).device,
+      label: { en: this.label(tv), fr: this.label(tv) },
+    }));
+    return {
+      key: 'tv',
+      type: 'select',
+      label: { en: 'TV', fr: 'TV' },
+      default: options[0].value,
+      options: [...options, { value: EVERY_TV, label: { en: 'Every TV', fr: 'Toutes les TV' } }],
+    };
+  }
+
+  /** Run a button. An error is one string: `params` brought the language of the user. */
+  async run(key, params, values = {}) {
+    try {
+      return await this.actions[key](params, values);
+    } catch (error) {
+      throw error.text ? new Error(error.text[params.language] ?? error.text.en) : error;
+    }
+  }
+
+  chosen(params, values) {
+    const chosen = params.tv ?? values.tv;
+    if (!chosen) throw new UserError('Choose a TV.', 'Choisissez une TV.');
+    return chosen === EVERY_TV ? undefined : chosen;
+  }
+
+  async send(params, values) {
+    if (!text(values.message)) {
+      throw new UserError('Enter a message.', 'Saisissez un message.');
+    }
+    const names = await this.scenes.notify({
+      tvs: this.chosen(params, values),
+      message: values.message,
+      priority: values.anyway ? 'critical' : undefined,
+    });
+    return { en: `Sent to ${names}.`, fr: `Envoyé à ${names}.` };
+  }
+
+  async setDnd(params, values) {
+    const on = params.on ?? values.on ?? false;
+    const names = await this.scenes.each(this.chosen(params, values), async (tv) => {
+      await this.tvs.setDnd(tv, on);
+      return this.tvs.name(tv);
+    });
+    const list = names.join(', ');
+    return on
+      ? { en: `Do Not Disturb is on: ${list}.`, fr: `Ne pas déranger est activé : ${list}.` }
+      : { en: `Do Not Disturb is off: ${list}.`, fr: `Ne pas déranger est arrêté : ${list}.` };
+  }
+}

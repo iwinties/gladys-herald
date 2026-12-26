@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { createFakeGladys } from '@gladysassistant/integration-sdk/testing';
 import { createApp } from '../src/app.js';
+import { WIDGET } from '../src/widget.js';
 
 const read = async (file) =>
   JSON.parse(await readFile(new URL(`../${file}`, import.meta.url), 'utf8'));
@@ -21,6 +22,18 @@ test('the version, the package and the image go together', async () => {
   const { version } = await read('package.json');
   assert.equal(manifest.version, version);
   assert.equal(manifest.docker_image, `ghcr.io/iwinties/gladys-herald:${version}`);
+});
+
+test('Gladys never answers "fields.name: required" in place of our words', () => {
+  const fields = manifest.actions.flatMap((action) => action.fields);
+  assert.deepEqual(
+    fields.filter(({ required }) => required),
+    [],
+  );
+});
+
+test('the widget has a handler', () => {
+  assert.deepEqual(keys(manifest.widgets), [WIDGET]);
 });
 
 test('every text is in English and French', () => {

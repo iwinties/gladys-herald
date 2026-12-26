@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+### Added
+
+- Dashboard widget **Message on TV**: send a message to a TV, or to all of them, and turn Do
+  Not Disturb on or off.
+- **Test a camera** in the Configuration tab: shows the camera on the TV, and says why it
+  does not play.
+
+### Changed
+
+- The errors of the Configuration tab are only in your language, and show in red.
+- An empty field is asked for in plain words, instead of `fields.name: required`.
+- The test notification says why the TV did not show it.
+- The guides explain why **Announce** speaks, and how to show a text.
+
 ## [0.1.0] - 2026-12-22
 
 ### Added

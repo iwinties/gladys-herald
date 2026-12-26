@@ -12,6 +12,14 @@ const CARD_PREFIX = 'gladys_';
 const MAX_LABEL = 24;
 const MAX_STATUS = 40;
 
+// Why a TV did not show a card, when the user can do something about it.
+const SKIPS = {
+  screen_off: ['its screen is off', 'son écran est éteint'],
+  dnd: ['Do Not Disturb is on', 'Ne pas déranger est activé'],
+  privacy: ['its guest mode is on', 'son mode invité est activé'],
+  night: ['its night rules are active', 'ses règles de nuit sont actives'],
+};
+
 /** Drop the fields left empty in the scene: the TV then applies its own style. */
 const compact = (object) =>
   Object.fromEntries(
@@ -76,14 +84,14 @@ export class Scenes {
     return results.filter(({ status }) => status === 'fulfilled').map(({ value }) => value);
   }
 
-  /** Show a card. Resolves with false when the TV chose not to show it. */
+  /** Show a card. Resolves with the reason when the TV chose not to show it. */
   async post(tv, card, onEnd) {
     if (onEnd) await this.tvs.streams.watch(tv.id, card.id, onEnd);
     try {
-      const { state } = await this.tvs.request(tv.id, 'cards', { body: card });
-      const shown = state !== 'skipped' && state !== 'ended';
-      if (!shown) this.tvs.streams.forget(tv.id, card.id);
-      return shown;
+      const { state, reason } = await this.tvs.request(tv.id, 'cards', { body: card });
+      if (state !== 'skipped' && state !== 'ended') return undefined;
+      this.tvs.streams.forget(tv.id, card.id);
+      return reason ?? state;
     } catch (error) {
       this.tvs.streams.forget(tv.id, card.id);
       throw error;
@@ -91,7 +99,21 @@ export class Scenes {
   }
 
   async showNotification(fields) {
-    return this.show(fields, {
+    return this.count(await this.displayNotification(fields));
+  }
+
+  /** The same, for a button: the names of the TVs, or an error when none shows it. */
+  async notify(fields) {
+    const card = await this.displayNotification(fields);
+    this.checkShown(card);
+    return card.answers
+      .filter(({ skipped }) => !skipped)
+      .map(({ tv }) => this.tvs.name(tv))
+      .join(', ');
+  }
+
+  displayNotification(fields) {
+    return this.display(fields, {
       message: text(fields.message),
       priority: fields.priority,
       icon: fields.icon,
@@ -102,7 +124,7 @@ export class Scenes {
 
   async showCamera(fields) {
     const { name, ...media } = this.cameras.read(fields.camera, fields.source || undefined);
-    return this.show(
+    const card = await this.display(
       { ...fields, title: text(fields.title) || name },
       {
         icon: 'camera',
@@ -115,6 +137,7 @@ export class Scenes {
         }),
       },
     );
+    return this.count(card);
   }
 
   /** Several cameras side by side. They stay until they are dismissed. */
@@ -147,7 +170,8 @@ export class Scenes {
     return { tv_count: shown.length, card_id: body.id };
   }
 
-  async show(fields, content) {
+  /** `onCard` gets the id of the card before any TV shows it. */
+  async display(fields, content, onCard) {
     const title = text(fields.title);
     const buttons = readButtons(fields.button_1, fields.button_2);
     const card = compact({ id: newCardId(), title, ...content });
@@ -155,14 +179,31 @@ export class Scenes {
     if (!card.title && !card.message && !card.image && !card.video) {
       throw new UserError('Enter a title or a message.', 'Saisissez un titre ou un message.');
     }
-    const shown = await this.each(fields.tvs, (tv) =>
-      this.post(
+    onCard?.(card.id);
+    const answers = await this.each(fields.tvs, async (tv) => ({
+      tv,
+      skipped: await this.post(
         tv,
         card,
         buttons.length ? (button) => this.pressed(tv, card, buttons, button) : undefined,
       ),
-    );
-    return { tv_count: shown.filter(Boolean).length, card_id: card.id };
+    }));
+    return { id: card.id, answers };
+  }
+
+  count({ id, answers }) {
+    return { tv_count: answers.filter(({ skipped }) => !skipped).length, card_id: id };
+  }
+
+  checkShown({ answers }) {
+    if (answers.some(({ skipped }) => !skipped)) return;
+    const [{ tv, skipped }] = answers;
+    const [en, fr] = SKIPS[skipped] ?? [
+      'its Herald settings do not allow it now',
+      'ses réglages Herald ne le permettent pas maintenant',
+    ];
+    const name = this.tvs.name(tv);
+    throw new UserError(`${name} did not show it: ${en}.`, `${name} ne l'a pas affiché : ${fr}.`);
   }
 
   pressed(tv, card, buttons, buttonId) {
@@ -215,11 +256,11 @@ export class Scenes {
       this.each(fields.tvs, async (tv) => {
         open.add(tv);
         try {
-          const shown = await this.post(tv, card, (button) => {
+          const skipped = await this.post(tv, card, (button) => {
             if (button) answer.resolve({ tv, button });
             close(tv);
           });
-          if (!shown) close(tv);
+          if (skipped) close(tv);
           else if (over) remove(tv);
         } catch (error) {
           close(tv);

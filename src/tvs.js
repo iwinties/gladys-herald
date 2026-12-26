@@ -12,6 +12,7 @@ import { readUrl } from './cameras.js';
 import { CLIENT_NAME, call, formatFingerprint, identify, parseAddress } from './herald.js';
 import { Streams } from './stream.js';
 import { UserError } from './text.js';
+import { WIDGET } from './widget.js';
 
 const logger = createLogger({ name: 'tvs' });
 
@@ -64,8 +65,13 @@ export class Tvs {
     this.pairing = null;
     this.transports = new Map();
     this.settings = new Map();
+    // Who waits for the picture of a camera, by card.
+    this.media = new Map();
     this.streams = new Streams((id, route, options) => this.request(id, route, options), {
-      onStatus: (id, status) => this.background(this.show(id, status)),
+      onStatus: (id, status) => {
+        this.gladys.requestWidgetRefresh(WIDGET);
+        this.background(this.show(id, status));
+      },
       onEvent: (id, event) => this.background(this.receive(id, event)),
     });
     this.scan = { at: -Infinity, result: Promise.resolve([]) };
@@ -244,6 +250,7 @@ export class Tvs {
       tvs.length > 0,
       tvs.length > 0 ? undefined : { en: 'No TV is paired yet.', fr: 'Aucune TV appairée.' },
     );
+    this.gladys.requestWidgetRefresh(WIDGET);
   }
 
   findTv(device) {
@@ -295,6 +302,15 @@ export class Tvs {
   async receive(tvId, event) {
     const tv = this.store.tvs.get(tvId);
     if (!tv) return;
+    if (['screen', 'settings.changed'].includes(event.type)) {
+      this.gladys.requestWidgetRefresh(WIDGET);
+    }
+    if (event.type === 'card.media' && event.kind === 'video') {
+      if (event.state === 'failed') {
+        logger.warn(`${tv.name}: the camera failed (${event.failure ?? 'unknown'})`);
+      }
+      this.media.get(event.id)?.(event);
+    }
     if (event.type === 'screen') await this.publishStates(tv, { screen: event.on });
     if (event.type === 'settings.changed' && this.created(tv)) await this.readSettings(tv);
     if (event.type === 'remote.key' && GESTURES[event.gesture]) {
@@ -317,6 +333,11 @@ export class Tvs {
     return this.gladys.devices.find(({ external_id: id }) => id === this.ids(tv).device);
   }
 
+  /** The name the user gave the TV in Gladys, or the one it announces. */
+  name(tv) {
+    return this.created(tv)?.name ?? tv.name;
+  }
+
   async publishStates(tv, states) {
     if (!this.created(tv)) return;
     const known = Object.entries(states).filter(([, value]) => value !== undefined);
@@ -335,16 +356,20 @@ export class Tvs {
       throw new UserError('This TV is no longer paired.', "Cette TV n'est plus appairée.");
     }
     if (feature.external_id === this.ids(tv).feature('do_not_disturb')) {
-      const body = { display: { dnd: Boolean(value) } };
-      const { revision } = await this.request(tv.id, 'settings', { method: 'PUT', body });
-      this.settings.set(tv.id, revision);
-      await this.publishStates(tv, { do_not_disturb: value });
+      await this.setDnd(tv, Boolean(value));
     }
     // "Play a spoken message": Gladys made the voice, and gives its address.
     if (feature.external_id === this.ids(tv).feature('speaker')) {
       const body = { url: readUrl(value), request_id: randomUUID() };
       await this.request(tv.id, 'announce', { body });
     }
+  }
+
+  async setDnd(tv, dnd) {
+    const body = { display: { dnd } };
+    const { revision } = await this.request(tv.id, 'settings', { method: 'PUT', body });
+    this.settings.set(tv.id, revision);
+    await this.publishStates(tv, { do_not_disturb: dnd });
   }
 
   // Gladys stores the badge with the device: only send it when it changes.

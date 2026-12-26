@@ -25,6 +25,19 @@ installe Herald sur la TV pour vous.
 Si la TV ne peut pas afficher de code par-dessus les autres applications, ouvrez
 le code d'appairage dans Herald sur la TV, puis reprenez à l'étape 4.
 
+## Sur votre tableau de bord
+
+Modifiez un tableau de bord et ajoutez le widget **Message sur la TV** de Herald. Il
+indique si chaque TV est allumée, lui envoie un message, et active ou arrête Ne pas
+déranger.
+
+Choisissez une TV dans les paramètres du widget, ou laissez vide pour utiliser toutes les
+TV appairées. Avec plusieurs TV, vous en choisissez alors une à chaque message. Avec une
+seule TV, il n'y a rien à choisir.
+
+Un message s'affiche à l'écran, il n'est pas prononcé. Quand Ne pas déranger est activé, le
+formulaire propose une case de plus pour afficher le message malgré tout.
+
 ## Dans vos scènes
 
 | Action                                     | Effet                                                            |
@@ -100,6 +113,17 @@ C'est la dernière image enregistrée par Gladys, pas une nouvelle : son âge d�
 fréquence à laquelle Gladys rafraîchit la caméra. **Elle est aussi envoyée quand la caméra
 est désactivée dans Gladys**, telle qu'elle était avant.
 
+### Tester une caméra
+
+Dans l'onglet **Configuration**, **Tester une caméra** affiche une caméra enregistrée sur la
+TV pendant une dizaine de secondes, puis indique si la TV a réussi à la lire. Sinon, l'action
+donne la raison et ce que la TV sait de la vidéo. L'adresse de la caméra ne figure pas dans
+cette réponse : vous pouvez la copier pour demander de l'aide.
+
+Si l'image arrive tard ou s'arrête sur une TV LG, réglez l'intervalle entre images clés
+(aussi appelé I-frame ou GOP) sur 1 ou 2 secondes dans les réglages de la caméra. Avec 10
+secondes, la vue en direct échoue.
+
 ## L'appareil TV
 
 Chaque TV a :
@@ -112,6 +136,15 @@ Chaque TV a :
   une enceinte**, qui utilise la voix de Gladys. Elle nécessite Gladys Plus ou une
   intégration de synthèse vocale. Le volume de cette action n'est pas utilisé.
 
+Le bouton **Annoncer** que Gladys affiche pour le haut-parleur fait parler la TV : Gladys ne
+donne à Herald que le son, pas le texte. Pour afficher un texte, utilisez le widget
+**Message sur la TV** ou l'action de scène **Afficher une notification sur la TV**. Quand Ne
+pas déranger est activé, la TV refuse l'annonce, et Gladys indique que l'appareil est
+peut-être injoignable.
+
+Gladys donne à ces trois commandes un seul nom pour toutes les langues, en anglais. Vous
+pouvez les renommer là où se modifie le widget **Appareils**.
+
 ## En cas de problème
 
 - **Aucune nouvelle TV trouvée** : ouvrez Herald sur la TV et réessayez, ou saisissez
@@ -122,6 +155,8 @@ Chaque TV a :
   nouveau.
 - **Une caméra reste noire** : la TV doit pouvoir joindre la caméra et lire sa vidéo.
   Essayez un autre type : MJPEG et les images rafraîchies fonctionnent sur toutes les TV.
+- **Une caméra s'affiche un instant, puis « Live view unavailable »** : mettez Herald à jour
+  sur la TV, puis utilisez **Tester une caméra** pour lire la raison.
 - **La caméra est vide** : la variable doit se terminer par `last_value_string`.
 - **Rien ne s'affiche** : Herald ignore les notifications quand l'écran est éteint,
   et en mode Ne pas déranger sauf si la priorité est critique. Une nouvelle

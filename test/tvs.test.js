@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { Store } from '../src/store.js';
 import { createFakeTv } from './helpers/fake-tv.js';
-import { run, setup, until } from './helpers/setup.js';
+import { refused, run, setup, until } from './helpers/setup.js';
 
 test('pairs the only TV found on the network', async (t) => {
   const { fake, app, deviceId } = await setup(t, 0);
@@ -29,10 +29,10 @@ test('pairs the only TV found on the network', async (t) => {
 
 test('lists the TVs when several are found, and explains when none is', async (t) => {
   const { fake } = await setup(t, 0);
-  assert.match((await fake.action('start_pairing', {})).error, /No new TV found/);
+  assert.match((await refused(fake.action('start_pairing', {}))).en, /No new TV found/);
   const service = (id) => ({ name: id, addresses: ['10.0.0.1'], port: 7979, txt: [`id=${id}`] });
   fake.scanResults.mdns = [service('Kitchen'), service('Attic')];
-  const { error } = await fake.action('start_pairing', {});
+  const { en: error } = await refused(fake.action('start_pairing', {}));
   assert.match(error, /Kitchen \(10\.0\.0\.1\), Attic/);
 });
 
@@ -40,10 +40,13 @@ test('keeps the pairing open after a wrong code', async (t) => {
   const { fake, app } = await setup(t, 0);
   const tv = await createFakeTv();
   t.after(() => tv.close());
-  assert.match((await fake.action('finish_pairing', { code: '123456' })).error, /Show a code/);
+  assert.match(
+    (await refused(fake.action('finish_pairing', { code: '123456' }))).en,
+    /Show a code/,
+  );
   await run(fake.action('start_pairing', { address: tv.address }));
-  assert.match((await fake.action('finish_pairing', { code: '12' })).error, /6 digits/);
-  assert.match((await fake.action('finish_pairing', { code: '000000' })).error, /Wrong code/);
+  assert.match((await refused(fake.action('finish_pairing', { code: '12' }))).en, /6 digits/);
+  assert.match((await refused(fake.action('finish_pairing', { code: '000000' }))).en, /Wrong code/);
   await run(fake.action('finish_pairing', { code: tv.code }));
   assert.equal(app.store.tvs.size, 1);
 });
@@ -81,7 +84,7 @@ test('keeps the tokens in a private file and out of Gladys', async (t) => {
 
 test('unpairs on the TV too, and says so when it could not', async (t) => {
   const { fake, app, tvs, deviceId } = await setup(t, 2);
-  assert.match((await fake.action('unpair_tv', {})).error, /Choose a TV/);
+  assert.match((await refused(fake.action('unpair_tv', {}))).en, /Choose a TV/);
   const first = await run(fake.action('unpair_tv', { tv: deviceId(tvs[0]) }));
   assert.match(first.message.en, /is unpaired/);
   assert.equal(tvs[0].tokens.size, 0);
@@ -147,6 +150,9 @@ test('plays the spoken messages of Gladys', async (t) => {
   const feature = device.features.find(({ external_id: item }) => item === id('speaker'));
   await run(fake.setValue(device, feature, 'https://gladys.local/tts/1.mp3'));
   assert.equal(tv.sent('announce')[0].body.url, 'https://gladys.local/tts/1.mp3');
+  tv.setDnd(true);
+  const silent = await fake.setValue(device, feature, 'https://a/1.mp3');
+  assert.match(silent.error, /Do Not Disturb is on/);
   await tv.close();
   assert.match((await fake.setValue(device, feature, 'https://a/1.mp3')).error, /did not answer/);
 });

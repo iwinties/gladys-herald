@@ -23,6 +23,18 @@ puts Herald on the TV for you.
 If the TV cannot show a code over other apps, open the pairing code in Herald on
 the TV, then continue with step 4.
 
+## On your dashboard
+
+Edit a dashboard and add the **Message on TV** widget of Herald. It shows whether each TV
+is on, sends it a message, and turns Do Not Disturb on or off.
+
+Choose a TV in the settings of the widget, or leave it empty to use every paired TV. With
+several TVs, you then pick one for each message. With a single TV, there is nothing to
+pick.
+
+A message is shown on the screen, not spoken. While Do Not Disturb is on, the form has one
+more box to show the message anyway.
+
 ## In your scenes
 
 | Action                             | What it does                                                 |
@@ -95,6 +107,17 @@ This is the last picture Gladys has saved, not a new one: its age depends on how
 Gladys refreshes the camera. **It is also sent when the camera is turned off in Gladys**,
 as it was before.
 
+### Test a camera
+
+In the **Configuration** tab, **Test a camera** shows a saved camera on the TV for about 10
+seconds, then says whether the TV played it. If it did not, it gives the reason and what
+the TV knows of the video. The address of the camera is not part of this answer, so you can
+copy it when you ask for help.
+
+If the picture comes late or stops on an LG TV, set the key frame interval (also named
+I-frame or GOP) to 1 or 2 seconds in the settings of the camera. With 10 seconds, the live
+view fails.
+
 ## The TV device
 
 Each TV has:
@@ -106,6 +129,14 @@ Each TV has:
   the voice of Gladys. It needs Gladys Plus or a text-to-speech integration. The volume of
   this action is not used.
 
+The **Announce** button that Gladys shows for the speaker makes the TV talk: Gladys only
+gives Herald the sound, not the text. To show a text, use the **Message on TV** widget or
+the scene action **Show a notification on TV**. While Do Not Disturb is on, the TV refuses
+the announcement, and Gladys says that the device may be unreachable.
+
+Gladys gives these three controls one name for all languages, in English. You can rename
+them where the **Devices** widget is edited.
+
 ## Problems
 
 - **No new TV found**: open Herald on the TV and try again, or enter the address by
@@ -114,6 +145,8 @@ Each TV has:
 - **The TV no longer accepts Gladys**: Gladys was removed in Herald. Pair again.
 - **A camera stays black**: the TV must reach the camera, and support its video. Try
   another type: MJPEG and snapshots work on every TV.
+- **A camera shows for a moment, then "Live view unavailable"**: update Herald on the TV,
+  then use **Test a camera** to read the reason.
 - **The camera is empty**: the variable must end with `last_value_string`.
 - **Nothing appears**: Herald skips notifications when the screen is off, and in
   Do Not Disturb unless the priority is critical. A new notification can also wait

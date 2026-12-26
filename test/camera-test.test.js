@@ -1,0 +1,62 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { refused, run, setup, until } from './helpers/setup.js';
+
+const ADDRESS = 'rtsp://user:hunter2@cam/1';
+
+async function started(t) {
+  const context = await setup(t);
+  const { fake, app, tv } = context;
+  app.cameraTest.hold = 20;
+  tv.diagnostics = {
+    platform: { os: 'webos', os_version: '9.2' },
+    media_attempts: [
+      { codec: 'jpeg', outcome: 'playing' },
+      { codec: 'h264', width: 1920, height: 1080, fps: 25, engine: 'x', outcome: 'stall' },
+    ],
+  };
+  await run(fake.action('save_camera', { name: 'Gate', address: ADDRESS }));
+  const begin = async () => {
+    const result = fake.action('test_camera', {});
+    const [id] = await until(() => tv.cards.size && [...tv.cards.keys()], 'the camera');
+    const media = (event) => tv.emit('card.media', { id, kind: 'video', ...event });
+    return { result, id, media };
+  };
+  return { ...context, begin };
+}
+
+test('says that a camera plays, with the facts about its video', async (t) => {
+  const { tv, begin } = await started(t);
+  const { result, id, media } = await begin();
+  assert.deepEqual(tv.cards.get(id).video, { url: ADDRESS });
+  media({ state: 'playing' });
+  const { message } = await run(result);
+  assert.equal(
+    message.fr,
+    "La caméra s'affiche sur TV 1. (LG webOS 9.2, Herald 0.4.0, H264, 1920×1080, 25 fps, x, stall)",
+  );
+  assert.equal(tv.cards.size, 0, 'the camera leaves the screen');
+});
+
+test('says why a camera does not play, or stops after its first picture', async (t) => {
+  const { begin } = await started(t);
+  const first = await begin();
+  first.media({ state: 'failed', failure: 'login' });
+  const login = await refused(first.result);
+  assert.match(login.en, /does not play on TV 1: wrong user name or password\. \(LG webOS 9\.2/);
+
+  const second = await begin();
+  second.media({ state: 'playing' });
+  second.media({ state: 'failed', failure: 'timeout', after_first_frame: true });
+  const stopped = await refused(second.result);
+  assert.match(stopped.fr, /s'est arrêtée sur TV 1 : aucune image n'est arrivée à temps/);
+  assert.doesNotMatch(JSON.stringify([login, stopped]), /hunter2|cam\/1/);
+});
+
+test('leaves out the facts the TV does not know', async (t) => {
+  const { app, tv, begin } = await started(t);
+  tv.diagnostics = { platform: { os: 'host', os_version: 'unknown' } };
+  app.cameraTest.start = 100;
+  const { result } = await begin();
+  assert.match((await refused(result)).en, /the TV reported nothing\. \(Herald 0\.4\.0\)/);
+});

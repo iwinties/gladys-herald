@@ -56,6 +56,18 @@ const REFUSALS = {
     'Herald ne peut pas faire cela sur cette TV. Mettez-le à jour, ou utilisez une autre TV.',
   ],
   'quiet hours': ['Herald is in quiet hours.', 'Herald est en heures calmes.'],
+  dnd: [
+    'The TV stays silent: Do Not Disturb is on.',
+    'La TV reste silencieuse : Ne pas déranger est activé.',
+  ],
+  quiet: [
+    'The TV stays silent: its viewing mode does not allow sound.',
+    'La TV reste silencieuse : son mode de visionnage ne permet pas le son.',
+  ],
+  privacy: [
+    'The TV stays silent: its guest mode is on.',
+    'La TV reste silencieuse : son mode invité est activé.',
+  ],
 };
 
 /** A request the TV refused, or that never reached it (`offline`). */
