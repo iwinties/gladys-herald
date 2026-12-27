@@ -1,16 +1,16 @@
 // Scene actions, and the trigger fired by the buttons of a card.
 
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { createLogger } from '@gladysassistant/integration-sdk';
 import { readImage, readUrl, text } from './cameras.js';
-import { UserError } from './text.js';
+import { readStatus, readTile, toRemove } from './statuses.js';
+import { UserError, compact } from './text.js';
 
 const logger = createLogger({ name: 'scenes' });
 
-// Every card and status of Gladys starts with this: the others are left alone.
+// Every card of Gladys starts with this: the others are left alone.
 const CARD_PREFIX = 'gladys_';
 const MAX_LABEL = 24;
-const MAX_STATUS = 40;
 
 // Why a TV did not show a card, when the user can do something about it.
 const SKIPS = {
@@ -19,14 +19,6 @@ const SKIPS = {
   privacy: ['its guest mode is on', 'son mode invité est activé'],
   night: ['its night rules are active', 'ses règles de nuit sont actives'],
 };
-
-/** Drop the fields left empty in the scene: the TV then applies its own style. */
-const compact = (object) =>
-  Object.fromEntries(
-    Object.entries(object).filter(
-      ([, value]) => value !== undefined && value !== null && value !== '',
-    ),
-  );
 
 const sum = (counts) => counts.reduce((total, count) => total + count, 0);
 
@@ -47,10 +39,6 @@ function readButtons(...labels) {
     });
 }
 
-/** One status per name: showing it again replaces it. */
-const statusId = (name) =>
-  CARD_PREFIX + createHash('sha256').update(name.toLowerCase()).digest('hex').slice(0, 16);
-
 export class Scenes {
   constructor(gladys, tvs, cameras) {
     this.gladys = gladys;
@@ -61,7 +49,8 @@ export class Scenes {
       ask: (fields) => this.ask(fields),
       show_camera: (fields) => this.showCamera(fields),
       show_cameras: (fields) => this.showCameras(fields),
-      set_status: (fields) => this.setStatus(fields),
+      set_status: (fields) => this.showStatus(fields, readStatus(fields)),
+      set_tile: (fields) => this.showStatus(fields, readTile(fields)),
       clear_status: (fields) => this.clearStatus(fields),
       speak: (fields) => this.speak(fields),
       play_sound: (fields) => this.playSound(fields),
@@ -290,36 +279,29 @@ export class Scenes {
     }
   }
 
-  /** A small line that stays in a corner of the screen, whatever is playing. */
-  async setStatus(fields) {
-    const name = text(fields.name);
-    const minutes = fields.countdown;
-    const chip = compact({
-      text: text(fields.text),
-      icon: fields.icon,
-      color: fields.color,
-      position: fields.position,
-      expires: Math.round((fields.expires ?? minutes ?? 0) * 60),
-      countdown_until: minutes ? Math.round(Date.now() / 1000 + minutes * 60) : undefined,
+  /** A status, or a tile of the Quick Controls. */
+  async showStatus(fields, { id, name, chip }) {
+    // Kept before a TV shows it: a press only tells the id.
+    if (chip.button) await this.tvs.store.nameStatus(id, name);
+    const shown = await this.each(fields.tvs, async (tv) => {
+      // An older Herald would show a status without them, and nobody would know why.
+      if (chip.button || chip.sublabel || chip.source) {
+        await this.tvs.need(
+          tv,
+          'tiles',
+          'Herald on this TV is too old for this. Update it to have buttons and details on a status, and Quick Controls.',
+          'Herald est trop ancien sur cette TV. Mettez-le à jour pour avoir un bouton et un détail sur un statut, et Quick Controls.',
+        );
+      }
+      await this.tvs.request(tv.id, `chips/${id}`, { method: 'PUT', body: chip });
     });
-    if (!name) throw new UserError('Enter a name.', 'Saisissez un nom.');
-    if (!chip.text && !chip.icon && !chip.countdown_until) {
-      throw new UserError('Enter a text.', 'Saisissez un texte.');
-    }
-    if (chip.text?.length > MAX_STATUS) {
-      throw new UserError(
-        `The text is too long (${MAX_STATUS} characters).`,
-        `Le texte est trop long (${MAX_STATUS} caractères).`,
-      );
-    }
-    return this.send(fields, `chips/${statusId(name)}`, { method: 'PUT', body: chip });
+    return { tv_count: shown.length };
   }
 
   async clearStatus(fields) {
-    const name = text(fields.name);
     const counts = await this.each(fields.tvs, async (tv) => {
       const { chips } = await this.tvs.request(tv.id, 'chips');
-      return this.remove(tv, 'chips', chips, name && statusId(name));
+      return this.remove(tv, 'chips', toRemove(chips, fields));
     });
     return { status_count: sum(counts) };
   }
@@ -388,19 +370,20 @@ export class Scenes {
   }
 
   async dismiss(fields) {
+    const wanted = text(fields.card_id);
     const counts = await this.each(fields.tvs, async (tv) => {
       const { cards } = await this.tvs.request(tv.id, 'cards');
-      return this.remove(tv, 'cards', cards, text(fields.card_id));
+      const mine = ({ id }) => (wanted ? id === wanted : id.startsWith(CARD_PREFIX));
+      return this.remove(tv, 'cards', cards.filter(mine));
     });
     return { card_count: sum(counts) };
   }
 
-  /** Remove one thing Gladys shows, or all of them. */
-  async remove(tv, kind, shown, only) {
-    const mine = shown.filter(({ id }) => (only ? id === only : id.startsWith(CARD_PREFIX)));
-    for (const { id } of mine) {
+  /** Remove these cards or statuses from a TV. Resolves with how many they were. */
+  async remove(tv, kind, shown) {
+    for (const { id } of shown) {
       await this.tvs.request(tv.id, `${kind}/${encodeURIComponent(id)}`, { method: 'DELETE' });
     }
-    return mine.length;
+    return shown.length;
   }
 }

@@ -222,6 +222,8 @@ const ABILITIES = {
   power: ({ screen_wake_v1: wakes }) => typeof wakes === 'boolean',
   viewing: ({ viewing_v1: modes }) => modes === true,
   hud: ({ hud_open: open }) => typeof open === 'boolean',
+  // Not a control of the device: see scenes.js.
+  tiles: ({ chip_actions_v1: actions }) => actions === true,
   clock: known('clock'),
   clock_visibility: known('clock_visibility'),
   status_visibility: known('status_visibility'),

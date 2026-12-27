@@ -1019,6 +1019,58 @@
       ]
     },
     {
+      "key": "status_pressed",
+      "label": {
+        "en": "Status or Quick Control pressed on TV",
+        "fr": "Statut ou tuile Quick Controls pressé sur la TV"
+      },
+      "description": {
+        "en": "Someone pressed a status or a Quick Control that Gladys shows, in the HUD of the TV.",
+        "fr": "Quelqu'un a appuyé sur un statut ou une tuile affiché par Gladys, dans le HUD de la TV."
+      },
+      "fields": [
+        {
+          "key": "tv",
+          "type": "select",
+          "label": {
+            "en": "TV",
+            "fr": "TV"
+          },
+          "source": "devices"
+        },
+        {
+          "key": "name",
+          "type": "string",
+          "label": {
+            "en": "Name",
+            "fr": "Nom"
+          },
+          "description": {
+            "en": "The exact name in the action that shows it.",
+            "fr": "Le nom exact dans l'action qui l'affiche."
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "name",
+          "type": "string",
+          "label": {
+            "en": "Name",
+            "fr": "Nom"
+          }
+        },
+        {
+          "key": "tv_name",
+          "type": "string",
+          "label": {
+            "en": "TV name",
+            "fr": "Nom de la TV"
+          }
+        }
+      ]
+    },
+    {
       "key": "remote_key",
       "label": {
         "en": "TV remote key pressed",
@@ -2506,6 +2558,18 @@
           }
         },
         {
+          "key": "detail",
+          "type": "string",
+          "label": {
+            "en": "Detail",
+            "fr": "Détail"
+          },
+          "description": {
+            "en": "A second line, smaller.",
+            "fr": "Une deuxième ligne, plus petite."
+          }
+        },
+        {
           "key": "icon",
           "type": "select",
           "label": {
@@ -2740,6 +2804,22 @@
               }
             }
           ]
+        },
+        {
+          "key": "button",
+          "type": "string",
+          "label": {
+            "en": "Button",
+            "fr": "Bouton"
+          },
+          "description": {
+            "en": "Someone opens the HUD and presses OK on it: the status leaves that TV and the \"Status or Quick Control pressed\" trigger fires.",
+            "fr": "Quelqu'un ouvre le HUD et appuie sur OK : le statut quitte cette TV et le déclencheur « Statut ou tuile Quick Controls pressé » se lance."
+          },
+          "placeholder": {
+            "en": "Unloaded",
+            "fr": "Vidé"
+          }
         }
       ],
       "outputs": [
@@ -2754,10 +2834,14 @@
       ]
     },
     {
-      "key": "clear_status",
+      "key": "set_tile",
       "label": {
-        "en": "Remove a status from TV",
-        "fr": "Retirer un statut de la TV"
+        "en": "Show a Quick Control on TV",
+        "fr": "Afficher une tuile Quick Controls sur la TV"
+      },
+      "description": {
+        "en": "A tile in the HUD of the TV, with the state Gladys gives it. A press starts a scene.",
+        "fr": "Une tuile dans le HUD de la TV, avec l'état que Gladys lui donne. Un appui lance une scène."
       },
       "timeout_seconds": 30,
       "fields": [
@@ -2781,9 +2865,521 @@
             "en": "Name",
             "fr": "Nom"
           },
+          "required": true,
           "description": {
-            "en": "Leave empty for every status shown by Gladys.",
-            "fr": "Laissez vide pour tous les statuts affichés par Gladys."
+            "en": "Shown on the tile. The same name replaces the tile.",
+            "fr": "Affiché sur la tuile. Le même nom remplace la tuile."
+          },
+          "placeholder": {
+            "en": "Lamp",
+            "fr": "Lampe"
+          }
+        },
+        {
+          "key": "state",
+          "type": "string",
+          "label": {
+            "en": "State",
+            "fr": "État"
+          },
+          "description": {
+            "en": "on or off, or the value of a device: 1 is on, 0 is off. Leave empty for a tile without a state.",
+            "fr": "on ou off, ou la valeur d'un appareil : 1 pour allumé, 0 pour éteint. Laissez vide pour une tuile sans état."
+          }
+        },
+        {
+          "key": "value",
+          "type": "string",
+          "label": {
+            "en": "Text",
+            "fr": "Texte"
+          },
+          "description": {
+            "en": "Under the name, for example a temperature.",
+            "fr": "Sous le nom, par exemple une température."
+          },
+          "placeholder": {
+            "en": "21 °C",
+            "fr": "21 °C"
+          }
+        },
+        {
+          "key": "level",
+          "type": "string",
+          "label": {
+            "en": "Level (%)",
+            "fr": "Niveau (%)"
+          },
+          "description": {
+            "en": "Draws a bar. A number from 0 to 100, or the value of a device.",
+            "fr": "Dessine une barre. Un nombre de 0 à 100, ou la valeur d'un appareil."
+          }
+        },
+        {
+          "key": "icon",
+          "type": "select",
+          "label": {
+            "en": "Icon",
+            "fr": "Icône"
+          },
+          "options": [
+            {
+              "value": "mdi:lightbulb",
+              "label": {
+                "en": "Light bulb",
+                "fr": "Ampoule"
+              }
+            },
+            {
+              "value": "mdi:floor-lamp",
+              "label": {
+                "en": "Lamp",
+                "fr": "Lampe"
+              }
+            },
+            {
+              "value": "mdi:power-plug",
+              "label": {
+                "en": "Plug",
+                "fr": "Prise"
+              }
+            },
+            {
+              "value": "mdi:power",
+              "label": {
+                "en": "Power",
+                "fr": "Marche/arrêt"
+              }
+            },
+            {
+              "value": "mdi:thermometer",
+              "label": {
+                "en": "Thermometer",
+                "fr": "Thermomètre"
+              }
+            },
+            {
+              "value": "mdi:radiator",
+              "label": {
+                "en": "Radiator",
+                "fr": "Radiateur"
+              }
+            },
+            {
+              "value": "mdi:air-conditioner",
+              "label": {
+                "en": "Air conditioner",
+                "fr": "Climatiseur"
+              }
+            },
+            {
+              "value": "mdi:fan",
+              "label": {
+                "en": "Fan",
+                "fr": "Ventilateur"
+              }
+            },
+            {
+              "value": "mdi:water-percent",
+              "label": {
+                "en": "Humidity",
+                "fr": "Humidité"
+              }
+            },
+            {
+              "value": "mdi:window-shutter",
+              "label": {
+                "en": "Shutter",
+                "fr": "Volet"
+              }
+            },
+            {
+              "value": "mdi:curtains",
+              "label": {
+                "en": "Curtains",
+                "fr": "Rideaux"
+              }
+            },
+            {
+              "value": "mdi:garage",
+              "label": {
+                "en": "Garage",
+                "fr": "Garage"
+              }
+            },
+            {
+              "value": "mdi:gate",
+              "label": {
+                "en": "Gate",
+                "fr": "Portail"
+              }
+            },
+            {
+              "value": "mdi:door",
+              "label": {
+                "en": "Door",
+                "fr": "Porte"
+              }
+            },
+            {
+              "value": "mdi:lock",
+              "label": {
+                "en": "Lock",
+                "fr": "Serrure"
+              }
+            },
+            {
+              "value": "mdi:shield-home",
+              "label": {
+                "en": "Alarm",
+                "fr": "Alarme"
+              }
+            },
+            {
+              "value": "mdi:motion-sensor",
+              "label": {
+                "en": "Motion",
+                "fr": "Mouvement"
+              }
+            },
+            {
+              "value": "mdi:cctv",
+              "label": {
+                "en": "Camera",
+                "fr": "Caméra"
+              }
+            },
+            {
+              "value": "mdi:robot-vacuum",
+              "label": {
+                "en": "Vacuum",
+                "fr": "Aspirateur"
+              }
+            },
+            {
+              "value": "mdi:washing-machine",
+              "label": {
+                "en": "Washing machine",
+                "fr": "Lave-linge"
+              }
+            },
+            {
+              "value": "mdi:coffee",
+              "label": {
+                "en": "Coffee",
+                "fr": "Café"
+              }
+            },
+            {
+              "value": "mdi:speaker",
+              "label": {
+                "en": "Speaker",
+                "fr": "Enceinte"
+              }
+            },
+            {
+              "value": "mdi:music",
+              "label": {
+                "en": "Music",
+                "fr": "Musique"
+              }
+            },
+            {
+              "value": "mdi:flash",
+              "label": {
+                "en": "Electricity",
+                "fr": "Électricité"
+              }
+            },
+            {
+              "value": "mdi:battery",
+              "label": {
+                "en": "Battery",
+                "fr": "Batterie"
+              }
+            },
+            {
+              "value": "mdi:weather-sunny",
+              "label": {
+                "en": "Sun",
+                "fr": "Soleil"
+              }
+            },
+            {
+              "value": "mdi:car",
+              "label": {
+                "en": "Car",
+                "fr": "Voiture"
+              }
+            },
+            {
+              "value": "mdi:account",
+              "label": {
+                "en": "Person",
+                "fr": "Personne"
+              }
+            },
+            {
+              "value": "mdi:home",
+              "label": {
+                "en": "Home",
+                "fr": "Maison"
+              }
+            },
+            {
+              "value": "mdi:play",
+              "label": {
+                "en": "Play",
+                "fr": "Lecture"
+              }
+            }
+          ]
+        },
+        {
+          "key": "color",
+          "type": "select",
+          "label": {
+            "en": "Color",
+            "fr": "Couleur"
+          },
+          "options": [
+            {
+              "value": "#FFFFFF",
+              "label": {
+                "en": "White",
+                "fr": "Blanc"
+              }
+            },
+            {
+              "value": "#4CAF50",
+              "label": {
+                "en": "Green",
+                "fr": "Vert"
+              }
+            },
+            {
+              "value": "#FFB300",
+              "label": {
+                "en": "Orange",
+                "fr": "Orange"
+              }
+            },
+            {
+              "value": "#F44336",
+              "label": {
+                "en": "Red",
+                "fr": "Rouge"
+              }
+            },
+            {
+              "value": "#42A5F5",
+              "label": {
+                "en": "Blue",
+                "fr": "Bleu"
+              }
+            }
+          ],
+          "description": {
+            "en": "When it is on. A tile that is off is gray.",
+            "fr": "Quand il est allumé. Une tuile éteinte est grise."
+          }
+        },
+        {
+          "key": "press",
+          "type": "select",
+          "label": {
+            "en": "Can be pressed",
+            "fr": "Peut être pressé"
+          },
+          "options": [
+            {
+              "value": "yes",
+              "label": {
+                "en": "Yes",
+                "fr": "Oui"
+              }
+            },
+            {
+              "value": "confirm",
+              "label": {
+                "en": "Yes, with a second press to confirm",
+                "fr": "Oui, avec un second appui pour confirmer"
+              }
+            },
+            {
+              "value": "no",
+              "label": {
+                "en": "No, it only shows",
+                "fr": "Non, elle affiche seulement"
+              }
+            }
+          ],
+          "default": "yes",
+          "description": {
+            "en": "A press fires the \"Status or Quick Control pressed\" trigger. The tile changes when a scene shows it again.",
+            "fr": "Un appui lance le déclencheur « Statut ou tuile Quick Controls pressé ». La tuile change quand une scène la réaffiche."
+          }
+        },
+        {
+          "key": "look",
+          "type": "select",
+          "label": {
+            "en": "Look",
+            "fr": "Apparence"
+          },
+          "options": [
+            {
+              "value": "square",
+              "label": {
+                "en": "Square",
+                "fr": "Carrée"
+              }
+            },
+            {
+              "value": "tile",
+              "label": {
+                "en": "Wide",
+                "fr": "Large"
+              }
+            },
+            {
+              "value": "icon",
+              "label": {
+                "en": "Icon only",
+                "fr": "Icône seule"
+              }
+            },
+            {
+              "value": "quick_control",
+              "label": {
+                "en": "Filled (Herald Pro)",
+                "fr": "Remplie (Herald Pro)"
+              }
+            }
+          ],
+          "default": "square"
+        },
+        {
+          "key": "position",
+          "type": "select",
+          "label": {
+            "en": "Position",
+            "fr": "Position"
+          },
+          "options": [
+            {
+              "value": "top_left",
+              "label": {
+                "en": "Top left",
+                "fr": "En haut à gauche"
+              }
+            },
+            {
+              "value": "top",
+              "label": {
+                "en": "Top",
+                "fr": "En haut"
+              }
+            },
+            {
+              "value": "top_right",
+              "label": {
+                "en": "Top right",
+                "fr": "En haut à droite"
+              }
+            },
+            {
+              "value": "bottom_left",
+              "label": {
+                "en": "Bottom left",
+                "fr": "En bas à gauche"
+              }
+            },
+            {
+              "value": "bottom",
+              "label": {
+                "en": "Bottom",
+                "fr": "En bas"
+              }
+            },
+            {
+              "value": "bottom_right",
+              "label": {
+                "en": "Bottom right",
+                "fr": "En bas à droite"
+              }
+            }
+          ],
+          "default": "bottom_right"
+        }
+      ],
+      "outputs": [
+        {
+          "key": "tv_count",
+          "type": "number",
+          "label": {
+            "en": "Number of TVs",
+            "fr": "Nombre de TV"
+          }
+        }
+      ]
+    },
+    {
+      "key": "clear_status",
+      "label": {
+        "en": "Remove a status or a Quick Control from TV",
+        "fr": "Retirer un statut ou une tuile Quick Controls de la TV"
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "tvs",
+          "type": "multi_select",
+          "label": {
+            "en": "TVs",
+            "fr": "TV"
+          },
+          "source": "devices",
+          "description": {
+            "en": "Leave empty for every paired TV.",
+            "fr": "Laissez vide pour toutes les TV appairées."
+          }
+        },
+        {
+          "key": "kind",
+          "type": "select",
+          "label": {
+            "en": "What",
+            "fr": "Quoi"
+          },
+          "options": [
+            {
+              "value": "status",
+              "label": {
+                "en": "A status",
+                "fr": "Un statut"
+              }
+            },
+            {
+              "value": "tile",
+              "label": {
+                "en": "A Quick Control",
+                "fr": "Une tuile Quick Controls"
+              }
+            }
+          ],
+          "default": "status"
+        },
+        {
+          "key": "name",
+          "type": "string",
+          "label": {
+            "en": "Name",
+            "fr": "Nom"
+          },
+          "description": {
+            "en": "Leave empty for all those shown by Gladys.",
+            "fr": "Laissez vide pour retirer tous ceux de Gladys."
           }
         }
       ],

@@ -44,31 +44,57 @@ those only. See [below](#delete-a-theme).
 
 ## In your scenes
 
-| Action                             | What it does                                                 |
-| ---------------------------------- | ------------------------------------------------------------ |
-| **Show a notification on TV**      | A title, a message, an icon or picture, and up to 2 buttons  |
-| **Ask a question on TV**           | Waits up to 110 seconds for an answer                        |
-| **Show a camera on TV**            | Plays a live camera, or shows a picture                      |
-| **Show several cameras on TV**     | Up to 4 live cameras side by side                            |
-| **Show a status on TV**            | A small line in a corner, with a countdown if you want       |
-| **Remove a status from TV**        | One status by its name, or all of them                       |
-| **Speak on TV**                    | Says a text with the voice of the TV                         |
-| **Play a sound on TV**             | Plays a sound from its address                               |
-| **Stop the sound of Herald on TV** | Stops the voice or the sound                                 |
-| **Dismiss TV notifications**       | Removes the notifications and cameras that Gladys is showing |
-| **Open an app on TV** (Pro)        | By its name on the TV, its package, or a link                |
-| **Control the TV** (Pro)           | Play, pause, next, volume, [turn on](#turn-the-tv-on)        |
+| Action                                         | What it does                                                       |
+| ---------------------------------------------- | ------------------------------------------------------------------ |
+| **Show a notification on TV**                  | A title, a message, an icon or picture, and up to 2 buttons        |
+| **Ask a question on TV**                       | Waits up to 110 seconds for an answer                              |
+| **Show a camera on TV**                        | Plays a live camera, or shows a picture                            |
+| **Show several cameras on TV**                 | Up to 4 live cameras side by side                                  |
+| **Show a status on TV**                        | A small line in a corner, with a countdown or a button if you want |
+| **Show a Quick Control on TV**                 | A tile in the HUD of the TV, that the remote can press             |
+| **Remove a status or a Quick Control from TV** | One by its name, or all of them                                    |
+| **Speak on TV**                                | Says a text with the voice of the TV                               |
+| **Play a sound on TV**                         | Plays a sound from its address                                     |
+| **Stop the sound of Herald on TV**             | Stops the voice or the sound                                       |
+| **Dismiss TV notifications**                   | Removes the notifications and cameras that Gladys is showing       |
+| **Open an app on TV** (Pro)                    | By its name on the TV, its package, or a link                      |
+| **Control the TV** (Pro)                       | Play, pause, next, volume, [turn on](#turn-the-tv-on)              |
 
 Leave **TVs** empty to use every paired TV. If one TV is off, the others still
 get the notification.
 
 Actions marked Pro need [Herald Pro](#herald-pro) on the TV. Without it, a TV also shows 3
-statuses at most.
+statuses and 2 Quick Controls at most, with those of Home Assistant if you use it too. A TV
+that had Herald before version 0.11.0 keeps its older, higher limits.
 
 ### Use an answer
 
 **Ask a question on TV** returns an **answer number**: 1 or 2, and 0 when nobody
 answered. Add **Condition on variables** after it, and compare this number.
+
+### Statuses and Quick Controls
+
+Both stay on the TV until a scene changes or removes them, also after a restart. Showing
+one again with the same **Name** replaces it.
+
+- A **status** is a line in a corner of the screen. **Detail** adds a second line. With
+  **Button**, someone can press it: it then leaves that TV, and starts a scene.
+- A **Quick Control** is a tile that only shows in the HUD, over what the TV plays. It stays
+  after a press.
+
+A tile shows what a scene gives it, and nothing more: Gladys does not keep it up to date by
+itself. In **State** and **Level**, use the variable with the value of a device. A state is
+on when the value is more than 0, so that one scene covers on and off. See
+[A light on the TV's Quick Controls](#a-light-on-the-tvs-quick-controls).
+
+To press them, open the HUD, choose with the arrows and press OK:
+
+| TV                  | How to open the HUD                                                                                                         |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Android TV, Fire TV | Hold Back, once you [allowed it in Herald](https://github.com/iwinties/herald/blob/main/docs/QUICK_CONTROLS.md#quick-start) |
+| LG                  | Hold a number of the remote, from 1 to 8, that you gave to Herald in Quick Access                                           |
+| Samsung             | A key of the remote learned in Herald (Pro)                                                                                 |
+| Every TV            | The **HUD** switch of the [TV device](#the-tv-device), from a scene or a dashboard                                          |
 
 ### React to the remote
 
@@ -76,6 +102,8 @@ answered. Add **Condition on variables** after it, and compare this number.
   or a camera. Type the exact text of the button to react to that one only. A press is
   ignored if Gladys lost contact with the TV for more than a minute, or if the
   integration restarted since the notification was sent.
+- **Status or Quick Control pressed on TV** starts a scene when someone presses a status or
+  a tile that Gladys shows. Type its exact **Name** to react to that one only.
 - **TV remote key pressed** (Pro) starts a scene from a key of the remote. Learn the key
   in Herald on the TV first, and let it send an event. Some TVs need the
   [Herald Remote Keys add-on](https://github.com/iwinties/herald/blob/main/docs/SETUP.md#herald-remote-keys-add-on).

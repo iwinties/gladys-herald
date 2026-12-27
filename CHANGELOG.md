@@ -23,10 +23,15 @@
   and chime, video decoder, when the clock and the statuses show, and the viewing mode (Pro).
 - **Turn on** in **Control the TV**: the scene waits until the screen is on. Samsung and LG
   TVs are woken over the network.
+- **Detail** and **Button** on a status: a second line, and a press that starts a scene.
+- **Show a Quick Control on TV**: a tile in the HUD with the state, the text and the level that
+  a scene gives it.
+- The **Status or Quick Control pressed on TV** trigger.
 
 ### Changed
 
 - **Control playback on TV** is now named **Control the TV**.
+- **Remove a status from TV** also removes Quick Controls, and is named after both.
 - **Show a notification on TV** has **Category** in place of **Duration**, because Gladys
   allows ten fields. A notification now stays as long as its category says: 10 seconds in
   General, until dismissed in Alarm. A scene that set a duration keeps working without it.

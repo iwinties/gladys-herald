@@ -47,26 +47,29 @@ liste que ceux-là. Voir [plus bas](#supprimer-un-thème).
 
 ## Dans vos scènes
 
-| Action                                     | Effet                                                            |
-| ------------------------------------------ | ---------------------------------------------------------------- |
-| **Afficher une notification sur la TV**    | Un titre, un message, une icône ou image, et jusqu'à 2 boutons   |
-| **Poser une question sur la TV**           | Attend une réponse pendant 110 secondes au maximum               |
-| **Afficher une caméra sur la TV**          | Diffuse une caméra en direct, ou affiche une image               |
-| **Afficher plusieurs caméras sur la TV**   | Jusqu'à 4 caméras en direct côte à côte                          |
-| **Afficher un statut sur la TV**           | Une petite ligne dans un coin, avec un compte à rebours si voulu |
-| **Retirer un statut de la TV**             | Un statut par son nom, ou tous                                   |
-| **Parler sur la TV**                       | Dit un texte avec la voix de la TV                               |
-| **Jouer un son sur la TV**                 | Joue un son à partir de son adresse                              |
-| **Arrêter le son de Herald sur la TV**     | Arrête la voix ou le son                                         |
-| **Fermer les notifications de la TV**      | Retire les notifications et caméras affichées par Gladys         |
-| **Ouvrir une application sur la TV** (Pro) | Par son nom sur la TV, son package, ou un lien                   |
-| **Contrôler la TV** (Pro)                  | Lecture, pause, suivant, volume, [allumer](#allumer-la-tv)       |
+| Action                                                     | Effet                                                                         |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| **Afficher une notification sur la TV**                    | Un titre, un message, une icône ou image, et jusqu'à 2 boutons                |
+| **Poser une question sur la TV**                           | Attend une réponse pendant 110 secondes au maximum                            |
+| **Afficher une caméra sur la TV**                          | Diffuse une caméra en direct, ou affiche une image                            |
+| **Afficher plusieurs caméras sur la TV**                   | Jusqu'à 4 caméras en direct côte à côte                                       |
+| **Afficher un statut sur la TV**                           | Une petite ligne dans un coin, avec un compte à rebours ou un bouton si voulu |
+| **Afficher une tuile Quick Controls sur la TV**            | Une tuile dans le HUD de la TV, que la télécommande peut presser              |
+| **Retirer un statut ou une tuile Quick Controls de la TV** | Un seul par son nom, ou tous                                                  |
+| **Parler sur la TV**                                       | Dit un texte avec la voix de la TV                                            |
+| **Jouer un son sur la TV**                                 | Joue un son à partir de son adresse                                           |
+| **Arrêter le son de Herald sur la TV**                     | Arrête la voix ou le son                                                      |
+| **Fermer les notifications de la TV**                      | Retire les notifications et caméras affichées par Gladys                      |
+| **Ouvrir une application sur la TV** (Pro)                 | Par son nom sur la TV, son package, ou un lien                                |
+| **Contrôler la TV** (Pro)                                  | Lecture, pause, suivant, volume, [allumer](#allumer-la-tv)                    |
 
 Laissez **TV** vide pour utiliser toutes les TV appairées. Si une TV est éteinte,
 les autres reçoivent quand même la notification.
 
 Les actions marquées Pro nécessitent [Herald Pro](#herald-pro) sur la TV. Sans lui, une TV
-affiche aussi 3 statuts au maximum.
+affiche aussi 3 statuts et 2 tuiles Quick Controls au maximum, ceux de Home Assistant
+compris si vous l'utilisez aussi. Une TV qui avait Herald avant la version 0.11.0 garde ses
+anciennes limites, plus hautes.
 
 ### Utiliser une réponse
 
@@ -74,12 +77,40 @@ affiche aussi 3 statuts au maximum.
 0 si personne n'a répondu. Ajoutez ensuite **Condition sur variables**, et comparez
 ce numéro.
 
+### Statuts et Quick Controls
+
+Les deux restent sur la TV jusqu'à ce qu'une scène les change ou les retire, même après un
+redémarrage. En afficher un avec le même **Nom** le remplace.
+
+- Un **statut** est une ligne dans un coin de l'écran. **Détail** ajoute une deuxième ligne.
+  Avec **Bouton**, on peut le presser : il quitte alors cette TV, et lance une scène.
+- Une **tuile Quick Controls** n'apparaît que dans le HUD, par-dessus ce que la TV diffuse.
+  Elle reste après un appui.
+
+Une tuile affiche ce qu'une scène lui donne, et rien de plus : Gladys ne la tient pas à jour
+toute seule. Dans **État** et **Niveau**, utilisez la variable qui contient la valeur d'un
+appareil. Un état est allumé quand la valeur est supérieure à 0 : une seule scène suffit donc
+pour allumé et éteint. Voir
+[Une lampe dans les Quick Controls de la TV](#une-lampe-dans-les-quick-controls-de-la-tv).
+
+Pour les presser, ouvrez le HUD, choisissez avec les flèches et appuyez sur OK :
+
+| TV                  | Comment ouvrir le HUD                                                                                                              |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Android TV, Fire TV | Maintenez Retour, une fois [autorisé dans Herald](https://github.com/iwinties/herald/blob/main/docs/QUICK_CONTROLS.md#quick-start) |
+| LG                  | Maintenez un chiffre de la télécommande, de 1 à 8, attribué à Herald dans l'accès rapide                                           |
+| Samsung             | Une touche de la télécommande apprise dans Herald (Pro)                                                                            |
+| Toutes les TV       | L'interrupteur **HUD** de [l'appareil TV](#lappareil-tv), depuis une scène ou un tableau de bord                                   |
+
 ### Réagir à la télécommande
 
 - **Bouton pressé sur la TV** lance une scène quand quelqu'un appuie sur un bouton d'une
   notification ou d'une caméra. Saisissez le texte exact du bouton pour ne réagir qu'à
   celui-ci. Un appui est ignoré si Gladys a perdu le contact avec la TV pendant plus
   d'une minute, ou si l'intégration a redémarré depuis l'envoi de la notification.
+- **Statut ou tuile Quick Controls pressé sur la TV** lance une scène quand quelqu'un appuie
+  sur un statut ou une tuile affiché par Gladys. Saisissez son **Nom** exact pour ne réagir
+  qu'à celui-ci.
 - **Touche de la télécommande pressée** (Pro) lance une scène depuis une touche de la
   télécommande. Apprenez d'abord la touche dans Herald sur la TV, et laissez-la envoyer
   un événement. Certaines TV ont besoin de

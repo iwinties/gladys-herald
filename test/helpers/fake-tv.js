@@ -76,6 +76,39 @@ const VALID = {
   volume_speaker: percent,
   speaker_at_night: (value) => ['always', 'urgent', 'never'].includes(value),
 };
+const COLOR = /^#(?:[A-F0-9]{2})?[A-F0-9]{6}$/i;
+// One line, neither empty nor too long.
+const line = (value) =>
+  // eslint-disable-next-line no-control-regex
+  typeof value === 'string' && value.length <= 40 && value.trim() && !/[\x00-\x1f]/.test(value);
+const among =
+  (...choices) =>
+  (value) =>
+    choices.includes(value);
+const whole = (max) => (value) => Number.isInteger(value) && value >= 0 && value <= max;
+// What Herald takes for each field of a status. It ignores the fields it does not know.
+const CHIP = {
+  text: (value) => value === '' || line(value),
+  sublabel: line,
+  color: (value) => COLOR.test(value),
+  icon: (value) => /^(?:mdi:[a-z0-9-]+|[a-z]+)$/.test(value),
+  position: among('top_left', 'top', 'top_right', 'bottom_left', 'bottom', 'bottom_right'),
+  expires: whole(604800),
+  countdown_until: whole(253402300799),
+  kind: among('status', 'control'),
+  state: among('on', 'off'),
+  source: among('quick_controls'),
+  variant: among('chip', 'tile', 'square', 'quick_control', 'icon', 'compact'),
+  indicator: among('none', 'toggle', 'action', 'level', 'lock'),
+  visibility: among('always', 'with_cards', 'on_demand'),
+  meter: ({ value, min, max }) => [value, min, max].every(Number.isFinite) && max > min,
+  button: ({ id, label, keep = false, confirm = false, ...unknown }) =>
+    /^[\w.-]{1,64}$/.test(id) &&
+    line(label) &&
+    typeof keep === 'boolean' &&
+    typeof confirm === 'boolean' &&
+    Object.keys(unknown).length === 0,
+};
 const VIEWING = ['normal', 'auto', 'cinema', 'gaming', 'guest', 'night'];
 const COMMANDS = ['play', 'pause', 'play_pause', 'stop', 'next', 'previous', 'volume_up']
   .concat(['volume_down', 'volume_set', 'mute', 'seek', 'wake', 'home', 'back'])
@@ -204,6 +237,34 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room', ma
     tv.cards.clear();
     for (const wake of tv.waiting) wake();
   };
+  // Herald Free of today shows 3 statuses and 2 Quick Controls, whoever sent them.
+  tv.putChip = (chipId, chip) => {
+    const valid = Object.entries(chip).every(([key, value]) => CHIP[key]?.(value) ?? true);
+    if (!valid || !(chip.text || chip.countdown_until || (chip.icon ?? 'none') !== 'none')) {
+      return [400, 'bad chip'];
+    }
+    if (!tv.pro && chip.variant === 'quick_control') {
+      return [402, 'Herald Pro required for Quick Controls cards'];
+    }
+    const others = [...tv.chips].filter(([id]) => id !== chipId).map(([, other]) => other);
+    const alike = others.filter(({ source }) => source === chip.source).length;
+    if (chip.source) {
+      if (!tv.pro && alike >= 2) return [402, 'Herald Pro required for more than 2 quick controls'];
+      if (alike >= 10) return [409, 'too many chips'];
+    } else {
+      if (!tv.pro && alike >= 3)
+        return [402, 'Herald Pro required for more than three status chips'];
+      if (alike >= 12) return [409, 'too many chips'];
+    }
+    tv.chips.set(chipId, chip);
+    return {};
+  };
+  // OK on a status or a tile, in the HUD.
+  tv.pressChip = (label) => {
+    const [chipId, chip] = [...tv.chips].find(([, { button }]) => button?.label === label);
+    if (!chip.button.keep) tv.chips.delete(chipId);
+    tv.emit('chip.button', { id: chipId, button: chip.button.id });
+  };
   tv.sent = (route) => tv.requests.filter((request) => request.route === route);
   // Herald Free has the first ten themes, and room for three of its owner.
   tv.lookRefusal = (lookId) => {
@@ -262,6 +323,7 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room', ma
       outputs: tv.outputs,
       hud_open: tv.hud,
       viewing_v1: true,
+      chip_actions_v1: true,
       viewing_selection: tv.viewing.selection,
       tv: { ...tv.make.tv, ...sound, app, media },
     };
@@ -456,8 +518,8 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room', ma
       answer = tv.putCategory(route.slice(11), body);
     } else if (route.startsWith('chips/')) {
       const chipId = route.slice(6);
-      if (request.method === 'PUT') tv.chips.set(chipId, body);
-      answer = request.method === 'PUT' ? {} : { found: tv.chips.delete(chipId) };
+      answer =
+        request.method === 'PUT' ? tv.putChip(chipId, body) : { found: tv.chips.delete(chipId) };
     } else {
       const query = url.searchParams;
       answer = (await routes[`${request.method} ${route}`]?.({

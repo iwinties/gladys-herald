@@ -63,6 +63,10 @@ const REFUSALS = {
     'Herald brings this theme: it cannot be deleted.',
     'Ce thème est fourni par Herald : il ne peut pas être supprimé.',
   ],
+  'too many chips': [
+    'The TV has no room for one more. Remove a status or a Quick Control.',
+    "La TV n'a plus de place. Retirez un statut ou une tuile Quick Controls.",
+  ],
   'bad look': ['The TV does not have this theme.', "La TV n'a pas ce thème."],
   'media session unavailable': [
     'Nothing the TV lets Herald control is playing.',
@@ -144,6 +148,36 @@ const REFUSALS = {
   ],
 };
 
+const ACTIVATE = [
+  'Activate it in the configuration of the Herald integration, or in Herald on the TV.',
+  "Activez-le dans la configuration de l'intégration Herald, ou dans Herald sur la TV.",
+];
+
+// What Herald Free allows, by the `error` text of the TV: a scene goes a step further.
+const FREE_LIMITS = [
+  [
+    /more than (\d+) quick controls/,
+    (count) => [
+      `Herald Free shows ${count} Quick Controls on a TV, with those of Home Assistant. Remove one, or use Herald Pro.`,
+      `Herald Free affiche ${count} tuiles Quick Controls sur une TV, celles de Home Assistant comprises. Retirez-en une, ou utilisez Herald Pro.`,
+    ],
+  ],
+  [
+    /more than three status chips/,
+    () => [
+      'Herald Free shows 3 statuses on a TV. Remove one, or use Herald Pro.',
+      'Herald Free affiche 3 statuts sur une TV. Retirez-en un, ou utilisez Herald Pro.',
+    ],
+  ],
+  [
+    /Quick Controls cards/,
+    () => [
+      'The filled look needs Herald Pro. Choose another look, or use Herald Pro.',
+      "L'apparence remplie nécessite Herald Pro. Choisissez-en une autre, ou utilisez Herald Pro.",
+    ],
+  ],
+];
+
 /** A request the TV refused, or that never reached it (`offline`). */
 export class HeraldError extends UserError {
   constructor(en, fr, { status, code, offline = false } = {}) {
@@ -168,11 +202,11 @@ export const proNeeded = () => refusal(402);
 function refusal(status, body) {
   const code = typeof body?.error === 'string' ? body.error.slice(0, 80) : '';
   if (status === 402) {
-    return new HeraldError(
-      'This needs Herald Pro. Activate it in the configuration of the Herald integration, or in Herald on the TV.',
-      "Cette option nécessite Herald Pro. Activez-le dans la configuration de l'intégration Herald, ou dans Herald sur la TV.",
-      { status, code },
-    );
+    const [limit, say] = FREE_LIMITS.find(([error]) => error.test(code)) ?? [];
+    const [en, fr] = limit
+      ? say(limit.exec(code)[1])
+      : ['This needs Herald Pro.', 'Cette option nécessite Herald Pro.'];
+    return new HeraldError(`${en} ${ACTIVATE[0]}`, `${fr} ${ACTIVATE[1]}`, { status, code });
   }
   if (status === 401) {
     return new HeraldError(

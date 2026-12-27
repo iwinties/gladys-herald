@@ -8,9 +8,11 @@ Show notifications, questions and live cameras on your TV from your
 - **Questions** your scene waits on, answered with the TV remote
 - **Cameras**: live (RTSP, HLS, WebRTC, MJPEG or snapshots), up to four at once, or the
   last picture of a Gladys camera
-- **Statuses** that stay in a corner of the screen, with a countdown
+- **Statuses** that stay in a corner of the screen, with a countdown or a button
+- **Quick Controls**: tiles in the HUD of the TV with the state of your devices, that the
+  remote can press
 - **Speech and sounds** through the TV, also with the voice of Gladys
-- **Triggers** for TV buttons and remote keys
+- **Triggers** for TV buttons, statuses, Quick Controls and remote keys
 - **Themes**: choose how each TV shows its messages, per category if you like, or bring
   your own from Herald Design Studio
 - **Categories**: set the icon, the color, the duration and the place of a doorbell, an
@@ -62,6 +64,7 @@ Check manifest changes with the
 | `src/stream.js`      | Follows each TV: button presses, screen, settings  |
 | `src/cameras.js`     | Saved cameras, addresses and pictures              |
 | `src/scenes.js`      | Scene actions and the button trigger               |
+| `src/statuses.js`    | Statuses and Quick Controls                        |
 | `src/widget.js`      | Dashboard widget: messages, Do Not Disturb, themes |
 | `src/themes.js`      | Themes of a TV, and their import from Studio       |
 | `src/categories.js`  | What each category gives its cards on a TV         |

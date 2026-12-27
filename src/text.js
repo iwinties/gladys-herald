@@ -12,6 +12,14 @@ export class UserError extends Error {
   }
 }
 
+/** Drop the fields left empty in the scene: the TV then applies its own style. */
+export const compact = (object) =>
+  Object.fromEntries(
+    Object.entries(object).filter(
+      ([, value]) => value !== undefined && value !== null && value !== '',
+    ),
+  );
+
 /**
  * Run a button of the Configuration tab. The SDK sends the `message` of an error as it
  * is, and Gladys shows an `{ en, fr }` one in red, in the language of the user.

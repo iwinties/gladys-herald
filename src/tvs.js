@@ -272,6 +272,14 @@ export class Tvs {
     return this.store.tvs.get(tv.id)?.can?.includes(ability) ?? false;
   }
 
+  /** Refuse, with these texts, what only a newer Herald can do. */
+  async need(tv, ability, en, fr) {
+    if (this.can(tv, ability)) return;
+    // It may have been updated a moment ago.
+    if (await this.learn(tv.id, await this.request(tv.id, 'status'))) await this.publish();
+    if (!this.can(tv, ability)) throw new UserError(en, fr);
+  }
+
   findTv(device) {
     return [...this.store.tvs.values()].find((tv) => this.ids(tv).device === device.external_id);
   }
@@ -405,6 +413,14 @@ export class Tvs {
         this.pro.set(tvId, event.pro);
         await this.readThemes(tv);
       }
+    }
+    // Herald also tells the presses of what others show, such as Home Assistant.
+    if (event.type === 'chip.button' && this.store.statusNames.has(event.id)) {
+      await this.gladys.publishSceneEvent('status_pressed', {
+        tv: this.ids(tv).device,
+        tv_name: tv.name,
+        name: this.store.statusNames.get(event.id),
+      });
     }
     if (event.type === 'remote.key' && GESTURES[event.gesture]) {
       await this.gladys.publishSceneEvent('remote_key', {
