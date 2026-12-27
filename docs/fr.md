@@ -137,8 +137,8 @@ Pour les presser, ouvrez le HUD, choisissez avec les flèches et appuyez sur OK 
   notification ou d'une caméra. Saisissez le texte exact du bouton pour ne réagir qu'à
   celui-ci. Un appui est ignoré si Gladys a perdu le contact avec la TV pendant plus
   d'une minute, ou si l'intégration a redémarré depuis l'envoi de la notification.
-- **Statut ou tuile Quick Controls pressé sur la TV** lance une scène quand quelqu'un appuie
-  sur un statut ou une tuile affiché par Gladys. Saisissez son **Nom** exact pour ne réagir
+- **Appui sur un statut ou une tuile Quick Controls** lance une scène quand quelqu'un appuie
+  sur un statut ou une tuile affichés par Gladys. Saisissez son **Nom** exact pour ne réagir
   qu'à celui-ci.
 - **Notification fermée sur la TV** lance une scène quand une notification ou une caméra de
   Gladys quitte l'écran. **Pourquoi** indique si quelqu'un l'a fermée, a appuyé sur un
@@ -460,21 +460,25 @@ sonne :
 
 1. Déclencheur **Changement d'état de l'appareil**, sur la sonnette.
 2. Action **Afficher une caméra sur la TV** :
+   - **TV** : une seule TV, par exemple celle du salon
    - **Caméra** : `Entrée`
    - **Titre** : `Quelqu'un est à la porte`
    - **Durée (s)** : `60`
-   - **Bouton 1** : `Ouvrir`
+   - **Bouton 1** : `Allumer`
    - **Catégorie** : **Sonnette**
 
-Une deuxième scène ouvre le portail :
+Une deuxième scène éclaire l'entrée :
 
 1. Déclencheur **Bouton pressé sur la TV** :
-   - **Bouton** : `Ouvrir`
-2. Action **Contrôler un appareil**, sur la serrure ou le portail.
+   - **TV** : la même TV
+   - **Bouton** : `Allumer`
+2. Action **Allumer les lumières**, sur la lampe de l'entrée.
 
-Toute personne devant la TV peut presser ce bouton. Pour allumer d'abord la TV, ajoutez
-**Contrôler la TV** (Pro) avant la caméra. Pour une caméra qui apparaît quand ça bouge,
-choisissez le détecteur de mouvement dans le déclencheur.
+Toute personne qui tient la télécommande peut presser ce bouton, et tout bouton avec ce texte
+sur cette TV lance la scène : n'y mettez ni serrure ni portail.
+
+Pour allumer d'abord la TV, ajoutez **Contrôler la TV** (Pro) avant la caméra. Pour une caméra
+qui apparaît quand ça bouge, choisissez le détecteur de mouvement dans le déclencheur.
 
 ### Une question au coucher
 
@@ -538,12 +542,15 @@ titre à Gladys.
 2. Action **Attendre**, 1 seconde : l'artiste peut arriver juste après le titre.
 3. Action **Récupérer le dernier état**, sur **Title**. À côté, avec **Ajouter une action en
    parallèle**, la même sur **Artist**.
-4. Action **Afficher une notification sur la TV** :
+4. Action **Condition sur variables** : **Playback** du lecteur, égal, **En lecture**. Le titre
+   est vide quand la musique s'arrête : la scène s'arrête alors ici.
+5. Action **Afficher une notification sur la TV** :
+   - **TV** : la TV qui l'affiche
    - **Titre** : `{{1.0.last_value_string}}`
    - **Message** : `{{1.1.last_value_string}}`
    - **Catégorie** : **Média**
 
-Quand la musique s'arrête, les deux sont vides et la TV n'affiche rien.
+**Playback** est son nom sur une TV de Herald. Un autre lecteur peut l'appeler autrement.
 
 ### Une lampe dans les Quick Controls de la TV
 
@@ -556,11 +563,11 @@ Une première scène tient la tuile à jour :
    - **Nom** : `Lampe`
    - **État** : `{{0.0.last_value}}`
    - **Icône** : **Lampe**
-   - **Peut être pressé** : **Oui**
+   - **Autoriser l'appui** : **Oui**
 
 Démarrez-la une fois, pour que la tuile apparaisse. Une deuxième scène agit sur la lampe :
 
-1. Déclencheur **Statut ou tuile Quick Controls pressé sur la TV** :
+1. Déclencheur **Appui sur un statut ou une tuile Quick Controls** :
    - **Nom** : `Lampe`
 2. Action **Inverser les lumières**, sur cette lampe.
 
@@ -571,8 +578,9 @@ façon :
 - Pour la luminosité, ajoutez un deuxième **Récupérer le dernier état** à côté du premier, et
   `{{0.1.last_value}}` dans **Niveau (%)**. Elle doit aller de 0 à 100.
 - Pour une température, mettez `{{0.0.last_value}} °C` dans **Texte**, laissez **État** vide, et
-  choisissez **Non, elle affiche seulement** dans **Peut être pressé**.
-- Pour une porte de garage, choisissez **Oui, avec un second appui pour confirmer**.
+  choisissez **Non, elle affiche seulement** dans **Autoriser l'appui**.
+- Pour ce que personne ne doit lancer par erreur, choisissez **Oui, avec un second appui pour
+  confirmer**. Toute personne qui tient la télécommande peut quand même le faire.
 
 ### Les lumières pour un film
 

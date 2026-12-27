@@ -1,78 +1,121 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { added, run, until } from './helpers/setup.js';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const manifest = JSON.parse(read('gladys-assistant-integration.json'));
 
-// What Gladys itself calls its triggers, actions, options and widgets, in 5.3.8.
-const OF_GLADYS = {
+// What Gladys itself calls its triggers, actions, options and widgets, in 5.3.8. Both languages
+// have them in the same order.
+const TRIGGERS = {
+  en: ['Device state change', 'Scheduled trigger'],
+  fr: ["Changement d'état de l'appareil", 'Déclenchement programmé'],
+};
+const ACTIONS = {
   en: [
-    'Device state change',
-    'Scheduled trigger',
     'Set device value',
     'Get device value',
     'Condition on variables',
     'Wait',
+    'Turn On the Lights',
     'Turn Off the Lights',
     'Toggle the Lights',
     'Toggle the Switches',
-    'Execute only when threshold is passed',
-    'Start the scene on any state change',
-    'Add a parallel action',
-    'Start',
-    'Scene',
   ],
   fr: [
-    "Changement d'état de l'appareil",
-    'Déclenchement programmé',
     'Contrôler un appareil',
     'Récupérer le dernier état',
     'Condition sur variables',
     'Attendre',
+    'Allumer les lumières',
     'Eteindre les lumières',
     'Inverser les lumières',
     'Inverser les prises',
+  ],
+};
+const READS = 1;
+const CONDITION = 2;
+const OTHERS = {
+  en: [
+    'Execute only when threshold is passed',
+    'Start the scene on any state change',
+    'Add a parallel action',
+    'Playing',
+    'Start',
+    'Scene',
+  ],
+  fr: [
     'Exécuter seulement lorsque le seuil est passé',
     "Démarrer la scène à chaque changement d'état",
     'Ajouter une action en parallèle',
+    'En lecture',
     'Démarrer',
     'Scène',
   ],
 };
 // The controls of the TV device have one name for all languages: see features.js.
-const CONTROLS = ['Title', 'Artist', 'App'];
+const CONTROLS = ['Title', 'Artist', 'App', 'Playback'];
+const WORDS = { en: ['Trigger', 'Action'], fr: ['Déclencheur', 'Action'] };
 const GUIDES = [
   { lang: 'en', chapter: 'Recipes', count: 9 },
   { lang: 'fr', chapter: 'Recettes', count: 9 },
 ].map((guide) => ({ ...guide, text: read(`docs/${guide.lang}.md`) }));
 
-const steps = [...manifest.scene_actions, ...manifest.scene_triggers];
 const chapterOf = ({ text, chapter }) => text.split(`\n## ${chapter}\n`)[1].split('\n## ')[0];
 
-/** The steps of a recipe that Herald brings: `{ step, fields: [[name, value]] }`. */
-function heraldSteps(recipe, lang) {
-  const found = [];
-  let step;
+/** A value of a recipe: `{ choice }` of a list, `{ typed }` text, or words such as "one TV". */
+const readValue = (value) => ({
+  choice: value.match(/^\*\*(.+)\*\*$/)?.[1],
+  typed: value.match(/^`(.+)`$/)?.[1],
+});
+
+/** The scenes of a recipe: lists of `{ step, own, fields: [{ field, choice, typed }] }`. */
+function scenesOf(recipe, lang) {
+  const scenes = [];
   for (const line of recipe.split('\n')) {
-    const [, name] = line.match(/^\d\. \S+ \*\*(.+?)\*\*/) ?? [];
-    const [, field, value] = line.match(/^ {3}- \*\*(.+?)\*\* ?: (.+)$/) ?? [];
-    if (/^\d\. /.test(line)) {
-      step = steps.find(({ label }) => label[lang] === name);
-      if (step) found.push({ step, fields: [] });
-    } else if (field) {
-      assert.ok(step, `"${field}" belongs to a step of Herald`);
-      found.at(-1).fields.push([field, value]);
+    if (/^\d+\. /.test(line)) {
+      const [, number, word, name] = line.match(/^(\d+)\. (\S+) \*\*(.+?)\*\*/) ?? [];
+      const kind = WORDS[lang].indexOf(word);
+      assert.ok(kind >= 0, `"${line}" is no step`);
+      const herald = [manifest.scene_triggers, manifest.scene_actions][kind];
+      const step = herald.find(({ label }) => label[lang] === name);
+      const own = step ? undefined : [TRIGGERS, ACTIONS][kind][lang].indexOf(name);
+      assert.ok(step || own >= 0, `no ${word} is named "${name}"`);
+      if (number === '1') scenes.push([]);
+      scenes.at(-1).push({ kind, step, own, fields: [] });
+    } else if (/^ {3}- /.test(line)) {
+      const [, name, value] = line.match(/^ {3}- \*\*(.+?)\*\* ?: (.+)$/) ?? [];
+      const { step, fields } = scenes.at(-1).at(-1);
+      const field = step?.fields.find(({ label }) => label[lang] === name);
+      assert.ok(field, `no "${line.trim()}" in ${step?.key}`);
+      fields.push({ field, value, ...readValue(value) });
     }
   }
-  return found;
+  return scenes;
+}
+
+const recipesOf = (guide) =>
+  chapterOf(guide)
+    .split('\n### ')
+    .slice(1)
+    .map((recipe) => ({
+      title: recipe.split('\n')[0],
+      scenes: scenesOf(recipe, guide.lang),
+    }));
+
+/** What a field of a recipe gives its action, with `value` in place of a variable. */
+function given({ field, choice, typed }, lang, value) {
+  if (choice) return field.options.find(({ label }) => label[lang] === choice).value;
+  if (field.type === 'number') return Number(typed);
+  return typed?.replace(/\{\{.+?\}\}/g, value);
 }
 
 for (const guide of GUIDES) {
   const { lang, text, count } = guide;
 
   test(`the recipes only name what exists (${lang})`, () => {
-    const known = new Set([...OF_GLADYS[lang], ...CONTROLS]);
+    const known = new Set([...TRIGGERS[lang], ...ACTIONS[lang], ...OTHERS[lang], ...CONTROLS]);
     JSON.stringify(manifest, (key, value) => {
       if (key === 'label') known.add(value[lang]);
       return value;
@@ -82,30 +125,76 @@ for (const guide of GUIDES) {
     for (const [, name] of names) assert.ok(known.has(name.replace(/\s+/g, ' ')), name);
   });
 
-  test(`the recipes fill in fields that their step has (${lang})`, () => {
-    const recipes = chapterOf(guide).split('\n### ').slice(1);
+  test(`the recipes fill in their steps with what these take (${lang})`, () => {
+    const recipes = recipesOf(guide);
     assert.equal(recipes.length, count);
-    for (const recipe of recipes) {
-      for (const { step, fields } of heraldSteps(recipe, lang)) {
-        const where = `${recipe.split('\n')[0]}: ${step.key}`;
-        const filled = fields.map(([name, value]) => {
-          const field = step.fields.find(({ label }) => label[lang] === name);
-          assert.ok(field, `${where} has no "${name}"`);
-          const choice = value.match(/^\*\*(.+)\*\*$/)?.[1];
-          const typed = value.match(/^`(.+)`$/)?.[1];
-          if (field.options) {
-            const labels = field.options.map(({ label }) => label[lang]);
-            assert.ok(labels.includes(choice), `${where}, ${name}: ${value}`);
-          } else if (field.type === 'number') {
-            const inside = Number(typed) >= field.min && Number(typed) <= field.max;
-            assert.ok(inside, `${where}, ${name}: ${value}`);
-          } else if (field.type === 'string') {
-            assert.ok(typed, `${where}, ${name}: ${value}`);
+    for (const { title, scenes } of recipes) {
+      const actions = scenes.flatMap((scene) => scene.filter(({ kind }) => kind === 1));
+      for (const scene of scenes) {
+        for (const { step, fields } of scene.filter((it) => it.step)) {
+          const where = `${title}: ${step.key}`;
+          for (const { field, value, choice, typed } of fields) {
+            if (field.options) {
+              const labels = field.options.map(({ label }) => label[lang]);
+              assert.ok(labels.includes(choice), `${where}, ${field.key}: ${value}`);
+            } else if (field.type === 'number') {
+              const inside = Number(typed) >= field.min && Number(typed) <= field.max;
+              assert.ok(inside, `${where}, ${field.key}: ${value}`);
+            } else if (field.type === 'string') {
+              assert.ok(typed, `${where}, ${field.key}: ${value}`);
+            }
           }
-          return field.key;
-        });
-        for (const { key, required } of step.fields) {
-          assert.ok(!required || filled.includes(key), `${where} needs ${key}`);
+          for (const { key, required } of step.fields) {
+            assert.ok(
+              !required || fields.some(({ field }) => field.key === key),
+              `${where} needs ${key}`,
+            );
+          }
+          // What a trigger waits for is what another scene of the recipe shows.
+          const waited = { button_pressed: 'button', status_pressed: 'name' }[step.key];
+          const shown = actions.flatMap((it) => it.fields).map(({ typed }) => typed);
+          const [asked] = fields.filter(({ field }) => field.key === waited);
+          assert.ok(!waited || shown.includes(asked?.typed), `${where}, ${waited}`);
+        }
+      }
+    }
+  });
+
+  test(`the recipes work on a TV, also with a variable that is empty (${lang})`, async (t) => {
+    const { fake, tv } = await added(t, 'android');
+    for (const { title, scenes } of recipesOf(guide)) {
+      for (const scene of scenes) {
+        // A trigger has no number of its own in a variable.
+        const actions = scene.filter(({ kind }) => kind === 1);
+        for (const [index, { step, fields }] of actions.entries()) {
+          if (!step) continue;
+          const variables = fields.flatMap(({ typed }) =>
+            [...(typed ?? '').matchAll(/\{\{(\d+)\.\d+\.last_value(?:_string)?\}\}/g)].map(
+              ([, group]) => Number(group),
+            ),
+          );
+          for (const group of variables) {
+            assert.ok(group < index && actions[group].own === READS, `${title}: {{${group}.…}}`);
+          }
+          const checked = actions.slice(0, index).some(({ own }) => own === CONDITION);
+          for (const value of variables.length && !checked ? ['1', ''] : ['1']) {
+            const values = Object.fromEntries(
+              fields.map((it) => [it.field.key, given(it, lang, value)]),
+            );
+            delete values.tvs;
+            if (values.camera) {
+              const camera = { name: values.camera, address: 'rtsp://192.0.2.1/a' };
+              await run(fake.action('save_camera', camera));
+            }
+            tv.cards.clear();
+            const done = fake.sceneAction(step.key, values);
+            if (step.key === 'ask') {
+              await until(() => tv.cards.size, 'the question');
+              tv.press('button_1');
+            }
+            const { success, error } = await done;
+            assert.ok(success, `${title}, ${step.key} with "${value}": ${error}`);
+          }
         }
       }
     }
@@ -123,3 +212,24 @@ for (const guide of GUIDES) {
     }
   });
 }
+
+test('both guides build the same scenes', () => {
+  const [en, fr] = GUIDES.map((guide) =>
+    recipesOf(guide).map(({ scenes }) =>
+      scenes.map((scene) =>
+        scene.map(({ kind, step, own, fields }) => ({
+          kind,
+          step: step?.key ?? own,
+          fields: fields.map((it) => [
+            it.field.key,
+            // Words differ, but not what is chosen, counted or read from another step.
+            it.choice || it.field.type === 'number' || it.typed?.includes('{{')
+              ? given(it, guide.lang, it.typed)
+              : typeof it.typed,
+          ]),
+        })),
+      ),
+    ),
+  );
+  assert.deepEqual(fr, en);
+});

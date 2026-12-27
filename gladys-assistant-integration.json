@@ -1023,11 +1023,11 @@
       "key": "status_pressed",
       "label": {
         "en": "Status or Quick Control pressed on TV",
-        "fr": "Statut ou tuile Quick Controls pressé sur la TV"
+        "fr": "Appui sur un statut ou une tuile Quick Controls"
       },
       "description": {
         "en": "Someone pressed a status or a Quick Control that Gladys shows, in the HUD of the TV.",
-        "fr": "Quelqu'un a appuyé sur un statut ou une tuile affiché par Gladys, dans le HUD de la TV."
+        "fr": "Quelqu'un a appuyé sur un statut ou une tuile affichés par Gladys, dans le HUD de la TV."
       },
       "fields": [
         {
@@ -4092,7 +4092,7 @@
           },
           "description": {
             "en": "Someone opens the HUD and presses OK on it: the status leaves that TV and the \"Status or Quick Control pressed\" trigger fires.",
-            "fr": "Quelqu'un ouvre le HUD et appuie sur OK : le statut quitte cette TV et le déclencheur « Statut ou tuile Quick Controls pressé » se lance."
+            "fr": "Quelqu'un ouvre le HUD et appuie sur OK : le statut quitte cette TV et le déclencheur « Appui sur un statut ou une tuile Quick Controls » se lance."
           },
           "placeholder": {
             "en": "Unloaded",
@@ -4467,7 +4467,7 @@
           "type": "select",
           "label": {
             "en": "Can be pressed",
-            "fr": "Peut être pressé"
+            "fr": "Autoriser l'appui"
           },
           "options": [
             {
@@ -4495,7 +4495,7 @@
           "default": "yes",
           "description": {
             "en": "A press fires the \"Status or Quick Control pressed\" trigger. The tile changes when a scene shows it again.",
-            "fr": "Un appui lance le déclencheur « Statut ou tuile Quick Controls pressé ». La tuile change quand une scène la réaffiche."
+            "fr": "Un appui lance le déclencheur « Appui sur un statut ou une tuile Quick Controls ». La tuile change quand une scène la réaffiche."
           }
         },
         {

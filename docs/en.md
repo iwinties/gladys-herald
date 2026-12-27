@@ -427,21 +427,25 @@ other fields empty. The **Start** button of a scene runs it at once, to see the 
 
 1. Trigger **Device state change**, on the doorbell.
 2. Action **Show a camera on TV**:
+   - **TVs**: one TV, such as the one of the living room
    - **Camera**: `Front door`
    - **Title**: `Someone is at the door`
    - **Duration (s)**: `60`
-   - **Button 1**: `Open`
+   - **Button 1**: `Light on`
    - **Category**: **Doorbell**
 
-A second scene opens the gate:
+A second scene lights the entrance:
 
 1. Trigger **TV button pressed**:
-   - **Button**: `Open`
-2. Action **Set device value**, on the lock or the gate.
+   - **TV**: the same TV
+   - **Button**: `Light on`
+2. Action **Turn On the Lights**, on the light at the door.
 
-Anyone in front of the TV can press this button. To turn the TV on first, add **Control the
-TV** (Pro) before the camera. For a camera that shows up on motion, use the motion sensor in
-the trigger.
+Anyone who holds the remote can press this button, and any button with this text on this TV
+starts the scene: do not put a lock or a gate behind it.
+
+To turn the TV on first, add **Control the TV** (Pro) before the camera. For a camera that
+shows up on motion, use the motion sensor in the trigger.
 
 ### A question at bedtime
 
@@ -502,12 +506,15 @@ Shows on a TV what plays on another TV, or on a music player that gives Gladys a
 2. Action **Wait**, 1 second: the artist can come just after the title.
 3. Action **Get device value**, on the **Title**. Next to it, with **Add a parallel action**,
    the same on the **Artist**.
-4. Action **Show a notification on TV**:
+4. Action **Condition on variables**: the **Playback** of the player, equal, **Playing**. The
+   title is empty when the music stops: the scene then stops here.
+5. Action **Show a notification on TV**:
+   - **TVs**: the TV that shows it
    - **Title**: `{{1.0.last_value_string}}`
    - **Message**: `{{1.1.last_value_string}}`
    - **Category**: **Media**
 
-When the music stops, both are empty and the TV shows nothing.
+**Playback** is its name on a TV of Herald. Another player can name it differently.
 
 ### A light on the TV's Quick Controls
 
@@ -535,7 +542,8 @@ The tile changes once the light has changed: the first scene does it. In the sam
   `{{0.1.last_value}}` in **Level (%)**. It must go from 0 to 100.
 - For a temperature, put `{{0.0.last_value}} °C` in **Text**, leave **State** empty, and choose
   **No, it only shows** in **Can be pressed**.
-- For a garage door, choose **Yes, with a second press to confirm**.
+- For something nobody should start by mistake, choose **Yes, with a second press to
+  confirm**. Anyone who holds the remote can still do it.
 
 ### The lights for a film
 
