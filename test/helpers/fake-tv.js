@@ -405,6 +405,10 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room', ma
     // Herald on Android answers without `effective`.
     return { category: { id, look: tv.categoryThemes[id], style: tv.categoryStyles[id] } };
   };
+  // LG reads its sound by itself too, when its firmware tells it of a change.
+  tv.readSound = () => {
+    lastMuted = tv.muted;
+  };
   // The app on the screen changed.
   tv.show = (app) => {
     tv.app = app;

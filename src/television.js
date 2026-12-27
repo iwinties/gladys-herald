@@ -68,6 +68,8 @@ export class Television {
     this.news = new Map();
     // The TV and the picture behind each artwork key given to Gladys.
     this.artworks = new Map();
+    // Our last change of the sound of each TV that it confirmed: `{ at, token }`.
+    this.soundSet = new Map();
     // Two changes of the sound of one TV must not cross.
     this.muting = new Queue();
   }
@@ -226,11 +228,14 @@ export class Television {
    */
   setMute(tv, wanted) {
     return this.muting.run(tv.id, async () => {
-      if (tv.edition === 'webos') await this.refreshSound(tv);
+      if (tv.edition === 'webos' && !this.trustsSound(tv)) await this.refreshSound(tv);
       let muted = this.readMute(await this.tvs.request(tv.id, 'status', { background: true }));
       for (let tries = 0; muted !== wanted && tries < 2; tries += 1) {
+        // A change that fails, or that the TV does not confirm, leaves nothing to rely on.
+        this.soundSet.delete(tv.id);
         await this.command(tv, 'mute');
         muted = this.readMute(await this.tvs.request(tv.id, 'status'));
+        if (muted === wanted) this.soundSet.set(tv.id, { at: Date.now(), token: tv.token });
       }
       await this.confirm(tv, 'mute', muted);
       if (muted !== wanted) {
@@ -240,6 +245,16 @@ export class Television {
         );
       }
     });
+  }
+
+  /**
+   * Whether the sound LG tells is known without a new reading: for ten seconds after a change of
+   * ours that it confirmed. It then tells what we did, or what it read since. Only its remote can
+   * have changed the sound without LG knowing. A TV that was paired again starts from nothing.
+   */
+  trustsSound(tv) {
+    const { at, token } = this.soundSet.get(tv.id) ?? {};
+    return Date.now() - at < this.memory && token === this.tvs.store.tvs.get(tv.id)?.token;
   }
 
   /**

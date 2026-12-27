@@ -357,6 +357,165 @@ test('LG: a change the TV does not confirm is not shown', async (t) => {
   assert.deepEqual([heard('mute'), commands()], [before, ['mute']]);
 });
 
+/** An LG TV that Gladys just turned `muted`, on a clock that only `pass` moves. */
+async function changed(t, muted) {
+  t.mock.timers.reset();
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  const pass = (seconds) => t.mock.timers.tick(seconds * 1000);
+  const memory = 10_000;
+  const context = await added(
+    t,
+    'webos',
+    (it) => {
+      it.soundMemory = memory;
+      it.muted = !muted;
+    },
+    { ...TIMES, memory },
+  );
+  await context.shown('mute', Number(!muted));
+  pass(11);
+  await run(context.set('mute', Number(muted)));
+  assert.deepEqual([context.tv.muted, context.commands()], [muted, ['mute']]);
+  return { ...context, pass };
+}
+
+const UNCONFIRMED = /did not confirm its sound/;
+
+test('LG: a second press soon after the first one works', async (t) => {
+  for (const muted of [true, false]) {
+    const { fake, tv, device, set, state, commands, pass } = await changed(t, muted);
+    // What Gladys asks meanwhile does not count against it.
+    pass(1);
+    await fake.poll(device);
+    assert.equal(state('mute'), Number(muted));
+    // The same again changes nothing.
+    await run(set('mute', Number(muted)));
+    assert.deepEqual(commands(), ['mute']);
+    pass(1);
+    await run(set('mute', Number(!muted)));
+    assert.deepEqual([tv.muted, state('mute')], [!muted, Number(!muted)]);
+    // The ten seconds count from this one now.
+    pass(9);
+    await run(set('mute', Number(muted)));
+    assert.deepEqual([tv.muted, state('mute')], [muted, Number(muted)]);
+    assert.deepEqual(commands(), ['mute', 'mute', 'mute']);
+  }
+});
+
+test('LG: ten seconds after a change, only a new reading counts again', async (t) => {
+  // The remote turned the sound on, and nobody asked the TV since: it can read its sound again.
+  const first = await changed(t, true);
+  first.tv.muted = false;
+  first.pass(11);
+  await run(first.set('mute', 1));
+  assert.deepEqual([first.tv.muted, first.state('mute')], [true, 1]);
+  assert.deepEqual(first.commands(), ['mute', 'mute']);
+
+  // Gladys asked it a moment ago: it cannot.
+  const { app, tv, set, state, commands, pass } = await changed(t, true);
+  pass(5);
+  await app.tvs.request(tv.id, 'status');
+  pass(5);
+  assert.match((await set('mute', 0)).error, UNCONFIRMED);
+  assert.deepEqual([tv.muted, state('mute'), commands()], [true, 1, ['mute']]);
+});
+
+test('LG: what the TV read after our change counts more than the change', async (t) => {
+  for (const muted of [true, false]) {
+    const { fake, tv, device, set, state, commands, shown, pass } = await changed(t, muted);
+    pass(2);
+    tv.muted = !muted;
+    tv.readSound();
+    await fake.poll(device);
+    await shown('mute', Number(!muted));
+    pass(2);
+    await run(set('mute', Number(muted)));
+    assert.deepEqual([tv.muted, state('mute')], [muted, Number(muted)]);
+    assert.deepEqual(commands(), ['mute', 'mute']);
+  }
+});
+
+test('LG: a change that failed is not relied on, nor the one before it', async (t) => {
+  const failures = {
+    refused: ({ tv }) => {
+      tv.refuse['tv/media'] = [409, 'media command failed'];
+    },
+    'without effect': ({ tv }) => {
+      tv.mutes = false;
+    },
+    'not confirmed': ({ tv, meanwhile }) => {
+      meanwhile(() => {
+        tv.refuse.status = [500, 'internal error'];
+      });
+    },
+    'without an answer': ({ tv, meanwhile }) => {
+      meanwhile(() => tv.close());
+    },
+  };
+  for (const [name, fail] of Object.entries(failures)) {
+    const context = await changed(t, true);
+    const { tv, set, state, commands, pass } = context;
+    const { port } = tv;
+    /** Do `work` once the TV has the command, before it answers. */
+    const meanwhile = async (work) => {
+      const answered = Promise.withResolvers();
+      tv.hold['tv/media'] = answered.promise;
+      await until(() => commands().length === 2, 'the command');
+      await work();
+      answered.resolve();
+    };
+    pass(2);
+    fail({ tv, meanwhile });
+    assert.equal((await set('mute', 0)).success, false, name);
+    // The TV works again, but what became of its sound is not known.
+    tv.refuse = {};
+    tv.mutes = true;
+    await tv.listen(port).catch(() => {});
+    pass(2);
+    const { length } = commands();
+    for (const wanted of [0, 1]) {
+      assert.match((await set('mute', wanted)).error, UNCONFIRMED, name);
+    }
+    assert.deepEqual([state('mute'), commands().length], [1, length], name);
+  }
+});
+
+test('LG: only a change of ours is relied on, on the TV that made it, as it was paired', async (t) => {
+  const context = await changed(t, true);
+  const { app, fake, tv, pair, gladys, state, commands, pass } = context;
+  // Another TV, that turned its sound off by itself: nothing was changed for Gladys.
+  const other = await pair((it) => {
+    it.pro = true;
+    it.soundMemory = 10_000;
+  });
+  const device = fake.discoveredDevices.at(-1);
+  await fake.deviceCreated(device);
+  await app.tvs.updates.lines.get(other.id);
+  const mute = (it, on, value) =>
+    fake.setValue(on, { external_id: gladys.externalIds('tv', it.id).feature('mute') }, value);
+  assert.match((await mute(other, device, 1)).error, UNCONFIRMED);
+  pass(11);
+  other.muted = true;
+  await run(mute(other, device, 1));
+  assert.match((await mute(other, device, 0)).error, UNCONFIRMED);
+  assert.equal(other.sent('tv/media').length, 0);
+
+  // The first one is paired again, without or with a removal before.
+  const set = (value) => mute(tv, context.device, value);
+  for (const remove of [false, true]) {
+    await run(set(0));
+    await run(set(1));
+    const { length } = commands();
+    if (remove) await run(fake.action('unpair_tv', { tv: context.deviceId(tv) }));
+    await run(fake.action('start_pairing', { address: tv.address }));
+    await run(fake.action('finish_pairing', { code: tv.code }));
+    pass(2);
+    assert.match((await set(0)).error, UNCONFIRMED);
+    assert.deepEqual([tv.muted, state('mute'), commands().length], [true, 1, length]);
+    pass(11);
+  }
+});
+
 test('without Herald Pro the TV shows its state, and a command says what to do', async (t) => {
   const { tv, set, state, shown } = await added(t, 'android', (it) => {
     it.pro = false;

@@ -42,7 +42,9 @@ Cameras, questions and web pages have a duration of their own.
   integration keeps it for the TVs paired later.
 - What each TV plays, its volume, its apps and a **Turn on** button on its device. The
   **Music** widget of Gladys shows and controls it. Changing anything needs Herald Pro. Use
-  **Update** in the Discovery tab on a TV you already have.
+  **Update** in the Discovery tab on a TV you already have. On an LG TV, if someone changes the
+  sound with the remote in the ten seconds after a **Mute** from Gladys, the next press in Gladys
+  can go the wrong way, or do nothing, once.
 - The settings of Herald on the device of each TV: clock, HUD, screen dim, announcement volume
   and chime, video decoder, when the clock and the statuses show, and the viewing mode (Pro).
 - **Turn on** in **Control the TV**: the scene waits until the screen is on. Samsung and LG
