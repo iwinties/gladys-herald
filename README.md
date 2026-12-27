@@ -31,8 +31,8 @@ Show notifications, questions and live cameras on your TV from your
 - **Recipes** in the guide: nine scenes to build, field by field, from the doorbell to a light
   on the TV's Quick Controls
 
-Most of this works with Herald Free. Herald Pro on the TV is needed for web pages, starting a
-camera tour, the remote key trigger, opening apps and controlling the TV, and lifts the limits
+Most of this works with Herald Free. Herald Pro on the TV is needed for web pages, camera
+tours, the remote key trigger, opening apps and controlling the TV, and lifts the limits
 of Herald Free: 3 statuses, 2 Quick Controls, 2 answers, 4 cameras on a page and 3 themes of
 your own per TV. A TV that has had Herald since before version 0.11.0 (0.4.0 on Samsung, 0.2.0
 on LG) keeps its older, higher limits.

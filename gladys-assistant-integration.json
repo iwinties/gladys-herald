@@ -3401,8 +3401,8 @@
         "fr": "Lancer une ronde de caméras sur la TV"
       },
       "description": {
-        "en": "A tour made in Herald on the TV. Starting one needs Herald Pro.",
-        "fr": "Une ronde créée dans Herald sur la TV. En lancer une nécessite Herald Pro."
+        "en": "A tour made in Herald on the TV. Needs Herald Pro, except to stop one.",
+        "fr": "Une ronde créée dans Herald sur la TV. Nécessite Herald Pro, sauf pour en arrêter une."
       },
       "timeout_seconds": 30,
       "fields": [

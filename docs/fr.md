@@ -359,8 +359,8 @@ Home Assistant, si vous l'utilisez aussi.
   sur Samsung, 0.2.0 sur LG) et a gardé ses données affiche 12 statuts, 3 tuiles Quick Controls,
   3 réponses, 9 caméras par page et 32 thèmes à vous. Ses caméras et ses pages changent aussi
   toutes seules.
-- **Rondes de caméras** : seul leur lancement nécessite Herald Pro. Vous pouvez toujours en
-  arrêter une, ou faire défiler celle qui attend la télécommande.
+- **Les rondes de caméras** nécessitent Herald Pro, sauf pour en arrêter une, ou pour faire
+  défiler celle qui attend la télécommande.
 - **Après Herald Pro**, une TV garde vos thèmes, mais n'affiche que ceux qu'elle a enregistrés
   en premier. Gladys ne propose que ceux-là. **Supprimer un thème** les liste tous.
 

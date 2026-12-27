@@ -332,8 +332,8 @@ those of Home Assistant, if you use it too.
 - **Older limits**: a TV that has had Herald since before version 0.11.0 (0.4.0 on Samsung,
   0.2.0 on LG) and kept its data shows 12 statuses, 3 Quick Controls, 3 answers, 9 cameras on a
   page and 32 themes of your own. Its cameras and pages also change by themselves.
-- **Camera tours**: only starting one needs Herald Pro. You can always stop it, or step through
-  one that waits for the remote.
+- **Camera tours** need Herald Pro, except to stop one, or to step through one that waits for the
+  remote.
 - **After Herald Pro**, a TV keeps your themes, but only shows those it saved first. Gladys only
   offers these. **Delete a theme** lists them all.
 
