@@ -15,13 +15,15 @@ const { PERCENT } = DEVICE_FEATURE_UNITS;
 const TYPES = DEVICE_FEATURE_TYPES;
 const DAY = 24 * 60 * 60;
 
-// What Gladys shows is what the TV confirms: a refused command must not look like a success.
+// What Gladys shows is what the TV confirms: a refused command must not look like a success, and
+// a TV that dims by steps of 5 keeps 35 when a scene asks for 33. Without `has_feedback`, Gladys
+// writes the value it asked for over the one the TV kept.
 const confirmed = { read_only: false, has_feedback: true };
 const shown = { category: MUSIC, read_only: true, max: 0 };
 
-const toggle = { category: SWITCH, type: TYPES.SWITCH.BINARY, read_only: false };
-const slider = { category: SWITCH, type: TYPES.SWITCH.DIMMER, read_only: false, unit: PERCENT };
-const list = { category: TEXT, type: TYPES.TEXT.SELECT, read_only: false, max: 0 };
+const toggle = { category: SWITCH, type: TYPES.SWITCH.BINARY, ...confirmed };
+const slider = { category: SWITCH, type: TYPES.SWITCH.DIMMER, ...confirmed, unit: PERCENT };
+const list = { category: TEXT, type: TYPES.TEXT.SELECT, ...confirmed, max: 0 };
 
 // Gladys shows one text for all languages here.
 const VISIBILITY = {
@@ -82,10 +84,7 @@ const FEATURES = [
   {
     key: 'app',
     name: 'App',
-    category: TEXT,
-    type: TYPES.TEXT.SELECT,
-    ...confirmed,
-    max: 0,
+    ...list,
     needs: 'apps',
   },
   // The Music box of Gladys shows a device that has these. Their keys are their types.
@@ -103,7 +102,7 @@ const FEATURES = [
     name: 'Previous',
     category: MUSIC,
     type: TYPES.MUSIC.PREVIOUS,
-    read_only: false,
+    ...confirmed,
     needs: 'playback',
   },
   {
@@ -111,7 +110,7 @@ const FEATURES = [
     name: 'Next',
     category: MUSIC,
     type: TYPES.MUSIC.NEXT,
-    read_only: false,
+    ...confirmed,
     needs: 'playback',
   },
   { key: 'title', name: 'Title', type: TYPES.MUSIC.TITLE, ...shown, needs: 'titles' },

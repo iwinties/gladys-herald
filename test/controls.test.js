@@ -24,7 +24,7 @@ test('each control changes one setting of the TV, and shows what the TV kept', a
 });
 
 test('a slider only sends what Herald takes', async (t) => {
-  const { tv, set, state } = await added(t, 'webos');
+  const { tv, set, state, heard, feature } = await added(t, 'webos');
   // A scene can compute any number, Herald dims by steps of 5 and up to 60.
   for (const [asked, taken] of [
     [33, 35],
@@ -36,6 +36,12 @@ test('a slider only sends what Herald takes', async (t) => {
     assert.equal(tv.settings.display.tint_opacity, taken);
     assert.equal(state('dim'), taken);
   }
+  // Gladys keeps the value it asked for, unless it is told that the TV answers with its own: also
+  // when that is the value it already had.
+  assert.equal(feature('dim').has_feedback, true);
+  const before = heard('dim');
+  await run(set('dim', 1));
+  assert.deepEqual([state('dim'), heard('dim')], [0, before + 1]);
   await run(set('announcement_volume', 45.5));
   assert.equal(tv.settings.audio.volume_tv, 46);
 });
@@ -77,6 +83,38 @@ test('changes the viewing mode, and follows it', async (t) => {
   // Herald Free keeps the way back.
   await run(set('viewing_mode', 'normal'));
   assert.equal(tv.viewing.selection, 'normal');
+});
+
+test('every control waits for the answer of the TV, and gets one', async (t) => {
+  const { fake, tv, set, heard } = await added(t, 'android', (it) => {
+    it.media = { state: 'playing' };
+  });
+  // The TV is told with what it already has: Gladys waits all the same.
+  for (const [key, value] of [
+    ['do_not_disturb', 0],
+    ['clock', 0],
+    ['dim', 0],
+    ['status_visibility', 'always'],
+    ['theme', 'glass'],
+    ['hud', 0],
+    ['viewing_mode', 'normal'],
+    ['volume', 20],
+    ['mute', 0],
+  ]) {
+    await run(set(key, value));
+    const before = heard(key);
+    await run(set(key, value));
+    assert.equal(heard(key), before + 1, key);
+  }
+  const { features } = fake.discoveredDevices[0];
+  // Those have nothing to answer with: a push button, and a sound to play.
+  assert.deepEqual(
+    features
+      .filter((it) => !it.read_only && !it.has_feedback)
+      .map(({ external_id: id }) => id.split(':').at(-1)),
+    ['speaker', 'turn_on'],
+  );
+  assert.equal(tv.dnd, false);
 });
 
 test('the speaker of the box shows on the few that have one', async (t) => {

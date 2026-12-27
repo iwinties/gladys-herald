@@ -467,15 +467,27 @@ export class Tvs {
     return this.created(tv)?.name ?? tv.name;
   }
 
+  /** Publish what changed since the last time. Resolves with how many states that was. */
   async publishStates(tv, states) {
-    if (!this.created(tv)) return;
-    const known = Object.entries(states).filter(([, value]) => value !== undefined);
-    await this.gladys.publishChangedStates(
-      known.map(([key, value]) => ({
+    if (!this.created(tv)) return 0;
+    const { count } = await this.gladys.publishChangedStates(this.entries(tv, states));
+    return count;
+  }
+
+  /** The TV took a command: Gladys waits for the value it kept, also when it is the old one. */
+  async confirm(tv, states) {
+    if (!this.created(tv) || (await this.publishStates(tv, states)) > 0) return;
+    const entries = this.entries(tv, states);
+    if (entries.length > 0) await this.gladys.publishStates(entries);
+  }
+
+  entries(tv, states) {
+    return Object.entries(states)
+      .filter(([, value]) => value !== undefined)
+      .map(([key, value]) => ({
         device_feature_external_id: this.ids(tv).feature(key),
         ...(typeof value === 'string' ? { text: value } : { state: Number(value) }),
-      })),
-    );
+      }));
   }
 
   /** The user, or a scene, used a feature of a TV. */
@@ -498,17 +510,17 @@ export class Tvs {
         method: 'PUT',
         body: { open: Boolean(value) },
       });
-      await this.publishStates(tv, { hud: open });
+      await this.confirm(tv, { hud: open });
     },
     viewing_mode: async (tv, value) => {
       const { revision } = await this.request(tv.id, 'viewing');
       const body = { revision, selection: value };
       const { selection } = await this.request(tv.id, 'viewing', { method: 'PUT', body });
-      await this.publishStates(tv, { viewing_mode: selection });
+      await this.confirm(tv, { viewing_mode: selection });
     },
     theme: async (tv, value) => {
       await this.themes.apply(tv, value);
-      await this.publishStates(tv, { theme: value });
+      await this.confirm(tv, { theme: value });
     },
     // "Play a spoken message": Gladys made the voice, and gives its address.
     speaker: (tv, value) =>
@@ -532,7 +544,7 @@ export class Tvs {
     const body = writeSetting(key, value);
     const settings = await this.request(tv.id, 'settings', { method: 'PUT', body });
     this.settings.set(tv.id, settings.revision);
-    await this.publishStates(tv, { [key]: readSettings(settings)[key] });
+    await this.confirm(tv, { [key]: readSettings(settings)[key] });
   }
 
   // Gladys stores the badge with the device: only send it when it changes.

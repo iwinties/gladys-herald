@@ -102,12 +102,10 @@ export class Television {
     return (await this.gladys.publishNowPlaying(this.tvs.ids(tv).device, values)).count;
   }
 
-  /** The TV took a command: Gladys waits for the new state, even when it knew it already. */
+  /** As Tvs.confirm(), for the player: the SDK remembers what it published of it apart. */
   async confirm(tv, key, value) {
     if ((await this.publish(tv, { [key]: value })) > 0) return;
-    await this.gladys.publishStates([
-      { device_feature_external_id: this.tvs.ids(tv).feature(key), state: Number(value) },
-    ]);
+    await this.gladys.publishStates(this.tvs.entries(tv, { [key]: value }));
   }
 
   // --- Apps -------------------------------------------------------------------
