@@ -4,6 +4,7 @@
 
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { clean } from './text.js';
 
 export class Store {
   constructor(directory) {
@@ -21,7 +22,8 @@ export class Store {
     try {
       const content = JSON.parse(await readFile(this.file, 'utf8'));
       const { tvs, cameras, imports = [], license } = content;
-      this.tvs = new Map(tvs.map((tv) => [tv.id, tv]));
+      // The name is only shown. Version 0.2.0 kept it as the TV sent it.
+      this.tvs = new Map(tvs.map((tv) => [tv.id, { ...tv, name: clean(tv.name, 60) || 'TV' }]));
       this.cameras = cameras;
       this.imports = imports;
       this.license = license;

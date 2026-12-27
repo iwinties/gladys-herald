@@ -550,14 +550,16 @@ Shows on a TV what plays on another TV, or on a music player that gives Gladys a
 3. Action **Get device value**, on the **Title**. Next to it, with **Add a parallel action**,
    the same on the **Artist**.
 4. Action **Condition on variables**: the **Playback** of the player, equal, **Playing**. The
-   title is empty when the music stops: the scene then stops here.
+   scene stops here when the music does.
 5. Action **Show a notification on TV**:
    - **TVs**: the TV that shows it
-   - **Title**: `{{1.0.last_value_string}}`
+   - **Title**: `Now playing: {{1.0.last_value_string}}`
    - **Message**: `{{1.1.last_value_string}}`
    - **Category**: **Media**
 
-**Playback** is its name on a TV of Herald. Another player can name it differently.
+Keep some text of your own in **Title**: some apps play without telling a title, and a TV shows
+no empty notification. **Playback** is its name on a TV of Herald. Another player can name it
+differently.
 
 ### A light on the TV's Quick Controls
 

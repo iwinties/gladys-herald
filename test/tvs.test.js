@@ -82,6 +82,21 @@ test('keeps the tokens in a private file and out of Gladys', async (t) => {
   assert.equal(restarted.tvs.get(tv.id).token, 'token-1');
 });
 
+test('cleans the name of a TV that an older version kept, and nothing else', async (t) => {
+  const { app, tv, dataDirectory } = await setup(t);
+  // As the file has it.
+  const known = JSON.parse(JSON.stringify(app.store.tvs.get(tv.id)));
+  for (const [name, shown] of [
+    ['Living\nroom\u202e  TV', 'Living room TV'],
+    ['\u0000', 'TV'],
+  ]) {
+    await app.store.update(tv.id, { name });
+    const restarted = new Store(dataDirectory);
+    await restarted.load();
+    assert.deepEqual([...restarted.tvs], [[tv.id, { ...known, name: shown }]]);
+  }
+});
+
 test('unpairs on the TV too, and says so when it could not', async (t) => {
   const { fake, app, tvs, deviceId } = await setup(t, 2);
   assert.match((await refused(fake.action('unpair_tv', {}))).en, /Choose a TV/);

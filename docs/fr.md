@@ -590,15 +590,17 @@ titre à Gladys.
 2. Action **Attendre**, 1 seconde : l'artiste peut arriver juste après le titre.
 3. Action **Récupérer le dernier état**, sur **Title**. À côté, avec **Ajouter une action en
    parallèle**, la même sur **Artist**.
-4. Action **Condition sur variables** : **Playback** du lecteur, égal, **En lecture**. Le titre
-   est vide quand la musique s'arrête : la scène s'arrête alors ici.
+4. Action **Condition sur variables** : **Playback** du lecteur, égal, **En lecture**. La scène
+   s'arrête ici quand la musique s'arrête.
 5. Action **Afficher une notification sur la TV** :
    - **TV** : la TV qui l'affiche
-   - **Titre** : `{{1.0.last_value_string}}`
+   - **Titre** : `En cours : {{1.0.last_value_string}}`
    - **Message** : `{{1.1.last_value_string}}`
    - **Catégorie** : **Média**
 
-**Playback** est son nom sur une TV de Herald. Un autre lecteur peut l'appeler autrement.
+Gardez un texte à vous dans **Titre** : certaines applications jouent sans donner de titre, et une
+TV n'affiche pas une notification vide. **Playback** est son nom sur une TV de Herald. Un autre
+lecteur peut l'appeler autrement.
 
 ### Une lampe dans les Quick Controls de la TV
 

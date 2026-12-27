@@ -35,12 +35,12 @@ const ACTIONS = {
   ],
 };
 const READS = 1;
-const CONDITION = 2;
+const PARALLEL = { en: 'Add a parallel action', fr: 'Ajouter une action en parallèle' };
 const OTHERS = {
   en: [
     'Execute only when threshold is passed',
     'Start the scene on any state change',
-    'Add a parallel action',
+    PARALLEL.en,
     'Playing',
     'Start',
     'Scene',
@@ -48,7 +48,7 @@ const OTHERS = {
   fr: [
     'Exécuter seulement lorsque le seuil est passé',
     "Démarrer la scène à chaque changement d'état",
-    'Ajouter une action en parallèle',
+    PARALLEL.fr,
     'En lecture',
     'Démarrer',
     'Scène',
@@ -70,10 +70,20 @@ const readValue = (value) => ({
   typed: value.match(/^`(.+)`$/)?.[1],
 });
 
-/** The scenes of a recipe: lists of `{ step, own, fields: [{ field, choice, typed }] }`. */
+/** The variables in a text: `[{ all, group, index }]`, for the action that Gladys reads there. */
+const variablesOf = (typed) =>
+  [...(typed ?? '').matchAll(/\{\{(?:(\d+)\.(\d+)\.last_value(?:_string)?)?.*?\}\}/g)].map(
+    ([all, group, index]) => ({ all, group: Number(group), index: Number(index) }),
+  );
+
+/**
+ * The scenes of a recipe: lists of `{ step, own, beside, fields: [{ field, choice, typed }] }`.
+ * `beside` counts the actions added in parallel to that one.
+ */
 function scenesOf(recipe, lang) {
   const scenes = [];
-  for (const line of recipe.split('\n')) {
+  // A step can continue on the next line.
+  for (const line of recipe.replace(/\n {3}(?=[^\s-])/g, ' ').split('\n')) {
     if (/^\d+\. /.test(line)) {
       const [, number, word, name] = line.match(/^(\d+)\. (\S+) \*\*(.+?)\*\*/) ?? [];
       const kind = WORDS[lang].indexOf(word);
@@ -83,7 +93,8 @@ function scenesOf(recipe, lang) {
       const own = step ? undefined : [TRIGGERS, ACTIONS][kind][lang].indexOf(name);
       assert.ok(step || own >= 0, `no ${word} is named "${name}"`);
       if (number === '1') scenes.push([]);
-      scenes.at(-1).push({ kind, step, own, fields: [] });
+      const beside = line.split(PARALLEL[lang]).length - 1;
+      scenes.at(-1).push({ kind, step, own, beside, fields: [] });
     } else if (/^ {3}- /.test(line)) {
       const [, name, value] = line.match(/^ {3}- \*\*(.+?)\*\* ?: (.+)$/) ?? [];
       const { step, fields } = scenes.at(-1).at(-1);
@@ -104,11 +115,11 @@ const recipesOf = (guide) =>
       scenes: scenesOf(recipe, guide.lang),
     }));
 
-/** What a field of a recipe gives its action, with `value` in place of a variable. */
-function given({ field, choice, typed }, lang, value) {
+/** What a field of a recipe gives its action, with `read(variable)` in place of a variable. */
+function given({ field, choice, typed }, lang, read) {
   if (choice) return field.options.find(({ label }) => label[lang] === choice).value;
   if (field.type === 'number') return Number(typed);
-  return typed?.replace(/\{\{.+?\}\}/g, value);
+  return typed?.replace(/\{\{.+?\}\}/g, read);
 }
 
 for (const guide of GUIDES) {
@@ -160,7 +171,7 @@ for (const guide of GUIDES) {
     }
   });
 
-  test(`the recipes work on a TV, also with a variable that is empty (${lang})`, async (t) => {
+  test(`the recipes work on a TV, also with variables that are empty (${lang})`, async (t) => {
     const { fake, tv } = await added(t, 'android');
     for (const { title, scenes } of recipesOf(guide)) {
       for (const scene of scenes) {
@@ -168,18 +179,19 @@ for (const guide of GUIDES) {
         const actions = scene.filter(({ kind }) => kind === 1);
         for (const [index, { step, fields }] of actions.entries()) {
           if (!step) continue;
-          const variables = fields.flatMap(({ typed }) =>
-            [...(typed ?? '').matchAll(/\{\{(\d+)\.\d+\.last_value(?:_string)?\}\}/g)].map(
-              ([, group]) => Number(group),
-            ),
-          );
-          for (const group of variables) {
-            assert.ok(group < index && actions[group].own === READS, `${title}: {{${group}.…}}`);
+          const variables = fields.flatMap(({ typed }) => variablesOf(typed));
+          for (const { all, group, index: place } of variables) {
+            const read = group < index && actions[group].own === READS;
+            assert.ok(read && place <= actions[group].beside, `${title}: ${all}`);
           }
-          const checked = actions.slice(0, index).some(({ own }) => own === CONDITION);
-          for (const value of variables.length && !checked ? ['1', ''] : ['1']) {
+          // Each of them can be empty, also in a scene that checked something else before.
+          const names = variables.map(({ all }) => all);
+          for (const empty of [[], ...names.map((name) => [name]), names]) {
             const values = Object.fromEntries(
-              fields.map((it) => [it.field.key, given(it, lang, value)]),
+              fields.map((it) => [
+                it.field.key,
+                given(it, lang, (name) => (empty.includes(name) ? '' : '1')),
+              ]),
             );
             delete values.tvs;
             if (values.camera) {
@@ -193,7 +205,7 @@ for (const guide of GUIDES) {
               tv.press('button_1');
             }
             const { success, error } = await done;
-            assert.ok(success, `${title}, ${step.key} with "${value}": ${error}`);
+            assert.ok(success, `${title}, ${step.key} without "${empty}": ${error}`);
           }
         }
       }
@@ -223,9 +235,9 @@ test('both guides build the same scenes', () => {
           fields: fields.map((it) => [
             it.field.key,
             // Words differ, but not what is chosen, counted or read from another step.
-            it.choice || it.field.type === 'number' || it.typed?.includes('{{')
-              ? given(it, guide.lang, it.typed)
-              : typeof it.typed,
+            it.choice || it.field.type === 'number'
+              ? given(it, guide.lang)
+              : [typeof it.typed, ...variablesOf(it.typed).map(({ all }) => all)],
           ]),
         })),
       ),
