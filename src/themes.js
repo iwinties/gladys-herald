@@ -7,7 +7,7 @@
 
 import { createHash } from 'node:crypto';
 import { text } from './cameras.js';
-import { UserError } from './text.js';
+import { UserError, clean } from './text.js';
 
 const GALLERY = 'https://herald.tbrkr.co';
 const GALLERY_TIMEOUT = 8000;
@@ -179,7 +179,7 @@ export class Themes {
         .filter(({ id, builtin }) => !builtin || pro === true || FREE_NAMES.has(id))
         .map(({ id, name, builtin }) => ({
           id,
-          name: FREE_NAMES.get(id) ?? name ?? id,
+          name: FREE_NAMES.get(id) ?? (clean(name, 40) || clean(id, 40)),
           own: builtin === false,
         })),
       current: categories.find(({ id }) => id === GENERAL)?.look,

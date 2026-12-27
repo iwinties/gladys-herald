@@ -15,6 +15,21 @@ export class UserError extends Error {
 export const notPaired = () =>
   new UserError('This TV is no longer paired.', "Cette TV n'est plus appairée.");
 
+/** The entry of a table under a word a TV sent, or nothing: "constructor" is no entry. */
+export const pick = (table, word) => (Object.hasOwn(table, word) ? table[word] : undefined);
+
+/** The start of a text, never ending with half an emoji: a TV cuts its texts the same way. */
+export const cut = (value, max) => value.slice(0, max).replace(/[\ud800-\udbff]$/, '');
+
+// Line breaks and other controls, and the marks that change the direction of a text.
+const CONTROLS = /[\p{Cc}\p{Zl}\p{Zp}\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/gu;
+
+/** A name or a title a TV sent, as one line for Gladys, a log or a variable of a scene. */
+export const clean = (value, max = 200) =>
+  typeof value === 'string'
+    ? cut(value.toWellFormed().replace(CONTROLS, ' ').replace(/\s+/g, ' ').trim(), max)
+    : '';
+
 /** Drop the fields left empty in the scene: the TV then applies its own style. */
 export const compact = (object) =>
   Object.fromEntries(

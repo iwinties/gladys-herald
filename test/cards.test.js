@@ -35,15 +35,23 @@ test('shows a notification while the TV says it', async (t) => {
   await speak({ title: 'Dinner' });
   assert.deepEqual(last(tv).announce, {}, 'the TV says the title');
 
-  // Shown in silence: the scene can tell.
+  // Shown in silence: the scene can tell, and the log says why when Gladys knows the reason.
+  const logs = t.mock.method(console, 'log', () => {});
   for (const silence of [
     { ok: true, skipped: 'quiet' },
     { ok: false, status: 503, error: 'speech engine not ready' },
+    { ok: false, status: 400, error: 'bad\nBearer token-1' },
   ]) {
     tv.silence = silence;
     const { tv_count: shown, spoken_count: spoken } = await speak({ title: 'Dinner' });
     assert.deepEqual([shown, spoken], [1, 0]);
   }
+  const said = logs.mock.calls.map((call) => call.arguments.at(-1));
+  assert.equal(said.length, 3);
+  assert.match(said[0], /viewing mode does not allow sound/);
+  assert.match(said[1], /no text-to-speech engine/);
+  assert.match(said[2], /a reason Gladys does not know/);
+  logs.mock.restore();
   tv.screenOn = false;
   const { tv_count: shown, spoken_count: spoken } = await speak({ title: 'Dinner' });
   assert.deepEqual([shown, spoken], [0, 0]);

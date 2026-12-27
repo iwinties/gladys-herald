@@ -12,7 +12,7 @@ async function started(t) {
     platform: { os: 'webos', os_version: '9.2' },
     media_attempts: [
       { codec: 'jpeg', outcome: 'playing' },
-      { codec: 'h264', width: 1920, height: 1080, fps: 25, engine: 'x', outcome: 'stall' },
+      { codec: 'h264', width: 1920, height: 1080, fps: 25, engine: 'hls_js', outcome: 'stall' },
     ],
   };
   await run(fake.action('save_camera', { name: 'Gate', address: ADDRESS }));
@@ -33,7 +33,7 @@ test('says that a camera plays, with the facts about its video', async (t) => {
   const { message } = await run(result);
   assert.equal(
     message.fr,
-    "La caméra s'affiche sur TV 1. (LG webOS 9.2, Herald 0.4.0, H264, 1920×1080, 25 fps, x, stall)",
+    "La caméra s'affiche sur TV 1. (LG webOS 9.2, Herald 0.4.0, H264, 1920×1080, 25 fps, hls_js, stall)",
   );
   assert.equal(tv.cards.size, 0, 'the camera leaves the screen');
 });
@@ -51,6 +51,25 @@ test('says why a camera does not play, or stops after its first picture', async 
   const stopped = await refused(second.result);
   assert.match(stopped.fr, /s'est arrêtée sur TV 1 : aucune image n'est arrivée à temps/);
   assert.doesNotMatch(JSON.stringify([login, stopped]), /hunter2|cam\/1/);
+});
+
+test('an answer only repeats words Gladys knows', async (t) => {
+  const { tv, begin } = await started(t);
+  const errors = t.mock.method(console, 'error', () => {});
+  const secret = 'hunter2';
+  tv.diagnostics = {
+    platform: { os: secret, os_version: secret },
+    media_attempts: [
+      { codec: secret, width: secret, height: 1080, fps: secret, engine: secret, outcome: secret },
+    ],
+  };
+  const { result, media } = await begin();
+  media({ state: 'failed', failure: `${secret}\nrtsp://user:hunter2@cam/1` });
+  const answer = await refused(result);
+  assert.match(answer.en, /TV 1: the TV does not say why\. \(Herald 0\.4\.0\)$/);
+  const logged = errors.mock.calls.map((call) => call.arguments.join(' ')).join('\n');
+  assert.match(logged, /TV 1: the camera failed/);
+  assert.doesNotMatch(JSON.stringify([answer, logged]), /hunter2/);
 });
 
 test('leaves out the facts the TV does not know', async (t) => {

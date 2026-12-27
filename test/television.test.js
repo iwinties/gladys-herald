@@ -288,6 +288,34 @@ test('the controls added by an update are filled as soon as the user adds them',
   assert.equal(state('volume'), tv.volume);
 });
 
+test('what a TV sends reaches Gladys as one short line', async (t) => {
+  const { fake, tv, state, shown, names } = await added(t, 'android', (it) => {
+    it.apps = [{ package: 'com.example.video', label: 'Vi\ndeo \u202e' }];
+  });
+  await until(() => fake.discoveredDevices[0].features.some(({ name }) => name === 'App'), 'App');
+  assert.deepEqual(names('app'), ['Vi deo', 'Other / Autre']);
+  tv.play({
+    state: 'playing',
+    title: `${'a'.repeat(199)}🎵`,
+    artist: 'Ba\u2028nd\u0000',
+    album: 7,
+  });
+  await shown('playback_state', 1);
+  assert.deepEqual(
+    [state('title'), state('artist'), state('album')],
+    ['a'.repeat(199), 'Ba nd', ''],
+  );
+  tv.show({ package: 'com.example.new\n', label: `New\r\n${'x'.repeat(2000)}` });
+  tv.emit('remote.key', { key: 'red', name: 'Red\tkey', gesture: 'single_press', count: 1 });
+  tv.emit('remote.key', { key: 'red', name: 'Red', gesture: 'constructor', count: 1 });
+  await until(() => fake.sceneEvents.length === 2, 'the triggers');
+  const [app, key] = ['app_changed', 'remote_key'].map(
+    (it) => fake.sceneEvents.find((event) => event.key === it).data,
+  );
+  assert.deepEqual([app.app, app.package], [`New ${'x'.repeat(196)}`, 'com.example.new']);
+  assert.equal(key.key, 'Red key');
+});
+
 test('fires a trigger when another app is on the screen', async (t) => {
   const { fake, tv, device } = await added(t, 'webos');
   await fake.poll(device);

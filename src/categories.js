@@ -5,7 +5,7 @@
 // the same thing in every room.
 
 import { choices } from './manifest.js';
-import { UserError } from './text.js';
+import { UserError, clean } from './text.js';
 import { CATEGORIES } from './themes.js';
 
 const ACTION = 'edit_category';
@@ -30,8 +30,9 @@ function words(setting, value, language) {
     (it) => it.value.toLowerCase() === String(value).toLowerCase(),
   );
   if (option) return option.label[language];
-  if (setting === 'duration') return language === 'fr' ? `${value} secondes` : `${value} seconds`;
-  return String(value).replace(/^(?:emoji|mdi):/, '');
+  if (setting === 'duration')
+    return language === 'fr' ? `${Number(value)} secondes` : `${Number(value)} seconds`;
+  return clean(value, 40).replace(/^(?:emoji|mdi):/, '');
 }
 
 function describe(effective, language) {

@@ -5,7 +5,7 @@
 
 import { createHash } from 'node:crypto';
 import { MUSIC_PLAYBACK_STATE } from '@gladysassistant/integration-sdk';
-import { UserError } from './text.js';
+import { UserError, clean } from './text.js';
 
 const { PLAYING, PAUSED, IDLE, BUFFERING } = MUSIC_PLAYBACK_STATE;
 
@@ -85,10 +85,10 @@ export class Television {
     const position = readPosition(playing);
     await this.publish(tv, {
       playback_state: STATES[playing.state] ?? IDLE,
-      title: playing.title ?? '',
-      artist: playing.artist ?? '',
+      title: clean(playing.title),
+      artist: clean(playing.artist),
       ...(this.tvs.can(tv, 'details') && {
-        album: playing.album ?? '',
+        album: clean(playing.album),
         // Only the picture the TV holds: one on the internet would have to be fetched there.
         artwork_url: playing.artwork_hash ? this.artwork(tv, playing.artwork_hash) : null,
         duration: Math.max(0, playing.duration_ms ?? 0) / 1000,
@@ -121,7 +121,9 @@ export class Television {
       if (!(error instanceof UserError)) throw error;
       return;
     }
-    const labels = new Map(found.apps.map(({ package: id, label }) => [id, label?.trim() || id]));
+    const labels = new Map(
+      found.apps.map(({ package: id, label }) => [id, clean(label) || clean(id)]),
+    );
     labels.delete(OTHER_APP);
     const options = [...labels].map(([value, label]) => ({ value, label }));
     // Samsung never says which app is open: its list only opens them.
@@ -147,7 +149,7 @@ export class Television {
   /** The name of an app, as in the list of the device. LG does not always tell it. */
   appName(tv, { package: id, label }) {
     const known = this.apps.get(tv.id)?.find(({ value }) => value === id);
-    return known?.label ?? (label?.trim() || id);
+    return known?.label ?? (clean(label) || clean(id));
   }
 
   async openApp(tv, id) {

@@ -4,12 +4,13 @@ import { randomUUID } from 'node:crypto';
 import { isIPv4 } from 'node:net';
 import { setTimeout as delay } from 'node:timers/promises';
 import { DEVICE_POLL_FREQUENCIES, createLogger } from '@gladysassistant/integration-sdk';
+import { FAILURES } from './camera-test.js';
 import { readUrl } from './cameras.js';
 import { SETTING_KEYS, abilities, featuresOf, readSettings, writeSetting } from './features.js';
 import { CLIENT_NAME, call, formatFingerprint, identify, parseAddress } from './herald.js';
 import { Streams } from './stream.js';
 import { Television } from './television.js';
-import { UserError, notPaired } from './text.js';
+import { UserError, clean, cut, notPaired, pick } from './text.js';
 import { WIDGET } from './widget.js';
 
 const logger = createLogger({ name: 'tvs' });
@@ -18,6 +19,9 @@ const SCAN_SECONDS = 4;
 // A TV that is off is looked for on the network from time to time, not at each try.
 const SCAN_AGE_COMMAND = 30_000;
 const SCAN_AGE_BACKGROUND = 10 * 60_000;
+
+// Gladys drops the whole event of a trigger for one text that is longer.
+const MAX_VARIABLE = 1000;
 
 const GESTURES = {
   single_press: 'press',
@@ -393,7 +397,8 @@ export class Tvs {
     }
     if (event.type === 'card.media' && event.kind === 'video') {
       if (event.state === 'failed') {
-        logger.warn(`${tv.name}: the camera failed (${event.failure ?? 'unknown'})`);
+        const [why] = pick(FAILURES, event.failure) ?? ['the TV does not say why'];
+        logger.warn(`${tv.name}: the camera failed, ${why}`);
       }
       this.media.get(event.id)?.(event);
     }
@@ -404,11 +409,9 @@ export class Tvs {
     }
     if (event.type === 'tv.media') await this.television.showMedia(tv, event);
     if (event.type === 'tv.app' && event.package) {
-      await this.gladys.publishSceneEvent('app_changed', {
-        tv: this.ids(tv).device,
-        tv_name: tv.name,
+      await this.fire('app_changed', tv, {
         app: this.television.appName(tv, event),
-        package: event.package,
+        package: clean(event.package),
       });
     }
     if (event.type === 'tv.app' && this.created(tv) && this.can(tv, 'apps')) {
@@ -430,20 +433,23 @@ export class Tvs {
       // Herald also tells the presses of what others show, such as Home Assistant.
       const name = await this.statuses.pressed(tv, event);
       if (name === undefined) return;
-      await this.gladys.publishSceneEvent('status_pressed', {
-        tv: this.ids(tv).device,
-        tv_name: tv.name,
-        name,
-      });
+      await this.fire('status_pressed', tv, { name });
     }
-    if (event.type === 'remote.key' && GESTURES[event.gesture]) {
-      await this.gladys.publishSceneEvent('remote_key', {
-        tv: this.ids(tv).device,
-        tv_name: tv.name,
-        key: event.name,
-        gesture: GESTURES[event.gesture],
-      });
+    const gesture = pick(GESTURES, event.gesture);
+    if (event.type === 'remote.key' && gesture) {
+      await this.fire('remote_key', tv, { key: clean(event.name), gesture });
     }
+  }
+
+  /** Fire a trigger about a TV, with texts as its variables. */
+  fire(trigger, tv, data) {
+    const variables = { tv: this.ids(tv).device, tv_name: tv.name, ...data };
+    return this.gladys.publishSceneEvent(
+      trigger,
+      Object.fromEntries(
+        Object.entries(variables).map(([key, value]) => [key, cut(value, MAX_VARIABLE)]),
+      ),
+    );
   }
 
   // A TV that stops answering in the middle is seen by the next poll.
@@ -550,5 +556,5 @@ export class Tvs {
 function readService({ name, addresses = [], port, txt = [] }) {
   const id = txt.find((entry) => entry.startsWith('id='))?.slice(3);
   const host = addresses.find(isIPv4);
-  return id && host && port ? { id, name, host, port } : null;
+  return id && host && port ? { id, name: clean(name, 60), host, port } : null;
 }

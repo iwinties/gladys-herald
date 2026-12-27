@@ -4,7 +4,8 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { createLogger } from '@gladysassistant/integration-sdk';
 import { readImage, readUrl, text } from './cameras.js';
 import { readStatus, readTile } from './statuses.js';
-import { UserError, compact } from './text.js';
+import { explain } from './herald.js';
+import { UserError, clean, compact, pick } from './text.js';
 
 const logger = createLogger({ name: 'scenes' });
 
@@ -103,7 +104,7 @@ export class Scenes {
       }
       // A TV that may not speak now still shows the card, and says why it stays silent.
       const silence = announce?.skipped ?? announce?.error;
-      if (silence) logger.info(`${tv.name} shows the notification in silence: ${silence}`);
+      if (silence) logger.info(`${tv.name} shows the notification only: ${explain(silence)}`);
       return { spoken: Boolean(announce?.job) };
     } catch (error) {
       this.tvs.streams.forget(tv.id, card.id);
@@ -275,7 +276,8 @@ export class Scenes {
 
   /** The id of a tour: by its name, or the one that runs, or the only one there is. */
   async findTour(tv, wanted, action) {
-    const { items, active, reason } = await this.tvs.request(tv.id, 'tours');
+    const { items: tours, active, reason } = await this.tvs.request(tv.id, 'tours');
+    const items = tours.map(({ id, name }) => ({ id, name: clean(name) }));
     if (reason === 'privacy') {
       throw new UserError(
         `The guest mode of ${tv.name} is on: its tours are hidden.`,
@@ -337,7 +339,7 @@ export class Scenes {
   checkShown({ answers }) {
     if (answers.some(({ skipped }) => !skipped)) return;
     const [{ tv, skipped }] = answers;
-    const [en, fr] = SKIPS[skipped] ?? [
+    const [en, fr] = pick(SKIPS, skipped) ?? [
       'its Herald settings do not allow it now',
       'ses réglages Herald ne le permettent pas maintenant',
     ];
@@ -353,19 +355,13 @@ export class Scenes {
   }
 
   closed(tv, card, reason) {
-    this.fire('card_closed', tv, card, { reason: REASONS[reason] ?? 'other' });
+    this.fire('card_closed', tv, card, { reason: pick(REASONS, reason) ?? 'other' });
   }
 
   /** Fire a trigger about a card. */
   fire(trigger, tv, card, data) {
-    this.gladys
-      .publishSceneEvent(trigger, {
-        tv: this.tvs.ids(tv).device,
-        tv_name: tv.name,
-        ...data,
-        title: card.title ?? '',
-        card_id: card.id,
-      })
+    this.tvs
+      .fire(trigger, tv, { ...data, title: card.title ?? '', card_id: card.id })
       .catch((error) => logger.error(`${trigger} not delivered to Gladys: ${error.message}`));
   }
 

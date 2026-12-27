@@ -18,6 +18,14 @@ test('shows the fingerprint like the TV does', () => {
   assert.equal(formatFingerprint('3fa901bc77d2e410ffff'), '3FA9 01BC 77D2 E410');
 });
 
+test('the name of a TV is one short line', async (t) => {
+  const tv = await createFakeTv({ name: `Living\r\nroom \u202e${'x'.repeat(100)}` });
+  t.after(() => tv.close());
+  assert.equal((await identify(tv)).name, `Living room ${'x'.repeat(48)}`);
+  tv.name = ' \n ';
+  assert.equal((await identify(tv)).name, 'TV');
+});
+
 test('sends nothing to a device whose key is not the pinned one', async (t) => {
   const [tv, impostor] = [await createFakeTv(), await createFakeTv()];
   t.after(() => Promise.all([tv.close(), impostor.close()]));
@@ -59,6 +67,13 @@ test('translates what the TV refuses', async (t) => {
   const target = await identify(tv);
   tv.refuse['pair/start'] = [429, 'try later'];
   await assert.rejects(call(target, 'pair/start', { body: {} }), /Wait one minute.*Attendez/);
+  // It could repeat what it was sent.
+  for (const text of ['HRLD1.household.signature', 'bad\nBearer token-1', 'constructor']) {
+    tv.refuse['pair/start'] = [418, text];
+    await assert.rejects(call(target, 'pair/start', { body: {} }), {
+      message: 'The TV refused the request (418). / La TV a refusé la demande (418).',
+    });
+  }
   tv.refuse['pair/start'] = [402, 'Herald Pro required'];
   await assert.rejects(call(target, 'pair/start', { body: {} }), /needs Herald Pro/);
   await assert.rejects(call(target, 'status'), (error) => error.unpaired === true);

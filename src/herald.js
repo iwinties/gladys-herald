@@ -9,13 +9,14 @@ import { once } from 'node:events';
 import http from 'node:http';
 import { isIP } from 'node:net';
 import tls from 'node:tls';
-import { UserError } from './text.js';
+import { UserError, clean, pick } from './text.js';
 
 export const CLIENT_NAME = 'Gladys';
 const DEFAULT_PORT = 7979;
 const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
 
-// Refusals a user can act on, by the `error` text of the TV.
+// Refusals a user can act on, by the `error` text of the TV. No other text of a TV is ever shown
+// or logged: it could repeat what Gladys sent, such as a key or a camera password.
 const REFUSALS = {
   'wrong code': [
     'Wrong code. Check the code on the TV.',
@@ -246,6 +247,10 @@ const offline = () =>
 /** What a TV says to a feature of Herald Pro, for a TV that is too fast asleep to say it. */
 export const proNeeded = () => refusal(402);
 
+/** What a reason of the TV means, for the logs. */
+export const explain = (reason) =>
+  pick(REFUSALS, reason)?.[0] ?? 'The TV gave a reason Gladys does not know.';
+
 function refusal(status, body) {
   const code = typeof body?.error === 'string' ? body.error.slice(0, 80) : '';
   if (status === 402) {
@@ -262,9 +267,9 @@ function refusal(status, body) {
       { status, code },
     );
   }
-  const [en, fr] = REFUSALS[code] ?? [
-    `The TV refused the request: ${code || status}.`,
-    `La TV a refusé la demande : ${code || status}.`,
+  const [en, fr] = pick(REFUSALS, code) ?? [
+    `The TV refused the request (${status}).`,
+    `La TV a refusé la demande (${status}).`,
   ];
   return new HeraldError(en, fr, { status, code });
 }
@@ -377,5 +382,11 @@ export async function identify({ host, port }) {
       "L'appareil à cette adresse n'est pas une TV Herald compatible.",
     );
   }
-  return { id: result.id, name: result.name || result.model || 'TV', host, port, ...peer };
+  return {
+    id: result.id,
+    name: clean(result.name, 60) || clean(result.model, 60) || 'TV',
+    host,
+    port,
+    ...peer,
+  };
 }
