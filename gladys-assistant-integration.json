@@ -3179,8 +3179,8 @@
             {
               "value": "rotate",
               "label": {
-                "en": "One after the other (Herald Pro)",
-                "fr": "L'une après l'autre (Herald Pro)"
+                "en": "One after the other (Herald Pro, except on older installs)",
+                "fr": "L'une après l'autre (Herald Pro, sauf sur les installations plus anciennes)"
               }
             },
             {
@@ -3401,8 +3401,8 @@
         "fr": "Lancer une ronde de caméras sur la TV"
       },
       "description": {
-        "en": "A tour made in Herald on the TV. Needs Herald Pro, except to stop one.",
-        "fr": "Une ronde créée dans Herald sur la TV. Nécessite Herald Pro, sauf pour en arrêter une."
+        "en": "A tour made in Herald on the TV. Starting, pausing and resuming it need Herald Pro. Stopping it and changing its camera work without.",
+        "fr": "Une ronde créée dans Herald sur la TV. La démarrer, la mettre en pause et la reprendre nécessitent Herald Pro. L'arrêter et changer de caméra fonctionnent sans."
       },
       "timeout_seconds": 30,
       "fields": [

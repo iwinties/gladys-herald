@@ -48,8 +48,8 @@ and questions keep their own duration.
 - **Answer 3** in **Ask a question on TV** (Pro, except on older installs).
 - **Show many cameras on TV**: up to 16 saved cameras on a wall with pages, one after the other
   (Pro, except on older installs), or one at a time with the remote.
-- **Run a camera tour on TV** (Pro, except to stop one): starts, stops, pauses or steps through
-  a tour saved on the TV.
+- **Run a camera tour on TV**: starts, pauses or resumes a tour saved on the TV (Pro), and stops
+  it or changes its camera (without Pro).
 - The **TV notification closed** trigger, with the reason, and **App opened on TV**.
 - **Recipes** in both guides: nine scenes to build in Gladys, field by field.
 

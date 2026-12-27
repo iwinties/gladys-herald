@@ -44,25 +44,25 @@ those only. See [below](#delete-a-theme).
 
 ## In your scenes
 
-| Action                                         | What it does                                                         |
-| ---------------------------------------------- | -------------------------------------------------------------------- |
-| **Show a notification on TV**                  | A title, a message, an icon or picture, and up to 2 buttons          |
-| **Show and say a notification on TV**          | The same without a picture or buttons, said with the voice of the TV |
-| **Ask a question on TV**                       | Waits up to 110 seconds for one of 2 answers, or 3 (Pro)             |
-| **Show a camera on TV**                        | Plays a live camera, or shows a picture                              |
-| **Show several cameras on TV**                 | Up to 4 live cameras side by side                                    |
-| **Show many cameras on TV**                    | Up to 16 live cameras, [in turn or on a wall](#many-cameras)         |
-| **Run a camera tour on TV** (Pro)              | Starts, stops or steps through a tour saved on the TV                |
-| **Show a web page on TV** (Pro)                | [A page](#show-a-web-page) of your network or of the internet        |
-| **Show a status on TV**                        | A small line in a corner, with a countdown or a button if you want   |
-| **Show a Quick Control on TV**                 | A tile in the HUD of the TV, that the remote can press               |
-| **Remove a status or a Quick Control from TV** | One by its name, or all of them                                      |
-| **Speak on TV**                                | Says a text with the voice of the TV                                 |
-| **Play a sound on TV**                         | Plays a sound from its address                                       |
-| **Stop the sound of Herald on TV**             | Stops the voice or the sound                                         |
-| **Dismiss TV notifications**                   | Removes the notifications and cameras that Gladys is showing         |
-| **Open an app on TV** (Pro)                    | By its name on the TV, its package, or a link                        |
-| **Control the TV** (Pro)                       | Play, pause, next, volume, [turn on](#turn-the-tv-on)                |
+| Action                                         | What it does                                                                |
+| ---------------------------------------------- | --------------------------------------------------------------------------- |
+| **Show a notification on TV**                  | A title, a message, an icon or picture, and up to 2 buttons                 |
+| **Show and say a notification on TV**          | The same without a picture or buttons, said with the voice of the TV        |
+| **Ask a question on TV**                       | Waits up to 110 seconds for one of 2 answers, or 3 (Pro)                    |
+| **Show a camera on TV**                        | Plays a live camera, or shows a picture                                     |
+| **Show several cameras on TV**                 | Up to 4 live cameras side by side                                           |
+| **Show many cameras on TV**                    | Up to 16 live cameras, [in turn or on a wall](#many-cameras)                |
+| **Run a camera tour on TV**                    | [Starts it (Pro), stops it](#what-herald-free-allows) or changes its camera |
+| **Show a web page on TV** (Pro)                | [A page](#show-a-web-page) of your network or of the internet               |
+| **Show a status on TV**                        | A small line in a corner, with a countdown or a button if you want          |
+| **Show a Quick Control on TV**                 | A tile in the HUD of the TV, that the remote can press                      |
+| **Remove a status or a Quick Control from TV** | One by its name, or all of them                                             |
+| **Speak on TV**                                | Says a text with the voice of the TV                                        |
+| **Play a sound on TV**                         | Plays a sound from its address                                              |
+| **Stop the sound of Herald on TV**             | Stops the voice or the sound                                                |
+| **Dismiss TV notifications**                   | Removes the notifications and cameras that Gladys is showing                |
+| **Open an app on TV** (Pro)                    | By its name on the TV, its package, or a link                               |
+| **Control the TV** (Pro)                       | Play, pause, next, volume, [turn on](#turn-the-tv-on)                       |
 
 The [recipes](#recipes) show complete scenes, field by field.
 
@@ -187,22 +187,24 @@ in the scene, but everyone who can edit your scenes can read it.
 more, use **Show many cameras on TV** and type the names of your saved cameras in
 **Cameras**, separated by commas. Left empty, it shows all of them. A TV takes 16 at most.
 
-| Mode                                       | What the TV shows                                                                  |
-| ------------------------------------------ | ---------------------------------------------------------------------------------- |
-| **Side by side**                           | A wall, 4 cameras per page. The left and right arrows of the remote turn the pages |
-| **One after the other** (Pro)              | One camera, then the next one after **Interval**, 15 seconds when left empty       |
-| **One at a time, changed with the remote** | One camera. The left and right arrows change it                                    |
+| Mode                                                    | What the TV shows                                                                  |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| **Side by side**                                        | A wall, 4 cameras per page. The left and right arrows of the remote turn the pages |
+| **One after the other** (Pro, except on older installs) | One camera, then the next one after **Interval**, 15 seconds when left empty       |
+| **One at a time, changed with the remote**              | One camera. The left and right arrows change it                                    |
 
 Herald Pro also turns the pages of a wall by itself, with **Interval**, and shows up to 9
-cameras per page. A TV with [older limits](#what-herald-free-allows) does both without it. How many cameras play smoothly depends on the TV and on the size of their
-video: use the small stream of each camera, if it has one.
+cameras per page. A TV with [older limits](#what-herald-free-allows) does all this without it.
+How many cameras play smoothly depends on the TV and on the size of their video: use the small
+stream of each camera, if it has one.
 
 The cameras stay until someone dismisses them, a scene does it with **Dismiss TV
 notifications**, or **Duration** is over.
 
-**Run a camera tour on TV** (Pro) is for the tours made in Herald on the TV, under **Camera
-tours**, with the cameras saved there. Gladys cannot make one. Tours made in Home Assistant
-are not in the list.
+**Run a camera tour on TV** is for the tours made in Herald on the TV, under **Camera tours**,
+with the cameras saved there. Gladys cannot make one. Tours made in Home Assistant are not in
+the list. **Start**, **Pause** and **Resume** need Herald Pro. **Stop** works without, and so do
+**Next camera** and **Previous camera** on a tour that waits for the remote.
 
 ### The cameras of Gladys
 
@@ -336,10 +338,10 @@ cameras on a page and 3 themes of your own. Statuses and Quick Controls count to
 those of Home Assistant, if you use it too.
 
 - **Older limits**: a TV that has had Herald since before version 0.11.0 (0.4.0 on Samsung,
-  0.2.0 on LG) and kept its data shows 12 statuses, 3 Quick Controls, 3 answers, 9 cameras on a
-  page and 32 themes of your own. Its cameras and pages also change by themselves.
-- **Camera tours** need Herald Pro, except to stop one, or to step through one that waits for the
-  remote.
+  0.2.0 on LG) and kept its data shows 12 statuses, 3 Quick Controls, up to 3 answers in Gladys,
+  9 cameras on a page and 32 themes of your own. Its cameras and pages also change by themselves.
+- **Camera tours** need Herald Pro to start, pause and resume them. Stopping one works
+  without, and so does changing the camera of one that waits for the remote.
 - **After Herald Pro**, a TV keeps your themes, but only shows those it saved first. Gladys only
   offers these. **Delete a theme** lists them all.
 

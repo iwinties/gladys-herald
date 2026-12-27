@@ -55,7 +55,7 @@ liste que ceux-là. Voir [plus bas](#supprimer-un-thème).
 | **Afficher une caméra sur la TV**                          | Diffuse une caméra en direct, ou affiche une image                                   |
 | **Afficher plusieurs caméras sur la TV**                   | Jusqu'à 4 caméras en direct côte à côte                                              |
 | **Afficher de nombreuses caméras sur la TV**               | Jusqu'à 16 caméras en direct, [à tour de rôle ou sur un mur](#de-nombreuses-caméras) |
-| **Lancer une ronde de caméras sur la TV** (Pro)            | Démarre, arrête ou fait défiler une ronde enregistrée sur la TV                      |
+| **Lancer une ronde de caméras sur la TV**                  | [La démarre (Pro), l'arrête](#ce-que-permet-herald-free) ou change de caméra         |
 | **Afficher une page web sur la TV** (Pro)                  | [Une page](#afficher-une-page-web) de votre réseau ou d'internet                     |
 | **Afficher un statut sur la TV**                           | Une petite ligne dans un coin, avec un compte à rebours ou un bouton si voulu        |
 | **Afficher une tuile Quick Controls sur la TV**            | Une tuile dans le HUD de la TV, que la télécommande peut presser                     |
@@ -202,23 +202,25 @@ champ. Pour en afficher plus, utilisez **Afficher de nombreuses caméras sur la 
 saisissez les noms de vos caméras enregistrées dans **Caméras**, séparés par des virgules.
 Laissé vide, ce champ les affiche toutes. Une TV en accepte 16 au maximum.
 
-| Mode                                              | Ce que la TV affiche                                                                         |
-| ------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| **Côte à côte**                                   | Un mur, 4 caméras par page. Les flèches gauche et droite de la télécommande changent de page |
-| **L'une après l'autre** (Pro)                     | Une caméra, puis la suivante après **Intervalle**, 15 secondes si laissé vide                |
-| **Une à la fois, à changer avec la télécommande** | Une caméra. Les flèches gauche et droite la changent                                         |
+| Mode                                                                     | Ce que la TV affiche                                                                         |
+| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| **Côte à côte**                                                          | Un mur, 4 caméras par page. Les flèches gauche et droite de la télécommande changent de page |
+| **L'une après l'autre** (Pro, sauf sur les installations plus anciennes) | Une caméra, puis la suivante après **Intervalle**, 15 secondes si laissé vide                |
+| **Une à la fois, à changer avec la télécommande**                        | Une caméra. Les flèches gauche et droite la changent                                         |
 
 Herald Pro change aussi les pages d'un mur tout seul, avec **Intervalle**, et affiche jusqu'à
-9 caméras par page. Une TV qui a [les anciennes limites](#ce-que-permet-herald-free) fait les
-deux sans lui. Le nombre de caméras fluides dépend de la TV et de la taille de leur
+9 caméras par page. Une TV qui a [les anciennes limites](#ce-que-permet-herald-free) fait tout
+cela sans lui. Le nombre de caméras fluides dépend de la TV et de la taille de leur
 vidéo : utilisez le petit flux de chaque caméra, si elle en a un.
 
 Les caméras restent jusqu'à ce que quelqu'un les ferme, qu'une scène le fasse avec **Fermer les
 notifications de la TV**, ou que **Durée** soit écoulée.
 
-**Lancer une ronde de caméras sur la TV** (Pro) concerne les rondes créées dans Herald sur la
-TV, avec les caméras qui y sont enregistrées. Gladys ne peut pas en créer. Les rondes de Home
-Assistant ne sont pas dans la liste.
+**Lancer une ronde de caméras sur la TV** concerne les rondes créées dans Herald sur la TV, avec
+les caméras qui y sont enregistrées. Gladys ne peut pas en créer. Les rondes de Home Assistant
+ne sont pas dans la liste. **Démarrer**, **Mettre en pause** et **Reprendre** nécessitent Herald
+Pro. **Arrêter** fonctionne sans, comme **Caméra suivante** et **Caméra précédente** sur une ronde
+qui attend la télécommande.
 
 ### Les caméras de Gladys
 
@@ -362,10 +364,11 @@ Home Assistant, si vous l'utilisez aussi.
 
 - **Anciennes limites** : une TV qui a Herald depuis une version antérieure à la 0.11.0 (0.4.0
   sur Samsung, 0.2.0 sur LG) et a gardé ses données affiche 12 statuts, 3 tuiles Quick Controls,
-  3 réponses, 9 caméras par page et 32 thèmes à vous. Ses caméras et ses pages changent aussi
-  toutes seules.
-- **Les rondes de caméras** nécessitent Herald Pro, sauf pour en arrêter une, ou pour faire
-  défiler celle qui attend la télécommande.
+  jusqu'à 3 réponses dans Gladys, 9 caméras par page et 32 thèmes à vous. Ses caméras et ses pages
+  changent aussi toutes seules.
+- **Les rondes de caméras** nécessitent Herald Pro pour les démarrer, les mettre en pause et les
+  reprendre. En arrêter une fonctionne sans, comme changer la caméra de celle qui attend la
+  télécommande.
 - **Après Herald Pro**, une TV garde vos thèmes, mais n'affiche que ceux qu'elle a enregistrés
   en premier. Gladys ne propose que ceux-là. **Supprimer un thème** les liste tous.
 
