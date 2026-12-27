@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { added, run } from './helpers/setup.js';
+import { added, run, until } from './helpers/setup.js';
 
 const save = async (fake, ...names) => {
   for (const name of names) {
@@ -62,9 +62,32 @@ test('explains why many cameras are not shown', async (t) => {
   // Five cameras are two pages of a wall, also in Herald Free.
   await run(fake.sceneAction('show_many_cameras', {}));
   assert.equal(last(tv).streams.length, 5);
-  tv.screenOn = false;
-  const hidden = await run(fake.sceneAction('show_many_cameras', {}));
-  assert.equal(hidden.outputs.tv_count, 0);
+});
+
+test('counts the TVs that accepted several cameras', async (t) => {
+  const { fake, tv, pair, stream } = await added(t, 'webos');
+  await save(fake, 'Gate');
+  const other = await pair();
+  // As since version 0.2.0: every TV that took the request, whatever it does with it.
+  const old = (fields) => fake.sceneAction('show_cameras', { camera_1: 'Gate', ...fields });
+  const many = (fields) => fake.sceneAction('show_many_cameras', fields);
+  const count = async (command) => (await run(command)).outputs.tv_count;
+  assert.deepEqual([await count(old()), await count(many())], [2, 2]);
+  tv.setDnd(true);
+  assert.deepEqual([await count(old()), await count(many())], [2, 1], 'one leaves them out');
+  other.screenOn = false;
+  assert.deepEqual([await count(old()), await count(many())], [2, 1], 'one waits for its screen');
+  assert.equal(await count(many({ duration: 60 })), 0, 'too late once the screen is on');
+
+  // Those that wait can still be left out: they never showed, so they do not close.
+  const waiting = [...other.cards.keys()];
+  const kept = stream(other).cards.size;
+  for (const id of waiting) other.emit('card.skipped', { id, reason: 'dnd' });
+  await until(() => stream(other).cards.size === 0, 'the cards to be forgotten');
+  assert.ok(kept >= 2);
+  assert.equal(fake.sceneEvents.length, 0);
+  await other.close();
+  assert.deepEqual([await count(old()), await count(many())], [1, 0]);
 });
 
 test('runs a camera tour saved on the TV', async (t) => {

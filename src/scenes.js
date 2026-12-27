@@ -210,13 +210,15 @@ export class Scenes {
   }
 
   /** Up to four cameras side by side. They stay until they are dismissed. */
-  showCameras(fields) {
+  async showCameras(fields) {
     const cameras = [1, 2, 3, 4].map((number) => text(fields[`camera_${number}`])).filter(Boolean);
-    return this.showMonitor(fields, cameras, { mode: 'wall' });
+    const { id, answers } = await this.showMonitor(fields, cameras, { mode: 'wall' });
+    // Every TV that took the request, as in version 0.2.0: saved scenes count on it.
+    return { tv_count: answers.length, card_id: id };
   }
 
   /** More of them, that take turns or fill a wall with pages. */
-  showManyCameras(fields) {
+  async showManyCameras(fields) {
     const named = text(fields.cameras)
       .split(/[,;\n]/)
       .map(text)
@@ -236,11 +238,12 @@ export class Scenes {
     }
     const mode = fields.mode || 'wall';
     // The TV refuses what a mode has no use for.
-    return this.showMonitor(fields, cameras, {
+    const options = {
       mode,
       interval: mode === 'single' ? undefined : fields.interval,
       max: mode === 'wall' ? fields.per_page : undefined,
-    });
+    };
+    return this.count(await this.showMonitor(fields, cameras, options));
   }
 
   async showMonitor(fields, cameras, options) {
@@ -267,7 +270,7 @@ export class Scenes {
     const answers = await this.each(fields.tvs, (tv) =>
       this.post(tv, body, this.follow(tv, body), 'monitors'),
     );
-    return this.count({ id: body.id, answers });
+    return { id: body.id, answers };
   }
 
   /** A tour of cameras that was made in Herald, on the TV itself. */
@@ -338,6 +341,7 @@ export class Scenes {
     return { id: card.id, answers };
   }
 
+  /** The TVs that took a card, to show it now or when its turn or its speech comes. */
   count({ id, answers }) {
     return { tv_count: answers.filter(({ skipped }) => !skipped).length, card_id: id };
   }

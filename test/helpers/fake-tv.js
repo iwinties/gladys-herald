@@ -280,6 +280,17 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room', ma
       return [402, 'Herald Pro required for more than two buttons'];
     return undefined;
   };
+  // Why a card is not on the screen now. One without an end waits for the screen.
+  tv.hides = ({ id: cardId, priority, style }) => {
+    if (!tv.screenOn && style?.duration === 0) {
+      tv.cards.set(cardId, { id: cardId });
+      return { id: cardId, state: 'waiting', reason: null };
+    }
+    if (!tv.screenOn) return { id: cardId, state: 'skipped', reason: 'screen_off' };
+    return tv.dnd && priority !== 'critical'
+      ? { id: cardId, state: 'skipped', reason: 'dnd' }
+      : undefined;
+  };
   // Several cameras in one view. A mode refuses the fields of another one.
   tv.monitorRefusal = ({ mode = 'single', interval, max, streams, style = {} }) => {
     const seconds = Number.isInteger(interval) && interval >= 5 && interval <= 600;
@@ -545,10 +556,8 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room', ma
         tv.turn(true);
         return { id: body.id, state: 'waiting', reason: null };
       }
-      if (!tv.screenOn) return { id: body.id, state: 'skipped', reason: 'screen_off' };
-      if (tv.dnd && body.priority !== 'critical') {
-        return { id: body.id, state: 'skipped', reason: 'dnd' };
-      }
+      const hidden = tv.hides(body);
+      if (hidden) return hidden;
       const answer = { id: body.id, state: 'showing', reason: null };
       if (body.announce && !tv.silence) {
         const job = randomUUID();
@@ -562,7 +571,9 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room', ma
     'POST monitors': ({ body }) => {
       const refusal = tv.monitorRefusal(body);
       if (refusal) return refusal;
-      if (!tv.screenOn) return { id: body.id, state: 'skipped', reason: 'screen_off' };
+      // Several cameras stay until they are dismissed, unless a duration says otherwise.
+      const hidden = tv.hides({ ...body, style: { duration: 0, ...body.style } });
+      if (hidden) return hidden;
       tv.cards.set(body.id, body);
       return { id: body.id, state: 'showing', reason: null };
     },

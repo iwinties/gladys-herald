@@ -82,8 +82,12 @@ answered. Add **Condition on variables** after it, and compare this number.
 
 **Show and say a notification on TV** says the title and the message, or **Spoken text** when
 you fill it in. The notification stays until the voice has finished. If the TV may not speak
-now, for example in Do Not Disturb, it still shows the notification, and **Number of TVs that
-say it** is lower than the number of TVs.
+now, for example in the Cinema viewing mode, it still shows the notification, and **Number of
+TVs that agreed to say it** is the lower number. Do Not Disturb hides the notification too,
+unless its priority is critical.
+
+Both numbers tell what the TVs accepted. The voice takes its turn, and the notification shows
+with its first word. Stop the sound before that, and it never shows.
 
 The voice is the one of the TV, in the language set there. Some TVs have none: then use
 **Talk on a speaker**, an action of Gladys, with the [speaker](#the-tv-device) of the TV.

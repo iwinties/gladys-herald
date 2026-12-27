@@ -87,8 +87,13 @@ ce numéro.
 
 **Afficher et dire une notification sur la TV** dit le titre et le message, ou **Texte à
 dire** si vous le remplissez. La notification reste jusqu'à la fin de la voix. Si la TV ne doit
-pas parler à ce moment, par exemple en mode Ne pas déranger, elle affiche quand même la
-notification, et **Nombre de TV qui la disent** est plus petit que le nombre de TV.
+pas parler à ce moment, par exemple en mode d'affichage Cinéma, elle affiche quand même la
+notification, et **Nombre de TV qui ont accepté de la dire** est le plus petit des deux nombres.
+Ne pas déranger masque aussi la notification, sauf si sa priorité est critique.
+
+Les deux nombres indiquent ce que les TV ont accepté. La voix attend son tour, et la
+notification s'affiche avec son premier mot. Si vous arrêtez le son avant, elle ne s'affiche
+jamais.
 
 La voix est celle de la TV, dans la langue réglée sur celle-ci. Certaines TV n'en ont pas :
 utilisez alors **Parler sur une enceinte**, une action de Gladys, avec le

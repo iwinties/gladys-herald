@@ -2150,8 +2150,8 @@
           "key": "tv_count",
           "type": "number",
           "label": {
-            "en": "Number of TVs",
-            "fr": "Nombre de TV"
+            "en": "Number of TVs that accepted it",
+            "fr": "Nombre de TV qui l'ont acceptée"
           }
         },
         {
@@ -2166,8 +2166,8 @@
           "key": "spoken_count",
           "type": "number",
           "label": {
-            "en": "Number of TVs that say it",
-            "fr": "Nombre de TV qui la disent"
+            "en": "Number of TVs that agreed to say it",
+            "fr": "Nombre de TV qui ont accepté de la dire"
           }
         }
       ]
@@ -3376,8 +3376,8 @@
           "key": "tv_count",
           "type": "number",
           "label": {
-            "en": "Number of TVs",
-            "fr": "Nombre de TV"
+            "en": "Number of TVs that accepted them",
+            "fr": "Nombre de TV qui les ont acceptées"
           }
         },
         {
@@ -3779,8 +3779,8 @@
           "key": "tv_count",
           "type": "number",
           "label": {
-            "en": "Number of TVs",
-            "fr": "Nombre de TV"
+            "en": "Number of TVs that accepted it",
+            "fr": "Nombre de TV qui l'ont acceptée"
           }
         },
         {
