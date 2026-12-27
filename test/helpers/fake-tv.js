@@ -184,6 +184,8 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room', ma
       .concat(['night-shift', 'on-air', 'viewport', 'terminal'])
       .map((lookId) => ({ id: lookId, name: lookId, builtin: true, style: {} })),
     refuse: {},
+    // Routes that answer late: what each waits for.
+    hold: {},
     fingerprint: createHash('sha256').update(x509.raw).digest('hex'),
     waiting: new Set(),
     make: MAKES[make] && structuredClone(MAKES[make]),
@@ -663,6 +665,7 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room', ma
         signal: controller.signal,
       })) ?? [404, 'not found'];
     }
+    await tv.hold[route];
     if (Buffer.isBuffer(answer)) {
       response.writeHead(200, { 'Content-Type': 'image/jpeg' });
       response.end(answer);

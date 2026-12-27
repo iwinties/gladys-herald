@@ -115,7 +115,7 @@ test('shows what the TV plays, as soon as it changes', async (t) => {
 });
 
 test('nothing plays on a TV that is off or silent', async (t) => {
-  const { fake, tv, device, shown } = await added(t, 'android', (it) => {
+  const { app, fake, tv, device, state, shown } = await added(t, 'android', (it) => {
     it.media = { ...SONG };
   });
   await shown('playback_state', 1);
@@ -124,9 +124,12 @@ test('nothing plays on a TV that is off or silent', async (t) => {
   await shown('title', '');
   // An app may go on in the background: the TV is off all the same.
   tv.play({ ...SONG });
-  await shown('playback_state', 1);
+  tv.openHud(true);
+  await shown('hud', 1);
+  assert.deepEqual([state('playback_state'), state('title')], [2, '']);
   await fake.poll(device);
-  await shown('playback_state', 2);
+  await app.tvs.updates.lines.get(tv.id);
+  assert.deepEqual([state('playback_state'), state('title')], [2, '']);
   tv.turn(true);
   await shown('playback_state', 1);
   await tv.close();
@@ -288,6 +291,87 @@ test('shows the open app and opens another', async (t) => {
   await shown('app', 'other');
   tv.show(VIDEO);
   await shown('app', VIDEO.package);
+});
+
+test('shows what a TV says in the order it said it', async (t) => {
+  const { fake, tv, device, set, state, shown } = await added(t, 'android', (it) => {
+    it.app = VIDEO;
+  });
+  await shown('app', VIDEO.package);
+  const { promise, resolve } = Promise.withResolvers();
+  // The list is read again for an app that is not in it. Meanwhile another one is opened.
+  tv.hold['tv/apps'] = promise;
+  tv.show({ package: 'com.example.home', label: 'Home' });
+  await until(() => tv.sent('tv/apps').length > 1, 'the list');
+  tv.show(VIDEO);
+  tv.openHud(true);
+  // A press of the remote does not wait for any of this.
+  const press = async () => {
+    const before = fake.sceneEvents.length;
+    tv.emit('remote.key', { key: 'red', name: 'Red', gesture: 'single_press', count: 1 });
+    await until(() => fake.sceneEvents.slice(before).some((it) => it.key === 'remote_key'), 'it');
+  };
+  await press();
+  assert.equal(state('hud'), 0);
+  resolve();
+  await shown('hud', 1);
+  assert.equal(state('app'), VIDEO.package);
+
+  // The same when a poll looks for the app.
+  const list = Promise.withResolvers();
+  tv.hold['tv/apps'] = list.promise;
+  tv.app = { package: 'com.example.new', label: 'New' };
+  const lists = tv.sent('tv/apps').length;
+  const looking = fake.poll(device);
+  await until(() => tv.sent('tv/apps').length > lists, 'the list');
+  tv.show(VIDEO);
+  await press();
+  list.resolve();
+  await run(looking);
+  await shown('app', VIDEO.package);
+
+  // A poll that asked before a command, and is answered after it.
+  const late = Promise.withResolvers();
+  tv.hold.status = late.promise;
+  const asked = tv.sent('status').length;
+  const poll = fake.poll(device);
+  await until(() => tv.sent('status').length > asked, 'the poll');
+  await run(set('volume', 40));
+  late.resolve();
+  await run(poll);
+  assert.equal(state('volume'), 40);
+  await run(fake.poll(device));
+  assert.equal(state('volume'), 40);
+});
+
+test('forgets the app of a TV that no longer tells it', async (t) => {
+  const { fake, tv, device, shown } = await added(t, 'android', (it) => {
+    it.app = VIDEO;
+  });
+  await shown('app', VIDEO.package);
+  // Its owner took the access back while Gladys was not listening.
+  tv.app = null;
+  await run(fake.poll(device));
+  await shown('app', 'other');
+});
+
+test('LG: reads the TV once for a burst of events', async (t) => {
+  const { fake, tv, device, shown } = await added(t, 'webos', (it) => {
+    it.media = { ...SONG };
+  });
+  await run(fake.poll(device));
+  const { promise, resolve } = Promise.withResolvers();
+  tv.hold.status = promise;
+  const before = tv.sent('status').length;
+  tv.turn(true);
+  await until(() => tv.sent('status').length > before, 'the first read');
+  for (const app of [VIDEO, null, VIDEO, null, VIDEO]) tv.show(app);
+  tv.media = { ...SONG, title: 'Last' };
+  resolve();
+  await shown('title', 'Last');
+  await shown('app', VIDEO.package);
+  // Twice each, because LG only looks at its player when it is asked.
+  assert.equal(tv.sent('status').length, before + 4);
 });
 
 test('gives Gladys the artwork of the moment, and never another one', async (t) => {

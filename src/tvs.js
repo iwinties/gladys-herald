@@ -8,6 +8,7 @@ import { FAILURES } from './camera-test.js';
 import { readUrl } from './cameras.js';
 import { SETTING_KEYS, abilities, featuresOf, readSettings, writeSetting } from './features.js';
 import { CLIENT_NAME, call, formatFingerprint, identify, parseAddress } from './herald.js';
+import { Queue } from './queue.js';
 import { Streams } from './stream.js';
 import { Television } from './television.js';
 import { UserError, clean, cut, notPaired, pick } from './text.js';
@@ -57,10 +58,16 @@ export class Tvs {
     this.statuses = null;
     // Who waits for the picture of a camera, by card.
     this.media = new Map();
+    // What a TV says of its state, shown in the order it was said. An answer to a scene or a
+    // trigger never waits here.
+    this.updates = new Queue();
+    // The TVs that are about to be read again.
+    this.rereading = new Set();
     this.streams = new Streams((id, route, options) => this.request(id, route, options), {
       onStatus: (id, status) => {
         this.gladys.requestWidgetRefresh(WIDGET);
-        this.background(this.show(id, status));
+        const now = Date.now();
+        this.update(id, () => this.show(id, status, now));
       },
       onEvent: (id, event) => this.background(this.receive(id, event)),
     });
@@ -293,12 +300,15 @@ export class Tvs {
   }
 
   /** Read the state of a TV. One that does not answer is shown as off. */
-  async poll(device) {
+  poll(device) {
     const tv = this.findTv(device);
-    if (!tv) {
-      await this.publishTransport(device, { transport: 'unreachable' });
-      return;
-    }
+    return tv
+      ? this.updates.run(tv.id, () => this.read(tv, device))
+      : this.publishTransport(device, { transport: 'unreachable' });
+  }
+
+  async read(tv, device) {
+    const asked = Date.now();
     let status;
     try {
       status = await this.readStatus(tv);
@@ -309,10 +319,10 @@ export class Tvs {
         ...(error.unpaired && { degraded: true, message: error.text }),
       });
       await this.publishStates(tv, { screen: 0 });
-      await this.television.showMedia(tv, null);
+      await this.television.turn(tv, false);
       return;
     }
-    await this.show(tv.id, status);
+    await this.show(tv.id, status, asked);
   }
 
   /** The status of a TV. LG says what it knew, and only then reads its player and its sound. */
@@ -324,13 +334,27 @@ export class Tvs {
     return ask();
   }
 
-  /** Read again what a TV shows, when an event says that it changed but not to what. */
-  async refresh(tv) {
-    if (this.created(tv)) await this.show(tv.id, await this.readStatus(tv));
+  /** Work on what Gladys shows of a TV, after what the TV said before. */
+  update(tvId, work) {
+    this.background(this.updates.run(tvId, work));
   }
 
-  /** Show in Gladys what a TV just said. */
-  async show(tvId, status) {
+  /**
+   * Read a TV again, when an event says that something changed but not to what. One read tells it
+   * all, whatever number of events wait for it.
+   */
+  refresh(tv) {
+    if (this.rereading.has(tv.id)) return;
+    this.rereading.add(tv.id);
+    this.update(tv.id, async () => {
+      this.rereading.delete(tv.id);
+      const now = Date.now();
+      if (this.created(tv)) await this.show(tv.id, await this.readStatus(tv), now);
+    });
+  }
+
+  /** Show in Gladys what a TV just said, to a question of that time. */
+  async show(tvId, status, asked) {
     if (!this.store.tvs.has(tvId)) return;
     if (await this.learn(tvId, status)) await this.publish();
     const tv = this.store.tvs.get(tvId);
@@ -351,7 +375,7 @@ export class Tvs {
       hud: status.hud_open,
       viewing_mode: status.viewing_selection,
     });
-    await this.television.show(tv, status);
+    await this.television.show(tv, status, asked);
     // Herald Pro brings more themes, without any change of the settings.
     const proChanged = this.pro.get(tvId) !== status.pro;
     this.pro.set(tvId, status.pro);
@@ -403,32 +427,20 @@ export class Tvs {
       }
       this.media.get(event.id)?.(event);
     }
-    if (event.type === 'screen') {
-      await this.publishStates(tv, { screen: event.on });
-      if (event.on) await this.refresh(tv);
-      else await this.television.showMedia(tv, null);
+    this.update(tvId, () => this.follow(tvId, event));
+    // LG sends no event for what the app on its screen plays.
+    if (
+      (event.type === 'screen' && event.on) ||
+      event.type === 'viewing.changed' ||
+      (event.type === 'tv.app' && tv.edition === 'webos')
+    ) {
+      this.refresh(tv);
     }
-    if (event.type === 'tv.media') await this.television.showMedia(tv, event);
     if (event.type === 'tv.app' && event.package) {
       await this.fire('app_changed', tv, {
         app: this.television.appName(tv, event),
         package: clean(event.package),
       });
-    }
-    if (event.type === 'tv.app' && this.created(tv) && this.can(tv, 'apps')) {
-      await this.television.showApp(tv, event.package);
-      // LG sends no event for what the app plays.
-      if (tv.edition === 'webos') await this.refresh(tv);
-    }
-    if (event.type === 'hud') await this.publishStates(tv, { hud: event.open });
-    if (event.type === 'viewing.changed') await this.refresh(tv);
-    if (event.type === 'settings.changed' && this.created(tv)) await this.readSettings(tv);
-    if (event.type === 'license.changed') {
-      await this.store.update(tvId, { pro: event.pro, pro_expires_at: event.expires_at });
-      if (this.created(tv)) {
-        this.pro.set(tvId, event.pro);
-        await this.readThemes(tv);
-      }
     }
     if (event.type === 'chip.button') {
       // Herald also tells the presses of what others show, such as Home Assistant.
@@ -439,6 +451,29 @@ export class Tvs {
     const gesture = pick(GESTURES, event.gesture);
     if (event.type === 'remote.key' && gesture) {
       await this.fire('remote_key', tv, { key: clean(event.name), gesture });
+    }
+  }
+
+  /** Show what an event says of the state of a TV. */
+  async follow(tvId, event) {
+    const tv = this.store.tvs.get(tvId);
+    if (!tv) return;
+    if (event.type === 'screen') {
+      await this.publishStates(tv, { screen: event.on });
+      await this.television.turn(tv, event.on);
+    }
+    if (event.type === 'tv.media') await this.television.showMedia(tv, event);
+    if (event.type === 'tv.app' && this.created(tv) && this.can(tv, 'apps')) {
+      await this.television.showApp(tv, event.package);
+    }
+    if (event.type === 'hud') await this.publishStates(tv, { hud: event.open });
+    if (event.type === 'settings.changed' && this.created(tv)) await this.readSettings(tv);
+    if (event.type === 'license.changed') {
+      await this.store.update(tvId, { pro: event.pro, pro_expires_at: event.expires_at });
+      if (this.created(tv)) {
+        this.pro.set(tvId, event.pro);
+        await this.readThemes(tv);
+      }
     }
   }
 

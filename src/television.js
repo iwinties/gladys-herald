@@ -52,37 +52,50 @@ export class Television {
     this.apps = new Map();
     // The app each TV shows but does not list: its list was read again for it.
     this.unlisted = new Map();
-    // When each TV last took a playback command.
+    // The TVs whose screen is off.
+    this.off = new Set();
+    // When each TV last took a playback command, and any command.
     this.commandedAt = new Map();
+    this.changedAt = new Map();
     // The TV and the picture behind each artwork key given to Gladys.
     this.artworks = new Map();
     // Two changes of the sound of one TV must not cross.
     this.muting = new Queue();
   }
 
-  /** Show what a TV just said about itself. */
-  async show(tv, status) {
-    const off = status.screen_on === false;
+  /** Show what a TV said about itself, when it was `asked`. */
+  async show(tv, status, asked = Date.now()) {
+    await this.turn(tv, status.screen_on !== false);
+    // It took a command in between: what it said before that is over.
+    const over = asked <= (this.changedAt.get(tv.id) ?? -Infinity);
     const old =
       status.edition === 'webos' &&
       Date.now() - (this.commandedAt.get(tv.id) ?? -Infinity) < LG_MEMORY;
-    if (off) await this.showMedia(tv, null);
-    else if (canSeePlayer(status) && !old) await this.showMedia(tv, status.tv?.media);
-    const { volume_level: volume, muted: mute } = status.tv ?? {};
+    if (canSeePlayer(status) && !old && !over) await this.showMedia(tv, status.tv?.media);
+    const { volume_level: volume, muted: mute } = (!over && status.tv) || {};
     await this.publish(tv, {
       ...(typeof volume === 'number' && { volume }),
       ...(typeof mute === 'boolean' && { mute }),
     });
     if (this.tvs.can(tv, 'apps')) {
       if (!this.apps.has(tv.id)) await this.readApps(tv);
-      if (status.tv?.app) await this.showApp(tv, status.tv.app.package);
+      // Samsung never says which app is open. The others say when they do not know it any more.
+      if (status.edition !== 'tizen') await this.showApp(tv, status.tv?.app?.package);
     }
+  }
+
+  /** The screen of the TV went on or off. Nothing plays on one that is off. */
+  async turn(tv, on) {
+    if (on) this.off.delete(tv.id);
+    else this.off.add(tv.id);
+    if (!on) await this.showMedia(tv, null);
   }
 
   /** What the TV plays, from its status or from an event. Without `media`, it plays nothing. */
   async showMedia(tv, media) {
     if (!this.tvs.can(tv, 'playback')) return;
-    const playing = media ?? NOTHING;
+    // An app can go on in the background.
+    const playing = (!this.off.has(tv.id) && media) || NOTHING;
     const position = readPosition(playing);
     await this.publish(tv, {
       playback_state: STATES[playing.state] ?? IDLE,
@@ -158,8 +171,10 @@ export class Television {
 
   // --- Commands ---------------------------------------------------------------
 
-  command(tv, command, values) {
-    return this.tvs.request(tv.id, 'tv/media', { body: { command, ...values } });
+  async command(tv, command, values) {
+    const answer = await this.tvs.request(tv.id, 'tv/media', { body: { command, ...values } });
+    this.changedAt.set(tv.id, Date.now());
+    return answer;
   }
 
   async play(tv, state) {
