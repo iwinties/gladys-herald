@@ -298,12 +298,14 @@ of your home:
 Gladys answers with the TVs that now have Herald Pro. Each TV checks the key itself, and
 keeps Herald Pro without Gladys.
 
-- The integration keeps the key in its own data, not in Gladys, and gives it to a TV you
-  pair later.
-- With every field empty, the button tells which TVs have Herald Pro.
+- The integration keeps the key in its own data, not in Gladys. **It then gives it by itself to
+  every paired TV that has no Herald Pro**: also the TVs you did not choose in the form, and
+  those you pair later.
+- A TV where you turned Herald Pro off in Herald is left alone, and so is one whose Herald is
+  too old to say so. **Send the kept key again** turns it on there too.
+- With every field empty, or only a TV, the button changes nothing: it tells which TVs have
+  Herald Pro.
 - **Forget the kept key** removes the key from the integration. The TVs keep Herald Pro.
-- A TV where you turned Herald Pro off in Herald is left alone, until you run the button
-  for it again.
 
 You can also activate Herald Pro from Herald on the TV itself.
 

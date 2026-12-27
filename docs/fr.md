@@ -319,12 +319,15 @@ TV de la maison :
 Gladys répond avec les TV qui ont maintenant Herald Pro. Chaque TV vérifie elle-même la
 clé, et garde Herald Pro sans Gladys.
 
-- L'intégration conserve la clé dans ses propres données, pas dans Gladys, et la donne à
-  une TV que vous appairez ensuite.
-- Avec tous les champs vides, le bouton indique quelles TV ont Herald Pro.
+- L'intégration conserve la clé dans ses propres données, pas dans Gladys. **Elle la donne
+  ensuite d'elle-même à toute TV appairée sans Herald Pro** : aussi aux TV que vous n'avez pas
+  choisies dans le formulaire, et à celles que vous appairez plus tard.
+- Une TV sur laquelle vous avez désactivé Herald Pro dans Herald est laissée tranquille, comme
+  celle dont le Herald est trop ancien pour le dire. **Renvoyer la clé conservée** l'y active
+  aussi.
+- Avec tous les champs vides, ou seulement une TV, le bouton ne change rien : il indique quelles
+  TV ont Herald Pro.
 - **Oublier la clé conservée** retire la clé de l'intégration. Les TV gardent Herald Pro.
-- Une TV sur laquelle vous avez désactivé Herald Pro dans Herald est laissée tranquille,
-  jusqu'à ce que vous relanciez le bouton pour elle.
 
 Vous pouvez aussi activer Herald Pro depuis Herald, sur la TV elle-même.
 

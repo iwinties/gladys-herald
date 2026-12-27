@@ -41,9 +41,10 @@ export class License {
 
   /**
    * The button "Activate Herald Pro". With a key: give it to the chosen TVs, and keep it once
-   * a TV accepted it. Without one: send the kept key again, or tell which TVs have Herald Pro.
+   * a TV accepted it. With `resend`, the same with the kept key. Otherwise it only tells which
+   * TVs have Herald Pro.
    */
-  async activate({ tv: externalIds, key: raw, forget = false }) {
+  async activate({ tv: externalIds, key: raw, resend = false, forget = false }) {
     if (forget) {
       await this.store.setLicense(undefined);
       this.refused.clear();
@@ -59,8 +60,14 @@ export class License {
         "Ce n'est pas une clé Herald Pro. Elle commence par HRLD1.",
       );
     }
+    if (resend && !entered && !this.store.license) {
+      throw new UserError(
+        'Gladys keeps no key. Paste it in Household key.',
+        'Gladys ne conserve aucune clé. Collez-la dans Clé de foyer.',
+      );
+    }
     const tvs = this.tvs.select(externalIds);
-    const key = entered || this.store.license;
+    const key = entered || (resend && this.store.license);
     if (!key) return this.report(tvs);
 
     // The user asks: a TV where Herald Pro was turned off gets the key too.
@@ -83,8 +90,8 @@ export class License {
         .join('');
     const active = names('fulfilled').join(', ');
     return {
-      en: `Herald Pro is active on ${active}. Gladys keeps the key for the TVs you pair later.${failures('en', ':')}`,
-      fr: `Herald Pro est actif sur ${active}. Gladys conserve la clé pour les TV que vous appairerez ensuite.${failures('fr', ' :')}`,
+      en: `Herald Pro is active on ${active}. Gladys keeps the key and gives it to every paired TV without Herald Pro, unless you turned it off on that TV.${failures('en', ':')}`,
+      fr: `Herald Pro est actif sur ${active}. Gladys conserve la clé et la donne à toute TV appairée sans Herald Pro, sauf si vous l'avez désactivé sur cette TV.${failures('fr', ' :')}`,
     };
   }
 
@@ -108,19 +115,29 @@ export class License {
         })
         .join(' ');
     const free = results.some(({ value }) => value && value.pro !== true);
+    const next = this.store.license
+      ? {
+          en: ' To activate it, check "Send the kept key again".',
+          fr: " Pour l'activer, cochez « Renvoyer la clé conservée ».",
+        }
+      : {
+          en: ' Paste a key to activate Herald Pro.',
+          fr: ' Collez une clé pour activer Herald Pro.',
+        };
     return {
-      en: `${lines('en', ':')}${free ? ' Paste a key to activate Herald Pro.' : ''}`,
-      fr: `${lines('fr', ' :')}${free ? ' Collez une clé pour activer Herald Pro.' : ''}`,
+      en: `${lines('en', ':')}${free ? next.en : ''}`,
+      fr: `${lines('fr', ' :')}${free ? next.fr : ''}`,
     };
   }
 
   /**
    * A TV just said what it has. One without Herald Pro gets the kept key, unless its owner
-   * turned Herald Pro off on that TV, or the TV already refused this key.
+   * turned Herald Pro off on that TV, its Herald is too old to say so, or the TV already
+   * refused this key.
    */
   async offer(tv, status) {
     const key = this.store.license;
-    if (!key || status.pro !== false || status.pro_deactivated === true) return;
+    if (!key || status.pro !== false || status.pro_deactivated !== false) return;
     if (this.refused.get(tv.id) === key) return;
     // Before the request: the TV says its new state while it answers, and must not be asked twice.
     this.refused.set(tv.id, key);

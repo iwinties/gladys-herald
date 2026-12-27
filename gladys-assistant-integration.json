@@ -897,12 +897,24 @@
             "fr": "Clé de foyer"
           },
           "description": {
-            "en": "Gladys keeps it for the TVs you pair later. Leave empty to send the kept key again.",
-            "fr": "Gladys la conserve pour les TV que vous appairerez ensuite. Laissez vide pour renvoyer la clé conservée."
+            "en": "Gladys keeps it and gives it to every paired TV without Herald Pro, now and later, even if you choose one TV above. A TV where you turned Herald Pro off is left alone.",
+            "fr": "Gladys la conserve et la donne à toute TV appairée sans Herald Pro, maintenant et plus tard, même si vous choisissez une TV ci-dessus. Une TV où vous avez désactivé Herald Pro est laissée tranquille."
           },
           "placeholder": {
             "en": "HRLD1.…",
             "fr": "HRLD1.…"
+          }
+        },
+        {
+          "key": "resend",
+          "type": "boolean",
+          "label": {
+            "en": "Send the kept key again",
+            "fr": "Renvoyer la clé conservée"
+          },
+          "description": {
+            "en": "It also turns Herald Pro on again on a TV where you turned it off.",
+            "fr": "Cela réactive aussi Herald Pro sur une TV où vous l'avez désactivé."
           }
         },
         {

@@ -25,7 +25,7 @@ test('a key turns Herald Pro on for every TV, and a TV paired later gets it', as
   );
   assert.equal(
     answer.en,
-    'Herald Pro is active on TV 1, TV 2. Gladys keeps the key for the TVs you pair later.',
+    'Herald Pro is active on TV 1, TV 2. Gladys keeps the key and gives it to every paired TV without Herald Pro, unless you turned it off on that TV.',
   );
   assert.match(answer.fr, /^Herald Pro est actif sur TV 1, TV 2\./);
   assert.doesNotMatch(JSON.stringify(answer), /HRLD1/);
@@ -39,7 +39,7 @@ test('a key turns Herald Pro on for every TV, and a TV paired later gets it', as
   assert.deepEqual(sentKeys(later), [KEY]);
 });
 
-test('a TV where its owner turned Herald Pro off is left alone until the button names it', async (t) => {
+test('a TV where its owner turned Herald Pro off is left alone until the button is asked', async (t) => {
   const { fake, tv, deviceId } = await setup(t);
   await run(fake.action('activate_pro', { key: KEY }));
   tv.pro = false;
@@ -47,8 +47,13 @@ test('a TV where its owner turned Herald Pro off is left alone until the button 
   await run(fake.poll(fake.discoveredDevices[0]));
   assert.deepEqual(sentKeys(tv), [KEY]);
 
-  // No key in the field: the kept one goes out again.
-  await run(fake.action('activate_pro', { tv: deviceId(tv) }));
+  // An empty form, or only a TV, is a question.
+  for (const fields of [{}, { tv: deviceId(tv) }]) {
+    const answer = await press(fake.action('activate_pro', fields));
+    assert.equal(answer.en, 'TV 1: Herald Free. To activate it, check "Send the kept key again".');
+  }
+  assert.deepEqual(sentKeys(tv), [KEY]);
+  await run(fake.action('activate_pro', { resend: true }));
   assert.deepEqual(sentKeys(tv), [KEY, KEY]);
   assert.equal(tv.pro, true);
 
@@ -56,6 +61,24 @@ test('a TV where its owner turned Herald Pro off is left alone until the button 
   tv.pro = false;
   await run(fake.poll(fake.discoveredDevices[0]));
   assert.equal(tv.pro, true);
+
+  // An older Herald does not tell whether anyone turned it off.
+  tv.pro = false;
+  tv.proDeactivated = undefined;
+  await run(fake.poll(fake.discoveredDevices[0]));
+  assert.equal(tv.pro, false);
+});
+
+test('a key given to one TV reaches the others that have no Herald Pro', async (t) => {
+  const { fake, tvs, deviceId } = await setup(t, 3);
+  tvs[2].proDeactivated = true;
+  await run(fake.action('activate_pro', { tv: deviceId(tvs[0]), key: KEY }));
+  assert.deepEqual(sentKeys(tvs[1]), []);
+  for (const device of fake.discoveredDevices) await run(fake.poll(device));
+  assert.deepEqual(
+    tvs.map(({ pro }) => pro),
+    [true, true, false],
+  );
 });
 
 test('a key the TV refuses is not kept, and what is no key never leaves', async (t) => {
@@ -100,6 +123,8 @@ test('forgetting the key removes it from the integration, and the TVs keep Heral
   assert.match(answer.en, /^Gladys no longer keeps the key\./);
   assert.equal(await kept(dataDirectory), undefined);
   assert.equal(tv.pro, true);
+  const none = await refused(fake.action('activate_pro', { resend: true }));
+  assert.equal(none.en, 'Gladys keeps no key. Paste it in Household key.');
 
   // Nothing is left to give a TV that loses Herald Pro.
   tv.pro = false;
