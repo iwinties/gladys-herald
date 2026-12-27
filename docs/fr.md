@@ -42,6 +42,9 @@ formulaire propose une case de plus pour afficher le message malgré tout.
 **Changer le thème** liste les [thèmes](#thèmes) que la TV possède, et en donne un à tous
 ses messages ou à une catégorie. Avec plusieurs TV, il liste les thèmes qu'elles ont toutes.
 
+**Supprimer un thème** apparaît dès qu'une TV a un thème qui n'est pas fourni par Herald, et ne
+liste que ceux-là. Voir [plus bas](#supprimer-un-thème).
+
 ## Dans vos scènes
 
 | Action                                     | Effet                                                            |
@@ -193,6 +196,16 @@ Herald Free laisse entrer un seul modèle pour tout votre Gladys. Pendant 24 heu
 pouvez l'importer à nouveau sur la même TV après l'avoir modifié, tant qu'il garde son nom.
 La TV a aussi ses propres limites, et refuse un thème qui nécessite Herald Pro. Avec Herald
 Pro sur la TV, il n'y a pas de limite.
+
+### Supprimer un thème
+
+**Supprimer un thème**, dans le widget **Message sur la TV**, retire de la TV un thème que vous
+avez importé ou dessiné. Les thèmes fournis par Herald ne sont pas dans sa liste.
+
+- Une catégorie qui utilisait ce thème reçoit Glass. Gladys nomme ces catégories.
+- Une scène qui choisit le thème supprimé échoue, et indique que la TV ne l'a plus.
+- Avec Herald Free, supprimer un thème libère de la place sur la TV, mais ne rend pas
+  l'import gratuit.
 
 ## Herald Pro
 

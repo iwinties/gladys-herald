@@ -9,6 +9,7 @@
 - **Change the theme** in the widget, for all the messages of a TV or for one category.
 - **Category** on the notification, question and camera scene actions: the card takes the
   theme and the color of that category on the TV.
+- **Delete a theme** in the widget, for the themes that do not come with Herald.
 - **Import a theme from Design Studio** in the Configuration tab, with its design code or
   the short code of the gallery.
 - **Edit a category** in the Configuration tab: the icon, the color, the duration, the

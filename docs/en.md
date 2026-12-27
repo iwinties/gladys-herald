@@ -39,6 +39,9 @@ more box to show the message anyway.
 **Change the theme** lists the [themes](#themes) the TV has, and gives one to all its
 messages or to one category. With several TVs, it lists the themes they all have.
 
+**Delete a theme** appears once a TV has a theme that does not come with Herald, and lists
+those only. See [below](#delete-a-theme).
+
 ## In your scenes
 
 | Action                             | What it does                                                 |
@@ -183,6 +186,16 @@ Herald Free lets one design in for your whole Gladys. For 24 hours you can impor
 on the same TV after changing it, as long as it keeps its name. The TV has its own limits as
 well, and refuses a theme that needs Herald Pro. With Herald Pro on the TV, there is no
 limit.
+
+### Delete a theme
+
+**Delete a theme** in the **Message on TV** widget removes a theme you imported or drew from
+the TV. The themes that come with Herald are not in its list.
+
+- A category that used the theme gets Glass. Gladys names those categories.
+- A scene that chooses the deleted theme fails, and says that the TV no longer has it.
+- With Herald Free, deleting a theme makes room on the TV, but does not give the free import
+  back.
 
 ## Herald Pro
 

@@ -311,6 +311,19 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room', ma
     return { look: tv.looks.at(-1) };
   };
 
+  // Whatever used the theme gets Glass, in the same change.
+  tv.deleteLook = (lookId) => {
+    const look = tv.looks.find((it) => it.id === lookId);
+    if (!look) return [404, 'unknown look'];
+    if (look.builtin) return [409, 'built-in look'];
+    tv.looks = tv.looks.filter((it) => it !== look);
+    for (const [id, theme] of Object.entries(tv.categoryThemes)) {
+      if (theme === lookId) tv.categoryThemes[id] = 'glass';
+    }
+    tv.changed();
+    return {};
+  };
+
   const routes = {
     'GET info': () => ({
       app: 'herald',
@@ -437,6 +450,8 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room', ma
       answer = { found };
     } else if (request.method === 'PUT' && route.startsWith('looks/')) {
       answer = tv.saveLook(route.slice(6), body);
+    } else if (request.method === 'DELETE' && route.startsWith('looks/')) {
+      answer = tv.deleteLook(route.slice(6));
     } else if (request.method === 'PUT' && route.startsWith('categories/')) {
       answer = tv.putCategory(route.slice(11), body);
     } else if (route.startsWith('chips/')) {

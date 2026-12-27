@@ -163,8 +163,8 @@ export class Themes {
   }
 
   /**
-   * The themes a TV can show now, `{ id, name }`, and with `current` the id of the one its
-   * cards use. A theme of Herald Pro is left out of a TV without it: the TV would refuse it.
+   * The themes a TV can show now, `{ id, name, own }`, and with `current` the id of the one its
+   * cards use. Its owner can delete an `own` one. A theme of Herald Pro is left out of a TV without it: the TV would refuse it.
    * `status` is the status of the TV when the caller just read it.
    */
   async list(tv, { status, current = false, ...options } = {}) {
@@ -177,7 +177,11 @@ export class Themes {
     return {
       themes: looks
         .filter(({ id, builtin }) => !builtin || pro === true || FREE_NAMES.has(id))
-        .map(({ id, name }) => ({ id, name: FREE_NAMES.get(id) ?? name ?? id })),
+        .map(({ id, name, builtin }) => ({
+          id,
+          name: FREE_NAMES.get(id) ?? name ?? id,
+          own: builtin === false,
+        })),
       current: categories.find(({ id }) => id === GENERAL)?.look,
     };
   }
@@ -207,6 +211,18 @@ export class Themes {
       body: { look: theme.id },
     });
     return theme.name;
+  }
+
+  /**
+   * Delete a theme of the owner of the TV. Resolves with its name and the categories that used
+   * it: Herald gives them Glass. The free import it came with stays used.
+   */
+  async remove(tv, id) {
+    const theme = await this.find(tv, id);
+    const { categories = [] } = await this.tvs.request(tv.id, 'categories');
+    await this.tvs.request(tv.id, `looks/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    const used = categories.filter(({ look }) => look === id).map((it) => it.id);
+    return { name: theme.name, categories: CATEGORIES.filter((it) => used.includes(it.id)) };
   }
 
   /** The button "Import a theme": one import at a time, so that the free one is counted once. */

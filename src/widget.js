@@ -1,5 +1,5 @@
-// The dashboard widget: send a message to a TV, turn Do Not Disturb on or off, and
-// change the theme of its messages.
+// The dashboard widget: send a message to a TV, turn Do Not Disturb on or off, change the
+// theme of its messages, and delete a theme of one's own.
 
 import { WIDGET_COLORS } from '@gladysassistant/integration-sdk';
 import { text } from './cameras.js';
@@ -11,6 +11,8 @@ const EVERY_TV = 'all';
 // Gladys shows ten rows at most, and names of 40 characters.
 const MAX_ROWS = 10;
 const MAX_NAME = 40;
+// The TV next to a theme, when the widget has several.
+const MAX_SUFFIX = 16;
 // Gladys waits 15 seconds for a widget: that leaves time to look for a TV that moved.
 const TIMEOUT = 3000;
 
@@ -45,6 +47,7 @@ export class Widget {
       send: (params, values) => this.send(params, values),
       do_not_disturb: (params, values) => this.setDnd(params, values),
       theme: (params, values) => this.setTheme(params, values),
+      delete_theme: (params, values) => this.deleteTheme(values),
     };
   }
 
@@ -157,7 +160,40 @@ export class Widget {
         },
       });
     }
+    const own = this.ownThemes(states);
+    if (own.length > 0) {
+      components.push({
+        type: 'button',
+        label: { en: 'Delete a theme', fr: 'Supprimer un thème' },
+        icon: 'trash-2',
+        action: {
+          key: 'delete_theme',
+          params: { language },
+          fields: [
+            {
+              key: 'look',
+              type: 'select',
+              label: { en: 'Theme', fr: 'Thème' },
+              options: own,
+            },
+          ],
+        },
+      });
+    }
     return { ttl_seconds: 60, components };
+  }
+
+  /** The themes that do not come with Herald, each with the TV that has it. */
+  ownThemes(states) {
+    return states.flatMap(({ tv, look }) =>
+      (look?.themes ?? [])
+        .filter(({ own }) => own)
+        .map(({ id, name }) => {
+          const suffix = states.length > 1 ? ` (${this.label(tv).slice(0, MAX_SUFFIX)})` : '';
+          const label = name.slice(0, MAX_NAME - suffix.length) + suffix;
+          return { value: `${tv.id}/${id}`, label: { en: label, fr: label } };
+        }),
+    );
   }
 
   /** The themes every TV that answered has. With one TV, its own comes first. */
@@ -231,6 +267,24 @@ export class Widget {
     return {
       en: `${list}: ${name} is the theme now.`,
       fr: `${list} : le thème est maintenant ${name}.`,
+    };
+  }
+
+  async deleteTheme(values) {
+    const [tvId, id] = String(values.look ?? '').split('/');
+    if (!id) throw new UserError('Choose a theme.', 'Choisissez un thème.');
+    const tv = this.tvs.store.tvs.get(tvId);
+    if (!tv) throw new UserError('This TV is no longer paired.', "Cette TV n'est plus appairée.");
+    const { name, categories } = await this.themes.remove(tv, id);
+    const tvName = this.tvs.name(tv);
+    const list = (language) => categories.map(({ label }) => label[language]).join(', ');
+    return {
+      en:
+        `"${name}" is deleted from ${tvName}.` +
+        (categories.length ? ` These categories now use Glass: ${list('en')}.` : ''),
+      fr:
+        `« ${name} » est supprimé de ${tvName}.` +
+        (categories.length ? ` Ces catégories utilisent maintenant Glass : ${list('fr')}.` : ''),
     };
   }
 

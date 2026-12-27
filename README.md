@@ -16,7 +16,8 @@ Show notifications, questions and live cameras on your TV from your
 - **Categories**: set the icon, the color, the duration and the place of a doorbell, an
   alarm or a reminder once, for every TV
 - **Herald Pro**: one household key turns it on for every TV
-- **Dashboard widget** to send a message to a TV, silence it, or change its theme
+- **Dashboard widget** to send a message to a TV, silence it, change its theme, or delete a
+  theme of yours
 - **TV device** with the state of the screen, Do Not Disturb and the theme, and what the TV
   plays, its volume and its apps, also in the **Music** widget of Gladys
 - **Settings of Herald** on the same device: clock, HUD, screen dim, announcement volume and

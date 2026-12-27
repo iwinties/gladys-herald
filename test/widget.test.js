@@ -166,6 +166,62 @@ test('with several TVs, offers the themes they all have', async (t) => {
   );
 });
 
+test('deletes a theme of the user, and says who used it', async (t) => {
+  const { fake, tv, app } = await setup(t);
+  const own = async () => (await open(fake)).buttons.delete_theme?.action.fields[0].options;
+  assert.equal(await own(), undefined, 'the themes of Herald cannot be deleted');
+  tv.saveLook('web_1', { name: 'Dusk', style: { corner: 'large' } });
+  tv.saveLook('web_2', { name: 'Dawn', style: { corner: 'large' } });
+  tv.categoryThemes.doorbell = 'web_1';
+  assert.deepEqual(
+    (await own()).map(({ label }) => label.fr),
+    ['Dusk', 'Dawn'],
+  );
+
+  const imports = structuredClone(app.store.imports);
+  const widget = await open(fake);
+  const [dusk, dawn] = await own();
+  const { message } = await run(widget.press('delete_theme', { look: dusk.value }));
+  assert.equal(
+    message.fr,
+    '« Dusk » est supprimé de TV 1. Ces catégories utilisent maintenant Glass : Sonnette.',
+  );
+  assert.deepEqual(tv.categoryThemes, { general: 'glass', doorbell: 'glass' });
+  assert.deepEqual(
+    tv.looks.filter(({ builtin }) => !builtin).map(({ name }) => name),
+    ['Dawn'],
+  );
+  assert.deepEqual(app.store.imports, imports, 'a deleted theme does not give an import back');
+  assert.equal(
+    (await run(widget.press('delete_theme', { look: dawn.value }))).message.en,
+    '"Dawn" is deleted from TV 1.',
+  );
+
+  // Someone else deleted it meanwhile, or nothing was chosen.
+  const { error } = await widget.press('delete_theme', { look: dusk.value });
+  assert.match(error, /n'a plus ce thème/);
+  assert.match((await widget.press('delete_theme', {})).error, /Choisissez un thème/);
+});
+
+test('with several TVs, a theme is deleted from the TV written next to it', async (t) => {
+  const { fake, tvs } = await setup(t, 2);
+  // The longest name Herald takes.
+  const name = 'A theme'.padEnd(40, 'x');
+  for (const tv of tvs) tv.saveLook('web_1', { name, style: { corner: 'large' } });
+  const widget = await open(fake);
+  const { options } = widget.buttons.delete_theme.action.fields[0];
+  assert.deepEqual(
+    options.map(({ label }) => label.en.slice(-7)),
+    [' (TV 1)', ' (TV 2)'],
+  );
+  assert.ok(options.every(({ label }) => label.en.length <= 40));
+  await run(widget.press('delete_theme', { look: options[1].value }));
+  assert.deepEqual(
+    tvs.map((tv) => tv.looks.some(({ id }) => id === 'web_1')),
+    [true, false],
+  );
+});
+
 test('a Herald that knows no themes keeps its messages', async (t) => {
   const { fake, tv } = await setup(t);
   tv.refuse.looks = [404, 'unknown path'];

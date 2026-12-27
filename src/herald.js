@@ -59,6 +59,10 @@ const REFUSALS = {
     'Herald on this TV does not know this setting. Update Herald on the TV.',
     'Herald sur cette TV ne connaît pas ce réglage. Mettez Herald à jour sur la TV.',
   ],
+  'built-in look': [
+    'Herald brings this theme: it cannot be deleted.',
+    'Ce thème est fourni par Herald : il ne peut pas être supprimé.',
+  ],
   'bad look': ['The TV does not have this theme.', "La TV n'a pas ce thème."],
   'media session unavailable': [
     'Nothing the TV lets Herald control is playing.',
