@@ -100,7 +100,8 @@ test('runs a camera tour saved on the TV', async (t) => {
   tv.tours = [{ id: 'outside', name: 'Outside' }];
   assert.equal(await count({}), 1);
   assert.deepEqual(sent(), { id: 'outside', action: 'start' });
-  tv.tours.push({ id: 'inside', name: 'Inside' });
+  // A mark that would turn the text around.
+  tv.tours.push({ id: 'inside', name: 'Inside\u202e' });
   assert.match((await tour({})).error, /name of a tour of TV 1: Outside, Inside/);
   assert.match((await tour({ tour: 'Garden' })).error, /Outside, Inside/);
   assert.equal(await count({ tour: 'INSIDE' }), 1);

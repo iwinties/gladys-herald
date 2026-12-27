@@ -401,6 +401,8 @@ test('LG: asks twice, and does not believe what it read before a command', async
   tv.media = { ...SONG, title: 'Next' };
   await fake.poll(device);
   assert.equal(state('title'), 'Next');
+  // It reads its player every ten seconds at most.
+  tv.playerJustRead = true;
   await run(set('playback_state', 0));
   await fake.poll(device);
   assert.equal(state('playback_state'), 0, 'LG still says "playing" for a few seconds');

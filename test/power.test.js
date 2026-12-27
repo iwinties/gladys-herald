@@ -73,6 +73,9 @@ test('a TV that answers with its screen off is woken too, and counted', async (t
   const before = packets().length;
   const waking = wake();
   await until(() => packets().length > before, 'the packets');
+  // Herald answers before the screen is on: the scene goes on asking.
+  const asked = tv.sent('status').length;
+  await until(() => tv.sent('status').length > asked + 2, 'the scene to ask again');
   tv.turn(true);
   assert.deepEqual((await run(waking)).outputs, { tv_count: 1, turned_on: 1 });
 });
