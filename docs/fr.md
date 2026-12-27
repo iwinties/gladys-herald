@@ -67,6 +67,8 @@ liste que ceux-là. Voir [plus bas](#supprimer-un-thème).
 | **Ouvrir une application sur la TV** (Pro)                 | Par son nom sur la TV, son package, ou un lien                                       |
 | **Contrôler la TV** (Pro)                                  | Lecture, pause, suivant, volume, [allumer](#allumer-la-tv)                           |
 
+Les [recettes](#recettes) montrent des scènes complètes, champ par champ.
+
 Laissez **TV** vide pour utiliser toutes les TV appairées. Si une TV est éteinte,
 les autres reçoivent quand même la notification.
 
@@ -439,6 +441,156 @@ ajoutez plutôt **Contrôler la TV** avec **Allumer**.
 
 **Herald ne peut pas éteindre une TV**, quelle que soit la marque. Si votre TV a une autre
 intégration dans Gladys, ou une télécommande infrarouge pilotée par Gladys, utilisez-la.
+
+## Recettes
+
+Des scènes à créer dans Gladys. Le texte dans `ce style` est ce que vous saisissez, ou vos
+propres mots. Laissez les autres champs vides. Le bouton **Démarrer** d'une scène la lance
+tout de suite, pour voir le résultat.
+
+### La sonnette, avec la caméra
+
+[Enregistrez d'abord la caméra](#caméras-en-direct), ici sous le nom `Entrée`. Quand quelqu'un
+sonne :
+
+1. Déclencheur **Changement d'état de l'appareil**, sur la sonnette.
+2. Action **Afficher une caméra sur la TV** :
+   - **Caméra** : `Entrée`
+   - **Titre** : `Quelqu'un est à la porte`
+   - **Durée (s)** : `60`
+   - **Bouton 1** : `Ouvrir`
+   - **Catégorie** : **Sonnette**
+
+Une deuxième scène ouvre le portail :
+
+1. Déclencheur **Bouton pressé sur la TV** :
+   - **Bouton** : `Ouvrir`
+2. Action **Contrôler un appareil**, sur la serrure ou le portail.
+
+Toute personne devant la TV peut presser ce bouton. Pour allumer d'abord la TV, ajoutez
+**Contrôler la TV** (Pro) avant la caméra. Pour une caméra qui apparaît quand ça bouge,
+choisissez le détecteur de mouvement dans le déclencheur.
+
+### Une question au coucher
+
+1. Déclencheur **Déclenchement programmé**, tous les jours à 23:00.
+2. Action **Poser une question sur la TV** :
+   - **Question** : `Éteindre les lumières ?`
+   - **Réponse 1** : `Oui`
+   - **Réponse 2** : `Non`
+   - **Attente (s)** : `60`
+3. Action **Condition sur variables** : **Numéro de la réponse**, égal, 1. La scène s'arrête
+   ici pour toute autre réponse.
+4. Action **Eteindre les lumières**.
+
+### Le lave-linge a fini
+
+1. Déclencheur **Changement d'état de l'appareil**, sur la puissance de sa prise : inférieur à
+   5 W. Cochez **Exécuter seulement lorsque le seuil est passé**, et attendez 3 minutes dans
+   l'option juste en dessous : une machine fait des pauses pendant son cycle.
+2. Action **Afficher un statut sur la TV** :
+   - **Nom** : `Lave-linge`
+   - **Texte** : `Le linge est propre`
+   - **Icône** : **Coche**
+   - **Retirer après (min)** : `240`
+   - **Bouton** : `Vidé`
+
+Le statut reste dans un coin jusqu'à ce que quelqu'un [le presse](#statuts-et-quick-controls),
+ou pendant quatre heures.
+
+### Un compte à rebours pour le four
+
+Cette scène n'a pas besoin de déclencheur : lancez-la depuis un tableau de bord, avec le widget
+**Scène**.
+
+1. Action **Afficher un statut sur la TV** :
+   - **Nom** : `Four`
+   - **Texte** : `Pizza`
+   - **Compte à rebours (min)** : `12`
+2. Action **Attendre**, 12 minutes.
+3. Action **Afficher et dire une notification sur la TV** :
+   - **Titre** : `La pizza est prête`
+   - **Catégorie** : **Rappel**
+
+Le statut disparaît tout seul à la fin du compte à rebours.
+
+### Un message depuis le tableau de bord
+
+Le widget [**Message sur la TV**](#sur-votre-tableau-de-bord) envoie n'importe quel message.
+Pour un message que vous envoyez souvent, créez une scène sans déclencheur et lancez-la avec le
+widget **Scène** :
+
+1. Action **Afficher et dire une notification sur la TV** :
+   - **Titre** : `À table !`
+
+### Ce qui commence à jouer
+
+Affiche sur une TV ce qui passe sur une autre TV, ou sur un lecteur de musique qui donne un
+titre à Gladys.
+
+1. Déclencheur **Changement d'état de l'appareil**, sur **Title** du lecteur, avec **Démarrer
+   la scène à chaque changement d'état**.
+2. Action **Attendre**, 1 seconde : l'artiste peut arriver juste après le titre.
+3. Action **Récupérer le dernier état**, sur **Title**. À côté, avec **Ajouter une action en
+   parallèle**, la même sur **Artist**.
+4. Action **Afficher une notification sur la TV** :
+   - **Titre** : `{{1.0.last_value_string}}`
+   - **Message** : `{{1.1.last_value_string}}`
+   - **Catégorie** : **Média**
+
+Quand la musique s'arrête, les deux sont vides et la TV n'affiche rien.
+
+### Une lampe dans les Quick Controls de la TV
+
+Une première scène tient la tuile à jour :
+
+1. Déclencheur **Changement d'état de l'appareil**, sur l'allumage de la lampe, avec **Démarrer
+   la scène à chaque changement d'état**.
+2. Action **Récupérer le dernier état**, sur le même allumage.
+3. Action **Afficher une tuile Quick Controls sur la TV** :
+   - **Nom** : `Lampe`
+   - **État** : `{{0.0.last_value}}`
+   - **Icône** : **Lampe**
+   - **Peut être pressé** : **Oui**
+
+Démarrez-la une fois, pour que la tuile apparaisse. Une deuxième scène agit sur la lampe :
+
+1. Déclencheur **Statut ou tuile Quick Controls pressé sur la TV** :
+   - **Nom** : `Lampe`
+2. Action **Inverser les lumières**, sur cette lampe.
+
+La tuile change une fois que la lampe a changé : la première scène s'en charge. De la même
+façon :
+
+- Pour une prise, utilisez **Inverser les prises**.
+- Pour la luminosité, ajoutez un deuxième **Récupérer le dernier état** à côté du premier, et
+  `{{0.1.last_value}}` dans **Niveau (%)**. Elle doit aller de 0 à 100.
+- Pour une température, mettez `{{0.0.last_value}} °C` dans **Texte**, laissez **État** vide, et
+  choisissez **Non, elle affiche seulement** dans **Peut être pressé**.
+- Pour une porte de garage, choisissez **Oui, avec un second appui pour confirmer**.
+
+### Les lumières pour un film
+
+1. Déclencheur **Application ouverte sur la TV** :
+   - **Application** : `Netflix`
+2. Action **Eteindre les lumières**.
+
+Saisissez le nom comme la liste **App** de l'[appareil TV](#lappareil-tv) l'affiche. Samsung ne
+dit pas quelle application est ouverte.
+
+### La TV allumée pour un message, puis éteinte
+
+1. Action **Contrôler la TV** (Pro) :
+   - **TV** : une seule TV
+   - **Commande** : **Allumer**
+2. Action **Afficher une notification sur la TV**, sur la même TV :
+   - **Titre** : `Sortir les poubelles ce soir`
+   - **Catégorie** : **Rappel**
+3. Action **Attendre**, 1 minute.
+4. Action **Condition sur variables** : **Nombre de TV allumées**, égal, 1. La scène s'arrête
+   ici si la TV était déjà allumée.
+5. Éteignez la TV avec l'intégration de sa marque dans Gladys, ou avec une télécommande
+   infrarouge. Herald [ne peut pas le faire](#allumer-la-tv).
 
 ## En cas de problème
 

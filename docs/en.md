@@ -64,6 +64,8 @@ those only. See [below](#delete-a-theme).
 | **Open an app on TV** (Pro)                    | By its name on the TV, its package, or a link                        |
 | **Control the TV** (Pro)                       | Play, pause, next, volume, [turn on](#turn-the-tv-on)                |
 
+The [recipes](#recipes) show complete scenes, field by field.
+
 Leave **TVs** empty to use every paired TV. If one TV is off, the others still
 get the notification.
 
@@ -406,6 +408,150 @@ spoken notification, add **Control the TV** with **Turn on** instead.
 
 **Herald cannot turn a TV off**, on any brand. If your TV has another integration in Gladys,
 or an infrared remote that Gladys controls, use that one.
+
+## Recipes
+
+Scenes to build in Gladys. Text in `this style` is what you type, or your own words. Leave the
+other fields empty. The **Start** button of a scene runs it at once, to see the result.
+
+### The doorbell, with the camera
+
+[Save the camera](#live-cameras) first, here as `Front door`. When someone rings:
+
+1. Trigger **Device state change**, on the doorbell.
+2. Action **Show a camera on TV**:
+   - **Camera**: `Front door`
+   - **Title**: `Someone is at the door`
+   - **Duration (s)**: `60`
+   - **Button 1**: `Open`
+   - **Category**: **Doorbell**
+
+A second scene opens the gate:
+
+1. Trigger **TV button pressed**:
+   - **Button**: `Open`
+2. Action **Set device value**, on the lock or the gate.
+
+Anyone in front of the TV can press this button. To turn the TV on first, add **Control the
+TV** (Pro) before the camera. For a camera that shows up on motion, use the motion sensor in
+the trigger.
+
+### A question at bedtime
+
+1. Trigger **Scheduled trigger**, every day at 23:00.
+2. Action **Ask a question on TV**:
+   - **Question**: `Turn the lights off?`
+   - **Answer 1**: `Yes`
+   - **Answer 2**: `No`
+   - **Wait (s)**: `60`
+3. Action **Condition on variables**: **Answer number**, equal, 1. The scene stops here
+   for any other answer.
+4. Action **Turn Off the Lights**.
+
+### The washing machine is done
+
+1. Trigger **Device state change**, on the power of its plug: less than 5 W. Check **Execute
+   only when threshold is passed**, and wait 3 minutes in the option below it: a machine pauses
+   during its cycle.
+2. Action **Show a status on TV**:
+   - **Name**: `Washing machine`
+   - **Text**: `The laundry is done`
+   - **Icon**: **Check mark**
+   - **Remove after (min)**: `240`
+   - **Button**: `Emptied`
+
+The status stays in a corner until someone [presses it](#statuses-and-quick-controls), or for
+four hours.
+
+### A countdown for the oven
+
+This scene needs no trigger: start it from a dashboard, with the **Scene** widget.
+
+1. Action **Show a status on TV**:
+   - **Name**: `Oven`
+   - **Text**: `Pizza`
+   - **Countdown (min)**: `12`
+2. Action **Wait**, 12 minutes.
+3. Action **Show and say a notification on TV**:
+   - **Title**: `The pizza is ready`
+   - **Category**: **Reminder**
+
+The status leaves by itself at the end of the countdown.
+
+### A message from the dashboard
+
+The [**Message on TV**](#on-your-dashboard) widget sends any message. For one that you send
+often, make a scene without a trigger and start it with the **Scene** widget:
+
+1. Action **Show and say a notification on TV**:
+   - **Title**: `Dinner is ready`
+
+### What starts to play
+
+Shows on a TV what plays on another TV, or on a music player that gives Gladys a title.
+
+1. Trigger **Device state change**, on the **Title** of the player, with **Start the scene on
+   any state change**.
+2. Action **Wait**, 1 second: the artist can come just after the title.
+3. Action **Get device value**, on the **Title**. Next to it, with **Add a parallel action**,
+   the same on the **Artist**.
+4. Action **Show a notification on TV**:
+   - **Title**: `{{1.0.last_value_string}}`
+   - **Message**: `{{1.1.last_value_string}}`
+   - **Category**: **Media**
+
+When the music stops, both are empty and the TV shows nothing.
+
+### A light on the TV's Quick Controls
+
+A first scene keeps the tile up to date:
+
+1. Trigger **Device state change**, on the on/off of the light, with **Start the scene on any
+   state change**.
+2. Action **Get device value**, on the same on/off.
+3. Action **Show a Quick Control on TV**:
+   - **Name**: `Lamp`
+   - **State**: `{{0.0.last_value}}`
+   - **Icon**: **Lamp**
+   - **Can be pressed**: **Yes**
+
+Start it once, so that the tile appears. A second scene acts on the light:
+
+1. Trigger **Status or Quick Control pressed on TV**:
+   - **Name**: `Lamp`
+2. Action **Toggle the Lights**, on this light.
+
+The tile changes once the light has changed: the first scene does it. In the same way:
+
+- For a plug, use **Toggle the Switches**.
+- For the brightness, add a second **Get device value** next to the first one, and
+  `{{0.1.last_value}}` in **Level (%)**. It must go from 0 to 100.
+- For a temperature, put `{{0.0.last_value}} °C` in **Text**, leave **State** empty, and choose
+  **No, it only shows** in **Can be pressed**.
+- For a garage door, choose **Yes, with a second press to confirm**.
+
+### The lights for a film
+
+1. Trigger **App opened on TV**:
+   - **App**: `Netflix`
+2. Action **Turn Off the Lights**.
+
+Type the name as the **App** list of the [TV device](#the-tv-device) shows it. Samsung does not
+tell which app is open.
+
+### The TV on for a message, then off
+
+1. Action **Control the TV** (Pro):
+   - **TVs**: one TV
+   - **Command**: **Turn on**
+2. Action **Show a notification on TV**, on the same TV:
+   - **Title**: `The bins go out tonight`
+   - **Category**: **Reminder**
+3. Action **Wait**, 1 minute.
+4. Action **Condition on variables**: **Number of TVs turned on**, equal, 1. The scene stops
+   here if the TV was on already.
+5. Turn the TV off with the integration of its brand in Gladys, or with an infrared remote.
+   Herald [cannot do it](#turn-the-tv-on).
 
 ## Problems
 

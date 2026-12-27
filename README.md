@@ -28,6 +28,8 @@ Show notifications, questions and live cameras on your TV from your
 - **Settings of Herald** on the same device: clock, HUD, screen dim, announcement volume and
   chime, viewing mode
 - **Turn the TV on** from a scene or for a notification, over the network for Samsung and LG
+- **Recipes** in the guide: nine scenes to build, field by field, from the doorbell to a light
+  on the TV's Quick Controls
 
 Requires Gladys 5.3 or newer and Herald on the TV. Setup and usage:
 [English](docs/en.md) · [Français](docs/fr.md). To put Herald on a Samsung or LG TV from

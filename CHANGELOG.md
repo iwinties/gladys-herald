@@ -38,6 +38,8 @@
   TV.
 - The **TV notification closed** trigger, with the reason, and **App opened on TV**.
 
+- **Recipes** in both guides: nine scenes to build in Gladys, field by field.
+
 ### Changed
 
 - **Control playback on TV** is now named **Control the TV**.
