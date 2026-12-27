@@ -4,6 +4,7 @@
 // Changing anything here needs Herald Pro on the TV. Reading it does not.
 
 import { createHash } from 'node:crypto';
+import { setTimeout as delay } from 'node:timers/promises';
 import { MUSIC_PLAYBACK_STATE } from '@gladysassistant/integration-sdk';
 import { Queue } from './queue.js';
 import { UserError, clean } from './text.js';
@@ -21,8 +22,10 @@ const STATES = {
 const COMMANDS = { [PLAYING]: 'play', [PAUSED]: 'pause', [IDLE]: 'stop' };
 
 const NOTHING = { state: 'idle' };
-// LG reads its player every ten seconds at most, and tells the old state meanwhile.
+// LG reads its player and its sound every ten seconds at most, and tells the old state meanwhile.
 const LG_MEMORY = 10_000;
+// How long a command waits for the end of that. Gladys waits five seconds for the whole of it.
+const PATIENCE = 2500;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** What the App list shows for the home screen, Herald, and an app the TV does not list. */
@@ -45,9 +48,13 @@ function readPosition(media) {
 }
 
 export class Television {
-  constructor(gladys, tvs) {
+  constructor(gladys, tvs, { memory = LG_MEMORY, patience = PATIENCE } = {}) {
     this.gladys = gladys;
     this.tvs = tvs;
+    this.memory = memory;
+    this.patience = patience;
+    // When each TV was last asked for its status.
+    this.askedAt = new Map();
     // The apps of each TV, as the options of its App list.
     this.apps = new Map();
     // The app each TV shows but does not list: its list was read again for it.
@@ -61,6 +68,11 @@ export class Television {
     this.artworks = new Map();
     // Two changes of the sound of one TV must not cross.
     this.muting = new Queue();
+  }
+
+  /** A question for the status of a TV leaves, or is over. */
+  asked(tvId) {
+    this.askedAt.set(tvId, Date.now());
   }
 
   /** Show what a TV said about itself, when it was `asked`. */
@@ -194,12 +206,13 @@ export class Television {
 
   /**
    * The TV only knows how to change over from one to the other: what it says decides, before and
-   * after. LG may say what it last read, and only reads its sound again for the change: when it
-   * went the wrong way, a second one puts it right.
+   * after. After a change every TV tells what it just did. When its remote came in between, a
+   * second one puts it right.
    */
   setMute(tv, wanted) {
     return this.muting.run(tv.id, async () => {
-      let muted = this.readMute(await this.tvs.readStatus(tv));
+      if (tv.edition === 'webos') await this.refreshSound(tv);
+      let muted = this.readMute(await this.tvs.request(tv.id, 'status', { background: true }));
       for (let tries = 0; muted !== wanted && tries < 2; tries += 1) {
         await this.command(tv, 'mute');
         muted = this.readMute(await this.tvs.request(tv.id, 'status'));
@@ -212,6 +225,23 @@ export class Television {
         );
       }
     });
+  }
+
+  /**
+   * Have LG read its sound: it does so for a question that comes ten seconds after the last one,
+   * and tells it at the next. Before that, it would tell an old state without saying so.
+   */
+  async refreshSound(tv) {
+    const left = () => (this.askedAt.get(tv.id) ?? -Infinity) + this.memory - Date.now();
+    if (left() > 0 && left() <= this.patience) await delay(left() + 50);
+    if (left() > 0) {
+      throw new UserError(
+        'The TV did not confirm its sound. Try again in ten seconds, or use its remote.',
+        "La TV n'a pas confirmé son état sonore. Réessayez dans dix secondes, ou utilisez sa télécommande.",
+      );
+    }
+    await this.tvs.request(tv.id, 'status', { background: true });
+    await delay(this.tvs.reading);
   }
 
   readMute(status) {

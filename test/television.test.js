@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import { createFakeTv } from './helpers/fake-tv.js';
-import { added, run, setup, until } from './helpers/setup.js';
+import { TIMES, added, run, setup, until } from './helpers/setup.js';
 
 const FIRST = ['screen', 'do_not_disturb', 'theme', 'speaker'];
 const HERALD = [
@@ -222,22 +222,76 @@ test('mute is what the TV says after the change, not what was asked', async (t) 
   assert.equal(commands().length, 2);
 });
 
-test('LG: mutes a TV that still tells the sound it had before', async (t) => {
-  const { fake, tv, device, set, state, shown } = await added(t, 'webos');
-  await fake.poll(device);
+/** An LG TV that reads its sound that often. Its remote turned the sound off since it did. */
+async function silenced(t, memory) {
+  const context = await added(
+    t,
+    'webos',
+    (it) => {
+      it.soundMemory = memory;
+    },
+    { ...TIMES, memory },
+  );
+  await context.shown('mute', 0);
+  await context.fake.poll(context.device);
+  context.tv.muted = true;
+  return context;
+}
+
+test('LG: the sound it last read is not the one it has now, whatever is asked', async (t) => {
+  const { app, tv, set, heard, commands } = await silenced(t, 60_000);
+  const { askedAt } = app.tvs.television;
+  const before = heard('mute');
+  const refuses = async () => {
+    const asked = tv.sent('status').length;
+    // It would say that the sound is on: nothing to do for the first, and wrong for the second.
+    for (const wanted of [0, 1]) {
+      const { error } = await set('mute', wanted);
+      assert.match(error, /did not confirm its sound.*n'a pas confirmé son état sonore/);
+    }
+    assert.equal(tv.sent('status').length, asked);
+  };
+  await refuses();
+  // Every question counts, from when it leaves to when it is over.
+  for (const ask of [() => app.tvs.request(tv.id, 'status'), () => app.tvs.power.ask(tv)]) {
+    const answered = Promise.withResolvers();
+    tv.hold.status = answered.promise;
+    askedAt.clear();
+    const { length } = tv.sent('status');
+    const asked = ask();
+    await until(() => tv.sent('status').length > length, 'the question');
+    await refuses();
+    askedAt.clear();
+    answered.resolve();
+    await asked;
+    await refuses();
+  }
+  assert.deepEqual([tv.muted, heard('mute'), commands()], [true, before, []]);
+});
+
+test('LG: waits a moment for the TV to read its sound again', async (t) => {
+  for (const [wanted, sent] of [
+    [1, []],
+    [0, ['mute']],
+  ]) {
+    const { tv, set, state, commands } = await silenced(t, 300);
+    await run(set('mute', wanted));
+    assert.deepEqual([tv.muted, state('mute'), commands()], [Boolean(wanted), wanted, sent]);
+  }
+});
+
+test('LG: a change the TV does not confirm is not shown', async (t) => {
+  const { tv, set, heard, commands, shown } = await added(t, 'webos');
   await shown('mute', 0);
-  // The remote turned the sound off a moment ago: LG would turn it back on.
-  tv.muted = true;
-  tv.soundJustRead = true;
-  await run(set('mute', 1));
-  assert.deepEqual([tv.muted, state('mute')], [true, 1]);
-  // Later, LG reads its sound when it is asked, and tells it the next time.
-  tv.soundJustRead = false;
-  tv.muted = false;
-  const before = tv.sent('tv/media').length;
-  await run(set('mute', 0));
-  assert.deepEqual([tv.muted, state('mute')], [false, 0]);
-  assert.equal(tv.sent('tv/media').length, before);
+  const before = heard('mute');
+  const taken = Promise.withResolvers();
+  tv.hold['tv/media'] = taken.promise;
+  const muting = set('mute', 1);
+  await until(() => commands().length, 'the command');
+  tv.refuse.status = [500, 'internal error'];
+  taken.resolve();
+  assert.equal((await muting).success, false);
+  assert.deepEqual([heard('mute'), commands()], [before, ['mute']]);
 });
 
 test('without Herald Pro the TV shows its state, and a command says what to do', async (t) => {

@@ -204,14 +204,16 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room', ma
     // Whether the TV takes a change of its sound. A soundbar may not.
     mutes: true,
     // LG reads its sound and its player every ten seconds at most, and tells the old state
-    // meanwhile.
-    soundJustRead: false,
+    // meanwhile. The time is counted for the sound: a question that comes too early is not even
+    // told that the state is old.
+    soundMemory: 0,
     playerJustRead: false,
     artwork: null,
   };
   let issued = 0;
   let lastRead = null;
   let lastMuted = tv.muted;
+  let soundAt = -Infinity;
 
   tv.emit = (type, fields) => {
     tv.events.push({ seq: tv.events.length + 1, time: Date.now(), type, ...fields });
@@ -415,7 +417,10 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room', ma
     if (!tv.playerJustRead) lastRead = tv.media;
     const app = make === 'tizen' ? null : tv.app;
     const muted = make === 'webos' ? lastMuted : tv.muted;
-    if (!tv.soundJustRead) lastMuted = tv.muted;
+    if (Date.now() - soundAt >= tv.soundMemory) {
+      soundAt = Date.now();
+      lastMuted = tv.muted;
+    }
     const sound = { volume_level: tv.volume, muted };
     return {
       ...tv.make.status,

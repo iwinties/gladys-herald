@@ -101,11 +101,14 @@ export class Power {
   async ask(tv) {
     const known = this.store.tvs.get(tv.id);
     if (!known) throw notPaired();
+    this.tvs.television.asked(tv.id);
     try {
       return (await call(known, 'status', { timeout: ANSWER })).result;
     } catch (error) {
       if (!error.offline) throw error;
       return undefined;
+    } finally {
+      this.tvs.television.asked(tv.id);
     }
   }
 

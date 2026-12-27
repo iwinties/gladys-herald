@@ -41,7 +41,7 @@ const OVERLAY_NOT_ALLOWED = {
 
 export class Tvs {
   /** `reading`: LG reads what is playing once it is asked, and tells it this much later. */
-  constructor(gladys, store, { reading = 1000 } = {}) {
+  constructor(gladys, store, { reading = 1000, ...times } = {}) {
     this.gladys = gladys;
     this.store = store;
     this.reading = reading;
@@ -52,7 +52,7 @@ export class Tvs {
     this.themeLists = new Map();
     this.pro = new Map();
     this.themes = null;
-    this.television = new Television(gladys, this);
+    this.television = new Television(gladys, this, times);
     // Who turns the TVs on (set by the app).
     this.power = null;
     // Who holds the Herald Pro key (set by the app).
@@ -103,6 +103,7 @@ export class Tvs {
     const { background = false, ...rest } = options;
     const tv = this.store.tvs.get(tvId);
     if (!tv) throw notPaired();
+    if (route === 'status') this.television.asked(tvId);
     try {
       return (await call(tv, route, rest)).result;
     } catch (error) {
@@ -117,6 +118,8 @@ export class Tvs {
       await this.store.update(tvId, address);
       logger.info(`${tv.name} moved to a new address`);
       return result;
+    } finally {
+      if (route === 'status') this.television.asked(tvId);
     }
   }
 

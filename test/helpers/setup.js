@@ -7,7 +7,7 @@ import { createApp } from '../../src/app.js';
 import { createFakeTv } from './fake-tv.js';
 
 // The pauses of the app, made short.
-export const TIMES = { reading: 1, pace: 1, look: 5, limit: 5000 };
+export const TIMES = { reading: 1, memory: 0, pace: 1, look: 5, limit: 5000 };
 
 /**
  * A started integration, with `count` TVs already paired, of one `make` when given.
@@ -48,8 +48,8 @@ export async function setup(t, count = 1, { make, ...options } = {}) {
 }
 
 /** A TV of a make, added to Gladys, with Herald Pro unless said otherwise. */
-export async function added(t, make, prepare = () => {}) {
-  const context = await setup(t, 0, { make });
+export async function added(t, make, prepare = () => {}, times = TIMES) {
+  const context = await setup(t, 0, { make, times });
   const { fake, gladys, pair } = context;
   const tv = await pair((it) => {
     it.pro = true;
