@@ -23,6 +23,8 @@
   and chime, video decoder, when the clock and the statuses show, and the viewing mode (Pro).
 - **Turn on** in **Control the TV**: the scene waits until the screen is on. Samsung and LG
   TVs are woken over the network.
+- The priority **Critical, and turn the screen on** for a notification. Android TV and Fire TV
+  need no Pro for it.
 - **Detail** and **Button** on a status: a second line, and a press that starts a scene.
 - **Show a Quick Control on TV**: a tile in the HUD with the state, the text and the level that
   a scene gives it.

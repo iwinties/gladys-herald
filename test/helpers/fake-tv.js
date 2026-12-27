@@ -507,6 +507,12 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room', ma
     'POST cards': ({ body }) => {
       const refusal = (body.look && tv.lookRefusal(body.look)) || tv.cardRefusal(body);
       if (refusal) return refusal;
+      if (!tv.screenOn && body.wake === true && tv.about().screen_wake_v1) {
+        // It answers before the screen is on, then shows the card.
+        tv.cards.set(body.id, body);
+        tv.turn(true);
+        return { id: body.id, state: 'waiting', reason: null };
+      }
       if (!tv.screenOn) return { id: body.id, state: 'skipped', reason: 'screen_off' };
       if (tv.dnd && body.priority !== 'critical') {
         return { id: body.id, state: 'skipped', reason: 'dnd' };

@@ -126,15 +126,17 @@ export class Scenes {
   }
 
   displayNotification(fields) {
-    return this.display(fields, {
+    const wake = fields.priority === 'critical_on';
+    const content = {
       message: text(fields.message),
       category: fields.category,
-      priority: fields.priority,
+      priority: wake ? 'critical' : fields.priority,
       icon: fields.icon,
       image: readImage(fields.image),
       // How long it stays is a matter of its category on the TV.
       style: compact({ placement: fields.position }),
-    });
+    };
+    return this.display(fields, content, { wake });
   }
 
   /** A notification that the TV also says, with its own voice. */
@@ -305,9 +307,9 @@ export class Scenes {
 
   /**
    * `onCard` gets the id of the card before any TV shows it. `needs` is what a TV must be able
-   * to do: see Tvs.need().
+   * to do: see Tvs.need(). `wake` turns on the TVs that are off.
    */
-  async display(fields, content, { onCard, needs } = {}) {
+  async display(fields, content, { onCard, needs, wake } = {}) {
     const title = text(fields.title);
     const buttons = readButtons(fields.button_1, fields.button_2);
     const card = compact({ id: newCardId(), title, ...content });
@@ -318,7 +320,8 @@ export class Scenes {
     onCard?.(card.id);
     const answers = await this.each(fields.tvs, async (tv) => {
       if (needs) await this.tvs.need(tv, ...needs);
-      const answer = await this.post(tv, card, (button, reason) => {
+      const asks = wake && (await this.tvs.power.forCard(tv));
+      const answer = await this.post(tv, asks ? { ...card, wake } : card, (button, reason) => {
         if (button) this.pressed(tv, card, buttons, button);
         if (button || reason) this.closed(tv, card, button ? 'button' : reason);
       });

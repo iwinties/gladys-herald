@@ -430,6 +430,13 @@ nécessite Herald Pro.
 - Herald doit démarrer avec la TV. Sur une TV LG en mode développeur, il ne le fait pas, et
   l'action échoue alors même si la TV s'est allumée.
 
+**Pour une notification**, choisissez la priorité **Critique, et allumer l'écran** dans
+**Afficher une notification sur la TV**. Une TV déjà allumée l'affiche simplement. Une Android
+TV ou une Fire TV n'a alors pas besoin de Pro, et reste éteinte si Herald devait masquer la
+notification. Un écran peut mettre quelques secondes à afficher une image : choisissez une
+catégorie qui reste plus longtemps. Avant une caméra, une question ou une notification parlée,
+ajoutez plutôt **Contrôler la TV** avec **Allumer**.
+
 **Herald ne peut pas éteindre une TV**, quelle que soit la marque. Si votre TV a une autre
 intégration dans Gladys, ou une télécommande infrarouge pilotée par Gladys, utilisez-la.
 
@@ -450,5 +457,6 @@ intégration dans Gladys, ou une télécommande infrarouge pilotée par Gladys, 
 - **La TV n'accepte pas cette clé** : copiez à nouveau la clé de foyer, depuis la page ou
   l'e-mail de votre achat. Elle commence par `HRLD1.` et contient deux points.
 - **Rien ne s'affiche** : Herald ignore les notifications quand l'écran est éteint,
-  et en mode Ne pas déranger sauf si la priorité est critique. Une nouvelle
+  sauf si la priorité [l'allume](#allumer-la-tv), et en mode Ne pas déranger sauf si elle est
+  critique. Une nouvelle
   notification peut aussi attendre que la précédente quitte l'écran.

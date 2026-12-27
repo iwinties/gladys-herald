@@ -1349,7 +1349,7 @@
         "en": "Show a notification on TV",
         "fr": "Afficher une notification sur la TV"
       },
-      "timeout_seconds": 30,
+      "timeout_seconds": 90,
       "fields": [
         {
           "key": "tvs",
@@ -1670,8 +1670,8 @@
           },
           "default": "normal",
           "description": {
-            "en": "Critical is shown even in Do Not Disturb.",
-            "fr": "Critique est affichée même en mode Ne pas déranger."
+            "en": "Critical is shown even in Do Not Disturb. To turn on an LG or Samsung TV, Herald Pro is needed.",
+            "fr": "Critique est affichée même en mode Ne pas déranger. Pour allumer une TV LG ou Samsung, il faut Herald Pro."
           },
           "options": [
             {
@@ -1700,6 +1700,13 @@
               "label": {
                 "en": "Critical",
                 "fr": "Critique"
+              }
+            },
+            {
+              "value": "critical_on",
+              "label": {
+                "en": "Critical, and turn the screen on",
+                "fr": "Critique, et allumer l'écran"
               }
             }
           ]

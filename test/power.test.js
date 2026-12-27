@@ -103,6 +103,63 @@ test('the scene fails when the TV does not come on', async (t) => {
   assert.match((await wake()).error, /TV 1 did not come on.*ne s'est pas allumée/);
 });
 
+test('a notification turns on Android, which needs no Pro for that', async (t) => {
+  const { fake, tv } = await added(t, 'android', { pro: false });
+  const show = (priority) => fake.sceneAction('show_notification', { title: 'Water', priority });
+  tv.turn(false);
+  assert.equal((await run(show('critical'))).outputs.tv_count, 0);
+  assert.equal((await run(show('critical_on'))).outputs.tv_count, 1);
+  assert.equal(tv.screenOn, true);
+  const [critical, waking] = tv.sent('cards').map(({ body }) => body);
+  assert.equal('wake' in critical, false);
+  assert.deepEqual([waking.priority, waking.wake], ['critical', true]);
+  assert.deepEqual(tv.sent('tv/media'), []);
+});
+
+test('a notification waits until LG and Samsung are on', async (t) => {
+  for (const make of ['webos', 'tizen']) {
+    const { fake, tv, learned, packets } = await added(t, make);
+    const show = () =>
+      fake.sceneAction('show_notification', { title: 'Water', priority: 'critical_on' });
+    await learned();
+    // One that is on gets it at once.
+    assert.equal((await run(show())).outputs.tv_count, 1);
+    assert.deepEqual(packets(), []);
+    const { port } = tv;
+    await tv.close();
+    const showing = show();
+    await until(() => packets().length > 0, 'the packets');
+    await tv.listen(port);
+    assert.equal((await run(showing)).outputs.tv_count, 1);
+    const sent = tv.sent('cards').map(({ body }) => body);
+    assert.equal(sent.length, 2);
+    assert.equal(sent[1].priority, 'critical');
+    assert.equal('wake' in sent[1], false);
+  }
+});
+
+test('a notification says why it cannot turn a TV on', async (t) => {
+  const { fake, tv } = await added(t, undefined);
+  const show = () =>
+    fake.sceneAction('show_notification', { title: 'Water', priority: 'critical_on' });
+  assert.equal((await run(show())).outputs.tv_count, 1);
+  assert.equal('wake' in tv.sent('cards')[0].body, false);
+  tv.turn(false);
+  assert.match((await show()).error, /too old to turn the screen on.*trop ancien/);
+  assert.equal(tv.sent('cards').length, 1);
+  await tv.close();
+  assert.match((await show()).error, /did not answer/);
+
+  const free = await added(t, 'webos', { pro: false });
+  await free.learned();
+  await free.tv.close();
+  const refused = await free.fake.sceneAction('show_notification', {
+    title: 'Water',
+    priority: 'critical_on',
+  });
+  assert.match(refused.error, /needs Herald Pro/);
+});
+
 test('one of two TVs that does not come on does not stop the scene', async (t) => {
   const { pair, learned, wake } = await added(t, 'webos');
   await learned();

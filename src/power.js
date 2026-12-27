@@ -88,6 +88,27 @@ export class Power {
     return false;
   }
 
+  /**
+   * Turn a TV on for a card. Resolves with whether the card must ask for it: Android TV and Fire
+   * TV then turn on only if they show it, and need no Pro for that.
+   */
+  async forCard(tv) {
+    if (NEEDS_PACKET.includes(this.store.tvs.get(tv.id)?.edition)) {
+      await this.turnOn(tv, { wait: true });
+      return false;
+    }
+    // A TV that does not answer, or may not show anything, says so when it gets the card.
+    const { screen_on: on, screen_wake_v1: wakes } = (await this.ask(tv)) ?? {};
+    if (on === false && wakes === undefined) {
+      const name = this.tvs.name(tv);
+      throw new UserError(
+        `The Herald on ${name} is too old to turn the screen on. Update it.`,
+        `Le Herald de ${name} est trop ancien pour allumer l'écran. Mettez-le à jour.`,
+      );
+    }
+    return wakes === true;
+  }
+
   /** Send the packets. Resolves once the first one left: the others follow. */
   async wake(tv) {
     const { pro, mac } = this.store.tvs.get(tv.id) ?? tv;
