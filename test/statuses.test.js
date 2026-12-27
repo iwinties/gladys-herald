@@ -226,6 +226,51 @@ test('a press only starts the scene of what its TV shows', async (t) => {
   assert.deepEqual(pressed(fake), ['Gate', 'GATE', 'Washer']);
 });
 
+test('two things to press on one TV never have the same name in scenes', async (t) => {
+  const { fake, app, tvs, deviceId } = await setup(t, 2, { make: 'android' });
+  const { tile, status, clear } = scenes(fake);
+  for (const tv of tvs) tv.pro = true;
+  const [tv, other] = tvs;
+  const on = (it, fields) => ({ tvs: [deviceId(it)], ...fields });
+  const lock = { text: 'Locked', button: 'Open' };
+  const shown = () => chips(tv).map(({ text }) => text);
+
+  await run(status(on(tv, { name: 'Side gate', ...lock })));
+  // A tile has its name on one line: the trigger would tell the name of the status.
+  for (const name of ['Side gate', 'Side  gate', 'Side\ngate']) {
+    assert.match(
+      (await tile(on(tv, { name }))).error,
+      /On TV 1.* status "Side gate" already.*Sur TV 1.* le statut « Side gate » porte déjà/,
+    );
+  }
+  assert.deepEqual(shown(), ['Locked']);
+  // Nothing to press, another TV, or another name.
+  await run(tile(on(tv, { name: 'Side gate', press: 'no' })));
+  await run(tile(on(other, { name: 'Side gate' })));
+  await run(tile(on(tv, { name: 'Side door' })));
+  assert.match(
+    (await status(on(tv, { name: 'Side door', ...lock }))).error,
+    /the Quick Control "Side door" already.*la tuile « Side door » porte déjà/,
+  );
+  // The name of a status keeps its two spaces, in the trigger too.
+  await run(status(on(tv, { name: 'Side  door', ...lock })));
+  await run(status(on(tv, { name: 'Side gate', ...lock, text: 'Open' })));
+
+  // Free again once the other is removed, pressed, or gone from the TV by itself.
+  assert.equal(await clear({ name: 'Side gate' }), 1);
+  await run(tile(on(tv, { name: 'Side gate' })));
+  tv.pressChip('Side gate');
+  await until(() => heard(fake).length === 1, 'the trigger');
+  assert.deepEqual(pressed(fake), ['Side gate']);
+  await clear({ kind: 'tile' });
+  await run(status(on(tv, { name: 'Washer', text: 'Done', button: 'OK', expires: 60 })));
+  assert.match((await tile(on(tv, { name: 'Washer' }))).error, /already has this name/);
+  const [[id]] = [...tv.chips].filter(([, { text }]) => text === 'Done');
+  tv.chips.delete(id);
+  await run(tile(on(tv, { name: 'Washer' })));
+  assert.equal(app.store.tvs.get(tv.id).chips[id], undefined);
+});
+
 test('what a TV refuses changes nothing of what a press there means', async (t) => {
   const { fake, app, tv } = await added(t, 'android');
   const { tile, clear } = scenes(fake);

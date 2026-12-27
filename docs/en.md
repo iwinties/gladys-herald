@@ -121,6 +121,9 @@ one again with the same **Name** replaces it.
 - A **Quick Control** is a tile that only shows in the HUD, over what the TV plays. It stays
   after a press.
 
+On one TV, a status with a button and a tile need two different names: the name is all that a
+scene knows of a press.
+
 A tile shows what a scene gives it, and nothing more: Gladys does not keep it up to date by
 itself. In **State** and **Level**, use the variable with the value of a device. A state is
 on when the value is more than 0, so that one scene covers on and off. See

@@ -24,6 +24,9 @@ const SCAN_AGE_BACKGROUND = 10 * 60_000;
 // Gladys drops the whole event of a trigger for one text that is longer.
 const MAX_VARIABLE = 1000;
 
+/** A text as a trigger tells it. */
+export const told = (value) => cut(value, MAX_VARIABLE);
+
 const GESTURES = {
   single_press: 'press',
   multi_press: 'double_press',
@@ -484,9 +487,7 @@ export class Tvs {
     const variables = { tv: this.ids(tv).device, tv_name: tv.name, ...data };
     return this.gladys.publishSceneEvent(
       trigger,
-      Object.fromEntries(
-        Object.entries(variables).map(([key, value]) => [key, cut(value, MAX_VARIABLE)]),
-      ),
+      Object.fromEntries(Object.entries(variables).map(([key, value]) => [key, told(value)])),
     );
   }
 

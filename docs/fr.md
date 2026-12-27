@@ -130,6 +130,9 @@ redémarrage. En afficher un avec le même **Nom** le remplace.
 - Une **tuile Quick Controls** n'apparaît que dans le HUD, par-dessus ce que la TV diffuse.
   Elle reste après un appui.
 
+Sur une même TV, un statut avec bouton et une tuile ont besoin de deux noms différents : le nom
+est tout ce qu'une scène connaît d'un appui.
+
 Une tuile affiche ce qu'une scène lui donne, et rien de plus : Gladys ne la tient pas à jour
 toute seule. Dans **État** et **Niveau**, utilisez la variable qui contient la valeur d'un
 appareil. Un état est allumé quand la valeur est supérieure à 0 : une seule scène suffit donc

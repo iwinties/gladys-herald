@@ -9,6 +9,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { text } from './cameras.js';
 import { Queue } from './queue.js';
 import { UserError, compact } from './text.js';
+import { told } from './tvs.js';
 
 // Every status and tile of Gladys starts with this: the others are left alone.
 const STATUS_PREFIX = 'gladys_';
@@ -157,10 +158,33 @@ export class Statuses {
     if (JSON.stringify(known) !== JSON.stringify(binding)) await this.store.save();
   }
 
+  /**
+   * The trigger only tells a name: a status with a button and a tile of one TV need two. One that
+   * left the TV by itself, such as at the end of its time, no longer counts.
+   */
+  async checkName(tv, { id, name }) {
+    const chips = Object.entries(this.store.tvs.get(tv.id)?.chips ?? {});
+    for (const [other, { name: used }] of chips) {
+      if (other === id || told(used) !== told(name)) continue;
+      const { chips: shown } = await this.tvs.request(tv.id, 'chips');
+      if (shown.some((chip) => chip.id === other)) {
+        const [en, fr] = other.startsWith(TILE_PREFIX)
+          ? ['Quick Control', 'la tuile']
+          : ['status', 'le statut'];
+        throw new UserError(
+          `On ${tv.name}, a press of the ${en} "${used}" already has this name in scenes. Choose another name, or remove that one first.`,
+          `Sur ${tv.name}, un appui sur ${fr} « ${used} » porte déjà ce nom dans les scènes. Choisissez un autre nom, ou retirez d'abord l'autre.`,
+        );
+      }
+      await this.bind(tv.id, other);
+    }
+  }
+
   /** Show a status or a tile. Its press counts once the TV accepted it. */
   show(tv, { id, name, chip }) {
     return this.queue.run(tv.id, async () => {
       const { button } = chip;
+      if (button) await this.checkName(tv, { id, name });
       const known = this.binding(tv.id, id);
       // The TV gives a tile another place when its occurrence changes.
       const same = known && button?.keep && known.keep && known.name === name;
