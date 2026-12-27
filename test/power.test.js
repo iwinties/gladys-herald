@@ -182,11 +182,15 @@ test('the first packet of each TV goes before the second of another', async (t) 
 });
 
 test('a button answers in time while its packet waits for the one of another TV', async (t) => {
-  const { push, pushOther, packets, wakes } = await asleep(t, { pace: 60_000, answer: 20 });
+  const context = await asleep(t, { pace: 60_000, answer: 20 });
+  const { fake, other, deviceId, push, pushOther, packets, wakes } = context;
   await run(push());
   await run(pushOther());
   assert.deepEqual(packets(), [MAC]);
   assert.equal(wakes.size, 2);
+  // Nobody waits for that one: only its unpairing stops it.
+  await run(fake.action('unpair_tv', { tv: deviceId(other) }));
+  assert.equal(wakes.size, 1);
 });
 
 test('sends nothing more once the TV is on, unpaired or out of time', async (t) => {
