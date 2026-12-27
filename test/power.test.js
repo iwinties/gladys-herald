@@ -29,8 +29,8 @@ async function added(t, make, { mac = MAC, source = '127.0.0.1', pro = true, tim
     device,
     push: () => fake.setValue(device, button, 1),
     wake: (fields) => fake.sceneAction('control_tv', { command: 'wake', ...fields }),
-    known: () => app.store.tvs.get(tv.id).mac,
-    learned: () => until(() => app.store.tvs.get(tv.id).mac, 'the network address of the TV'),
+    known: () => app.tvs.power.addressOf(tv.id),
+    learned: () => until(() => app.tvs.power.addressOf(tv.id), 'the network address of the TV'),
     packets: () => fake.bodies('POST', '/network/wake').map(({ mac: to }) => to),
   };
 }
@@ -81,30 +81,55 @@ test('a TV that answers with its screen off is woken too, and counted', async (t
 });
 
 test('a TV never gets the address of another device', async (t) => {
-  const { app, fake, tv, pair, learned, device } = await added(t, 'webos');
+  const { app, fake, tv, pair, known, learned, device } = await added(t, 'webos');
+  const { power } = app.tvs;
   await learned();
   // This one sleeps, and the network gave its old address to a printer.
   const asleep = await pair();
-  const mac = '64:00:00:00:00:01';
-  await app.store.update(asleep.id, { host: '192.0.2.9', mac });
-  app.tvs.power.searches.clear();
-  await app.store.update(tv.id, { mac: undefined });
+  await until(() => power.addressOf(asleep.id), 'the address of the other TV');
+  await app.store.update(asleep.id, { host: '192.0.2.9' });
+  power.searches.clear();
+  await app.store.update(tv.id, { wake_address: undefined });
   await fake.poll(device);
   await learned();
-  assert.equal(app.store.tvs.get(asleep.id).mac, mac);
+  assert.equal(power.addressOf(asleep.id), MAC);
 
   // This one goes off during the search: who has its address now is not known.
   const searched = Promise.withResolvers();
   app.tvs.search = () => searched.promise;
-  await app.store.update(tv.id, { mac: undefined });
-  const learning = app.tvs.power.learn(tv, { edition: 'webos' });
-  assert.equal(app.store.tvs.get(tv.id).mac, undefined);
-  app.tvs.power.searches.clear();
-  const again = app.tvs.power.learn(tv, { edition: 'webos' });
+  await app.store.update(tv.id, { wake_address: undefined });
+  const learning = power.learn(tv, { edition: 'webos' });
+  assert.equal(known(), undefined);
+  power.searches.clear();
+  const again = power.learn(tv, { edition: 'webos' });
   await tv.close();
   searched.resolve(fake.scanResults.ssdp);
   await Promise.all([learning, again]);
-  assert.equal(app.store.tvs.get(tv.id).mac, undefined);
+  assert.equal(known(), undefined);
+});
+
+test('an address kept by a test version, or for another key, is found again before it is used', async (t) => {
+  const { app, fake, tv, device, known, learned, push, wake, packets } = await added(t, 'webos');
+  await learned();
+  // What a test version wrote: the address of a printer, and nothing on how it was found.
+  await app.store.update(tv.id, { mac: '64:00:00:00:00:01', wake_address: undefined });
+  await app.store.load();
+  assert.equal(app.store.tvs.get(tv.id).mac, '64:00:00:00:00:01');
+  tv.turn(false);
+  for (const turnOn of [push, wake]) {
+    assert.match((await turnOn()).error, /does not know yet how to wake TV 1/);
+  }
+  assert.deepEqual(packets(), []);
+  app.tvs.power.searches.clear();
+  await fake.poll(device);
+  assert.equal(await learned(), MAC);
+  await run(push());
+  assert.deepEqual(packets(), [MAC]);
+
+  // Herald was installed again: this may be another TV.
+  app.tvs.power.cancel(tv.id);
+  await app.store.update(tv.id, { pin: 'another' });
+  assert.equal(known(), undefined);
 });
 
 test('a TV paired by its name on the network is told to be paired by its address', async (t) => {
@@ -127,9 +152,10 @@ async function asleep(t, times) {
   const other = await pair((it) => {
     it.pro = true;
   });
-  await until(() => app.store.tvs.get(other.id).mac, 'the address of the other TV');
+  await until(() => app.tvs.power.addressOf(other.id), 'the address of the other TV');
   const second = '64:00:00:00:00:02';
-  await app.store.update(other.id, { mac: second });
+  const { pin } = app.store.tvs.get(other.id);
+  await app.store.update(other.id, { wake_address: { mac: second, pin } });
   const device = fake.discoveredDevices.at(-1);
   await fake.deviceCreated(device);
   const id = gladys.externalIds('tv', other.id).feature('turn_on');

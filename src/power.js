@@ -53,10 +53,20 @@ export class Power {
 
   // --- Finding the address ----------------------------------------------------
 
+  /**
+   * The network address of a TV: one that was found while this very TV answered with its key.
+   * A test version could keep the one of another device, under `mac`: it is not used.
+   */
+  addressOf(tvId) {
+    const { pin, wake_address: found } = this.store.tvs.get(tvId) ?? {};
+    return found && found.pin === pin ? found.mac : undefined;
+  }
+
   /** A TV just answered: learn how to wake it while it can be found. */
   async learn(tv, status) {
     if (status.screen_on) this.cancel(tv.id);
-    const { host, mac } = this.store.tvs.get(tv.id) ?? {};
+    const { host, pin } = this.store.tvs.get(tv.id) ?? {};
+    const mac = this.addressOf(tv.id);
     // A search only tells IPv4 addresses.
     if (!NEEDS_PACKET.includes(status.edition) || !isIPv4(host)) return;
     const { at = -Infinity, missed = 0 } = this.searches.get(tv.id) ?? {};
@@ -69,9 +79,11 @@ export class Power {
       .find(Boolean);
     if (!found) return;
     // The search does not say who answered: another device may have this address by now.
-    if (!(await this.ask(tv)) || this.store.tvs.get(tv.id)?.host !== host) return;
+    if (!(await this.ask(tv))) return;
+    const now = this.store.tvs.get(tv.id);
+    if (now?.host !== host || now.pin !== pin) return;
     this.searches.set(tv.id, { at: Date.now(), missed: 0 });
-    if (found !== mac) await this.store.update(tv.id, { mac: found });
+    if (found !== mac) await this.store.update(tv.id, { wake_address: { mac: found, pin } });
   }
 
   /** One search serves the TVs that ask for it at the same time. */
@@ -145,7 +157,8 @@ export class Power {
     const name = this.tvs.name(tv);
     // A TV that sleeps cannot refuse: this is the answer it would give.
     if (!card && !(status ? status.pro === true : stillPro(known))) throw proNeeded();
-    if (!known.mac) {
+    const mac = this.addressOf(tv.id);
+    if (!mac) {
       throw isIPv4(known.host)
         ? new UserError(
             `Gladys does not know yet how to wake ${name}. Turn it on once with its remote, and leave it on for ten minutes.`,
@@ -162,7 +175,7 @@ export class Power {
       return running.first.promise;
     }
     const first = Promise.withResolvers();
-    this.wakes.set(tv.id, { mac: known.mac, deadline, first, sent: 0 });
+    this.wakes.set(tv.id, { mac, deadline, first, sent: 0 });
     this.send();
     return first.promise;
   }
