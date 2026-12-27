@@ -433,8 +433,8 @@ nécessite Herald Pro.
   l'action échoue alors même si la TV s'est allumée.
 
 **Pour une notification**, choisissez la priorité **Critique, et allumer l'écran** dans
-**Afficher une notification sur la TV**. Une TV déjà allumée l'affiche simplement. Une Android
-TV ou une Fire TV n'a alors pas besoin de Pro, et reste éteinte si Herald devait masquer la
+**Afficher une notification sur la TV**. Pro n'est pas nécessaire. Une TV déjà allumée
+l'affiche simplement. Une Android TV ou une Fire TV reste éteinte si Herald devait masquer la
 notification. Un écran peut mettre quelques secondes à afficher une image : choisissez une
 catégorie qui reste plus longtemps. Avant une caméra, une question ou une notification parlée,
 ajoutez plutôt **Contrôler la TV** avec **Allumer**.

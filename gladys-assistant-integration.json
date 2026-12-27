@@ -1671,8 +1671,8 @@
           },
           "default": "normal",
           "description": {
-            "en": "Critical is shown even in Do Not Disturb. To turn on an LG or Samsung TV, Herald Pro is needed.",
-            "fr": "Critique est affichée même en mode Ne pas déranger. Pour allumer une TV LG ou Samsung, il faut Herald Pro."
+            "en": "Critical is shown even in Do Not Disturb.",
+            "fr": "Critique est affichée même en mode Ne pas déranger."
           },
           "options": [
             {

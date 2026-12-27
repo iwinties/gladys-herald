@@ -78,23 +78,23 @@ export class Power {
 
   /**
    * Turn a TV on. Resolves with whether it was on already, and with `wait` once its screen is
-   * on and Herald answers.
+   * on and Herald answers. It needs Pro, unless it is to show a card.
    */
-  async turnOn(tv, { wait = false } = {}) {
+  async turnOn(tv, { wait = false, card = false } = {}) {
     if ((await this.ask(tv))?.screen_on) return true;
-    if (NEEDS_PACKET.includes(this.store.tvs.get(tv.id)?.edition)) await this.wake(tv);
+    if (NEEDS_PACKET.includes(this.store.tvs.get(tv.id)?.edition)) await this.wake(tv, card);
     else await this.tvs.request(tv.id, 'tv/media', { body: { command: 'wake' } });
     if (wait) await this.awake(tv);
     return false;
   }
 
   /**
-   * Turn a TV on for a card. Resolves with whether the card must ask for it: Android TV and Fire
-   * TV then turn on only if they show it, and need no Pro for that.
+   * Turn a TV on for a card, which needs no Pro. Resolves with whether the card must ask for it:
+   * Android TV and Fire TV then turn on only if they show it.
    */
   async forCard(tv) {
     if (NEEDS_PACKET.includes(this.store.tvs.get(tv.id)?.edition)) {
-      await this.turnOn(tv, { wait: true });
+      await this.turnOn(tv, { wait: true, card: true });
       return false;
     }
     // A TV that does not answer, or may not show anything, says so when it gets the card.
@@ -110,7 +110,7 @@ export class Power {
   }
 
   /** Send the packets. Resolves once the first one left: the others follow. */
-  async wake(tv) {
+  async wake(tv, card = false) {
     const { pro, mac } = this.store.tvs.get(tv.id) ?? tv;
     const name = this.tvs.name(tv);
     if (!mac) {
@@ -120,7 +120,7 @@ export class Power {
       );
     }
     // A TV that sleeps cannot refuse: this is the answer it would give.
-    if (pro !== true) throw proNeeded();
+    if (pro !== true && !card) throw proNeeded();
     const [first, ...others] = Array.from({ length: this.times.packets }, () => this.packet(mac));
     for (const packet of others) {
       packet.catch((error) => logger.warn(`Wake-on-LAN failed: ${error.message}`));

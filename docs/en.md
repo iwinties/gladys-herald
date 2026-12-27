@@ -401,8 +401,8 @@ returns the **number of TVs turned on**: 0 when they were on already. It needs H
   then fails although the TV came on.
 
 **For a notification**, choose the priority **Critical, and turn the screen on** in **Show a
-notification on TV**. A TV that is on just shows it. An Android TV or a Fire TV then needs no
-Pro, and stays off if Herald would hide the notification. A screen can take a few seconds to
+notification on TV**. This needs no Pro. A TV that is on just shows it. An Android TV or a
+Fire TV stays off if Herald would hide the notification. A screen can take a few seconds to
 show a picture: choose a category that stays longer than that. Before a camera, a question or a
 spoken notification, add **Control the TV** with **Turn on** instead.
 

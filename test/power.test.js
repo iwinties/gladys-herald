@@ -116,9 +116,9 @@ test('a notification turns on Android, which needs no Pro for that', async (t) =
   assert.deepEqual(tv.sent('tv/media'), []);
 });
 
-test('a notification waits until LG and Samsung are on', async (t) => {
+test('a notification waits until LG and Samsung are on, without Pro too', async (t) => {
   for (const make of ['webos', 'tizen']) {
-    const { fake, tv, learned, packets } = await added(t, make);
+    const { fake, tv, learned, packets } = await added(t, make, { pro: false });
     const show = () =>
       fake.sceneAction('show_notification', { title: 'Water', priority: 'critical_on' });
     await learned();
@@ -149,15 +149,6 @@ test('a notification says why it cannot turn a TV on', async (t) => {
   assert.equal(tv.sent('cards').length, 1);
   await tv.close();
   assert.match((await show()).error, /did not answer/);
-
-  const free = await added(t, 'webos', { pro: false });
-  await free.learned();
-  await free.tv.close();
-  const refused = await free.fake.sceneAction('show_notification', {
-    title: 'Water',
-    priority: 'critical_on',
-  });
-  assert.match(refused.error, /needs Herald Pro/);
 });
 
 test('one of two TVs that does not come on does not stop the scene', async (t) => {
