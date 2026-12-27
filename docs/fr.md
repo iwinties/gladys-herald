@@ -388,7 +388,9 @@ lire est gratuit. Les changer nécessite [Herald Pro](#herald-pro) sur la TV.
 
 1. Nécessite l'édition Remote shortcut de Herald, avec son accès aux notifications et son
    accès aux données d'utilisation. Les autres éditions peuvent quand même lire, mettre en
-   pause et passer au suivant.
+   pause et passer au suivant, mais Gladys ne sait pas ce qui est lu : le widget **Musique** ne
+   propose alors que la lecture. Pour mettre en pause, utilisez **Contrôler la TV** dans une
+   scène.
 2. LG ne le dit que si on le lui demande : Gladys peut avoir jusqu'à une minute de retard.
 3. Une TV LG rootée liste aussi ses applications.
 

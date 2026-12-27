@@ -5,6 +5,7 @@
 
 import { createHash } from 'node:crypto';
 import { MUSIC_PLAYBACK_STATE } from '@gladysassistant/integration-sdk';
+import { Queue } from './queue.js';
 import { UserError, clean } from './text.js';
 
 const { PLAYING, PAUSED, IDLE, BUFFERING } = MUSIC_PLAYBACK_STATE;
@@ -33,11 +34,13 @@ const canSeePlayer = (status) =>
   status.edition === 'webos' || status.tv?.notification_listener_connected === true;
 
 /** Where the player is now, in seconds: the TV says where it was, and when. */
-function readPosition({ state, position_ms: at, updated_at_ms: since, duration_ms: length }) {
+function readPosition(media) {
+  const { state, position_ms: at, updated_at_ms: since, duration_ms: length } = media;
   if (typeof at !== 'number') return undefined;
   const passed = state === 'playing' && since > 0 ? Date.now() - since : 0;
+  const speed = Number.isFinite(media.playback_speed) ? media.playback_speed : 1;
   // A TV whose clock is wrong would send the bar anywhere.
-  const now = at + (passed > 0 && passed < DAY_MS ? passed : 0);
+  const now = at + (passed > 0 && passed < DAY_MS ? passed * speed : 0);
   return Math.max(0, length > 0 ? Math.min(now, length) : now) / 1000;
 }
 
@@ -49,18 +52,16 @@ export class Television {
     this.apps = new Map();
     // The app each TV shows but does not list: its list was read again for it.
     this.unlisted = new Map();
-    // The TVs that let Herald see their player.
-    this.watched = new Set();
     // When each TV last took a playback command.
     this.commandedAt = new Map();
     // The TV and the picture behind each artwork key given to Gladys.
     this.artworks = new Map();
+    // Two changes of the sound of one TV must not cross.
+    this.muting = new Queue();
   }
 
   /** Show what a TV just said about itself. */
   async show(tv, status) {
-    if (canSeePlayer(status)) this.watched.add(tv.id);
-    else this.watched.delete(tv.id);
     const off = status.screen_on === false;
     const old =
       status.edition === 'webos' &&
@@ -165,8 +166,8 @@ export class Television {
     const { confirmed } = await this.command(tv, COMMANDS[state]);
     this.commandedAt.set(tv.id, Date.now());
     // Not confirmed: Android sent a key, and nobody said that they took it. A TV that sees its
-    // player will tell. The others never do, and the button must still change.
-    if (confirmed || !this.watched.has(tv.id)) await this.confirm(tv, 'playback_state', state);
+    // player will tell. The others never do: Gladys then does not know what plays.
+    if (confirmed) await this.confirm(tv, 'playback_state', state);
   }
 
   async setVolume(tv, value) {
@@ -176,15 +177,38 @@ export class Television {
     await this.confirm(tv, 'volume', taken);
   }
 
-  /** The TV only knows how to change over from one to the other. */
-  async setMute(tv, wanted) {
-    const { tv: now } = await this.tvs.request(tv.id, 'status');
-    if (now?.muted !== wanted) await this.command(tv, 'mute');
-    await this.confirm(tv, 'mute', wanted);
+  /**
+   * The TV only knows how to change over from one to the other: what it says decides, before and
+   * after. LG may say what it last read, and only reads its sound again for the change: when it
+   * went the wrong way, a second one puts it right.
+   */
+  setMute(tv, wanted) {
+    return this.muting.run(tv.id, async () => {
+      let muted = this.readMute(await this.tvs.readStatus(tv));
+      for (let tries = 0; muted !== wanted && tries < 2; tries += 1) {
+        await this.command(tv, 'mute');
+        muted = this.readMute(await this.tvs.request(tv.id, 'status'));
+      }
+      await this.confirm(tv, 'mute', muted);
+      if (muted !== wanted) {
+        throw new UserError(
+          'The TV did not change its sound. Use its remote.',
+          "La TV n'a pas changé son. Utilisez sa télécommande.",
+        );
+      }
+    });
+  }
+
+  readMute(status) {
+    if (typeof status.tv?.muted === 'boolean') return status.tv.muted;
+    throw new UserError(
+      'The TV does not say whether its sound is off. Use its remote.',
+      'La TV ne dit pas si son son est coupé. Utilisez sa télécommande.',
+    );
   }
 
   async seek(tv, seconds) {
-    const position = Math.max(0, Math.round(seconds));
+    const position = Math.min(DAY_MS / 1000, Math.max(0, Math.round(seconds)));
     await this.command(tv, 'seek', { position_ms: position * 1000 });
     await this.confirm(tv, 'position', position);
   }

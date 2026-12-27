@@ -315,6 +315,7 @@ export class Tvs {
     await this.show(tv.id, status);
   }
 
+  /** The status of a TV. LG says what it knew, and only then reads its player and its sound. */
   async readStatus(tv) {
     const ask = () => this.request(tv.id, 'status', { background: true });
     const status = await ask();

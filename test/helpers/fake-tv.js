@@ -197,10 +197,15 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room', ma
     // The TV has steps of its own.
     volumeStep: 1,
     muted: false,
+    // Whether the TV takes a change of its sound. A soundbar may not.
+    mutes: true,
+    // LG reads its sound every ten seconds at most, and tells the old state meanwhile.
+    soundJustRead: false,
     artwork: null,
   };
   let issued = 0;
   let lastRead = null;
+  let lastMuted = tv.muted;
 
   tv.emit = (type, fields) => {
     tv.events.push({ seq: tv.events.length + 1, time: Date.now(), type, ...fields });
@@ -403,7 +408,9 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room', ma
     const media = make === 'webos' ? lastRead : tv.media;
     lastRead = tv.media;
     const app = make === 'tizen' ? null : tv.app;
-    const sound = { volume_level: tv.volume, muted: tv.muted };
+    const muted = make === 'webos' ? lastMuted : tv.muted;
+    if (!tv.soundJustRead) lastMuted = tv.muted;
+    const sound = { volume_level: tv.volume, muted };
     return {
       ...tv.make.status,
       outputs: tv.outputs,
@@ -436,7 +443,8 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room', ma
       tv.volume = Math.round(level / tv.volumeStep) * tv.volumeStep;
       return { command, confirmed: true, volume_level: tv.volume };
     }
-    if (command === 'mute') tv.muted = !tv.muted;
+    if (command === 'mute' && tv.mutes) tv.muted = !tv.muted;
+    if (command === 'mute') lastMuted = tv.muted;
     if (command === 'mute' || command.startsWith('volume_')) return { command, confirmed: true };
     if (!tv.media) return [409, 'media session unavailable'];
     if (command === 'seek' && make !== 'android') return [409, 'seek not supported'];

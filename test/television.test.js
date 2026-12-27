@@ -89,6 +89,22 @@ test('shows what the TV plays, as soon as it changes', async (t) => {
   tv.play({ ...SONG, title: 'Next', position_ms: 10_000, updated_at_ms: Date.now() - 30_000 });
   await shown('title', 'Next');
   assert.equal(Math.round(state('position')), 40);
+  // A film at half or twice its speed.
+  for (const [speed, seconds] of [
+    [0.5, 25],
+    [2, 70],
+    [NaN, 40],
+  ]) {
+    tv.play({
+      ...SONG,
+      title: `Speed ${speed}`,
+      position_ms: 10_000,
+      updated_at_ms: Date.now() - 30_000,
+      playback_speed: speed,
+    });
+    await shown('title', `Speed ${speed}`);
+    assert.equal(Math.round(state('position')), seconds);
+  }
   tv.play({ ...SONG, title: 'Paused', state: 'paused', position_ms: 5000, updated_at_ms: 1 });
   await shown('title', 'Paused');
   assert.deepEqual([state('playback_state'), state('position')], [0, 5]);
@@ -119,16 +135,17 @@ test('nothing plays on a TV that is off or silent', async (t) => {
 });
 
 test('a TV that may not see its player says nothing about it', async (t) => {
-  const { fake, tv, device, state, set } = await added(t, 'android', ({ make }) => {
+  const { fake, tv, device, state, set, commands } = await added(t, 'android', ({ make }) => {
     make.tv.notification_listener_connected = false;
   });
   await fake.poll(device);
   assert.equal(state('playback_state'), undefined);
-  // Nobody will tell that the player took the key: the button must change all the same.
+  // Nobody will tell whether the player took the key: Gladys does not make it up.
   tv.media = { ...SONG };
   tv.confirms = false;
   await run(set('playback_state', 0));
-  assert.equal(state('playback_state'), 0);
+  assert.deepEqual(commands(), ['pause']);
+  assert.equal(state('playback_state'), undefined);
 });
 
 test('the Music box of Gladys controls the player', async (t) => {
@@ -149,6 +166,10 @@ test('the Music box of Gladys controls the player', async (t) => {
   assert.equal(state('position'), 42);
   assert.deepEqual(commands(), ['pause', 'pause', 'play', 'previous', 'next', 'seek']);
   assert.equal(tv.sent('tv/media').at(-1).body.position_ms, 42_000);
+  // Herald takes a day at most.
+  await run(set('position', 100_000));
+  assert.equal(tv.sent('tv/media').at(-1).body.position_ms, 86_400_000);
+  assert.equal(state('position'), 86_400);
 });
 
 test('waits for the player when the TV only sent it a key', async (t) => {
@@ -179,6 +200,41 @@ test('the volume is the one the TV took, and mute never turns the sound back on'
   assert.deepEqual(commands(), ['volume_set', 'mute']);
   tv.make.tv.volume_set_supported = false;
   assert.match((await set('volume', 10)).error, /soundbar/);
+  // Two scenes at once: the second one sees what the first one did.
+  await Promise.all([run(set('mute', 0)), run(set('mute', 0))]);
+  assert.deepEqual([tv.muted, state('mute')], [false, 0]);
+  await Promise.all([run(set('mute', 1)), run(set('mute', 0))]);
+  assert.deepEqual([tv.muted, state('mute')], [false, 0]);
+});
+
+test('mute is what the TV says after the change, not what was asked', async (t) => {
+  const { tv, set, state, commands } = await added(t, 'tizen');
+  tv.mutes = false;
+  assert.match((await set('mute', 1)).error, /did not change its sound.*n'a pas changé/);
+  assert.equal(state('mute'), 0);
+  assert.equal(commands().length, 2);
+  // Unknown is not "on": a change could turn the sound off, or back on.
+  tv.muted = null;
+  assert.match((await set('mute', 0)).error, /does not say whether.*ne dit pas si/);
+  assert.equal(commands().length, 2);
+});
+
+test('LG: mutes a TV that still tells the sound it had before', async (t) => {
+  const { fake, tv, device, set, state, shown } = await added(t, 'webos');
+  await fake.poll(device);
+  await shown('mute', 0);
+  // The remote turned the sound off a moment ago: LG would turn it back on.
+  tv.muted = true;
+  tv.soundJustRead = true;
+  await run(set('mute', 1));
+  assert.deepEqual([tv.muted, state('mute')], [true, 1]);
+  // Later, LG reads its sound when it is asked, and tells it the next time.
+  tv.soundJustRead = false;
+  tv.muted = false;
+  const before = tv.sent('tv/media').length;
+  await run(set('mute', 0));
+  assert.deepEqual([tv.muted, state('mute')], [false, 0]);
+  assert.equal(tv.sent('tv/media').length, before);
 });
 
 test('without Herald Pro the TV shows its state, and a command says what to do', async (t) => {

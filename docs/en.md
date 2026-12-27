@@ -359,7 +359,9 @@ free. Changing them needs [Herald Pro](#herald-pro) on the TV.
 | Opening an app                     | Yes                 | Inputs only (3) | Yes          |
 
 1. Needs the Remote shortcut edition of Herald with its Notification access and Usage
-   access. The other editions can still play, pause and skip.
+   access. The other editions can still play, pause and skip, but Gladys does not know what
+   plays: the **Music** widget then only offers to play. To pause, use **Control the TV** in a
+   scene.
 2. LG only tells it when asked: Gladys can be up to a minute late.
 3. A rooted LG TV also lists its apps.
 
