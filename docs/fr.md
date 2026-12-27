@@ -445,8 +445,8 @@ lire est gratuit. Les changer nécessite [Herald Pro](#herald-pro) sur la TV.
 Avec une barre de son, beaucoup de TV ne laissent plus Herald régler le volume.
 
 Une TV LG lit son état sonore toutes les dix secondes au plus. Quand Gladys vient de le lui
-demander, **Mute** ne change rien et répond que la TV n'a pas confirmé son état sonore :
-réessayez dix secondes plus tard.
+demander, par exemple pour le dernier **Mute**, cette commande ne change rien, et seul le journal
+de Gladys dit pourquoi : réessayez dix secondes plus tard.
 
 Ces commandes servent aussi dans les scènes : **Contrôler un appareil** change le volume ou
 ouvre une application, et le déclencheur **Changement d'état de l'appareil** lance une scène

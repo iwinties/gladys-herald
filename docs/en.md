@@ -411,9 +411,9 @@ free. Changing them needs [Herald Pro](#herald-pro) on the TV.
 
 With a soundbar, many TVs no longer let Herald set the volume.
 
-An LG TV reads its sound every ten seconds at most. When Gladys asked it a moment ago,
-**Mute** changes nothing and answers that the TV did not confirm its sound: try again ten
-seconds later.
+An LG TV reads its sound every ten seconds at most. When Gladys asked it a moment ago, for
+example for the last **Mute**, this control changes nothing, and only the log of Gladys says
+why: try again ten seconds later.
 
 These controls work in scenes too: **Set device value** changes the volume or opens an app,
 and the trigger **Device state change** starts a scene when the app or the title changes.
