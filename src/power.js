@@ -4,10 +4,11 @@
 // Nobody types that address: while the TV is on, it answers a search on the network, and
 // Gladys tells from which address. Turning a TV off is not here, because Herald cannot do it.
 
+import { isIPv4 } from 'node:net';
 import { setTimeout as delay } from 'node:timers/promises';
 import { createLogger } from '@gladysassistant/integration-sdk';
 import { call, proNeeded } from './herald.js';
-import { UserError } from './text.js';
+import { UserError, notPaired } from './text.js';
 
 const logger = createLogger({ name: 'power' });
 
@@ -18,8 +19,10 @@ const SEARCHES = 6;
 const CHECK_AGAIN = 24 * 60 * 60_000;
 const ANSWER = 2000;
 const NEEDS_PACKET = ['webos', 'tizen'];
-// Gladys sends one packet every two seconds, and a TV can miss one.
-const TIMES = { packets: 3, pace: 2100, look: 1000, limit: 60_000 };
+// Gladys sends one packet every two seconds, and a TV can miss one. `limit` is how long a TV
+// has to come on, and `answer` how long a button waits for its first packet: Gladys gives up on
+// the button after five seconds, two of which can go to asking the TV.
+const TIMES = { packets: 3, pace: 2100, look: 1000, limit: 60_000, answer: 2000 };
 
 /** A network address that can be the one of a TV: neither empty nor shared by several devices. */
 export function cleanMac(raw) {
@@ -31,45 +34,62 @@ export function cleanMac(raw) {
   return digits.match(/../g).join(':');
 }
 
+/** Whether a TV had Herald Pro when it last answered, and still has it. */
+const stillPro = ({ pro, pro_expires_at: until }) =>
+  pro === true && (until === undefined || until * 1000 > Date.now());
+
 export class Power {
   constructor(gladys, tvs, store, times = {}) {
     this.gladys = gladys;
     this.tvs = tvs;
     this.store = store;
     this.times = { ...TIMES, ...times };
-    this.searchedAt = -Infinity;
-    // How often each TV was looked for in vain.
-    this.missed = new Map();
-    this.line = Promise.resolve();
+    // When each TV was last looked for, and how often in vain.
+    this.searches = new Map();
+    // The TVs being turned on: what is left to send to each.
+    this.wakes = new Map();
+    this.sending = false;
   }
 
   // --- Finding the address ----------------------------------------------------
 
   /** A TV just answered: learn how to wake it while it can be found. */
   async learn(tv, status) {
-    if (!NEEDS_PACKET.includes(status.edition)) return;
-    const { mac } = this.store.tvs.get(tv.id) ?? tv;
-    const missed = this.missed.get(tv.id) ?? 0;
+    if (status.screen_on) this.cancel(tv.id);
+    const { host, mac } = this.store.tvs.get(tv.id) ?? {};
+    // A search only tells IPv4 addresses.
+    if (!NEEDS_PACKET.includes(status.edition) || !isIPv4(host)) return;
+    const { at = -Infinity, missed = 0 } = this.searches.get(tv.id) ?? {};
     const pause = mac || missed >= SEARCHES ? CHECK_AGAIN : SEARCH_AGAIN;
-    if (Date.now() - this.searchedAt < pause) return;
-    this.searchedAt = Date.now();
-    const answers = await this.tvs.search('ssdp', SCAN_SECONDS);
-    for (const { id, host, mac: known } of [...this.store.tvs.values()]) {
-      const found = answers.find((it) => it.source_ip === host && cleanMac(it.source_mac));
-      // Only this TV is known to be on: the others may just be off.
-      if (!found && id === tv.id) this.missed.set(id, missed + 1);
-      if (found && cleanMac(found.source_mac) !== known) {
-        await this.store.update(id, { mac: cleanMac(found.source_mac) });
-      }
-    }
+    if (Date.now() - at < pause) return;
+    this.searches.set(tv.id, { at: Date.now(), missed: missed + 1 });
+    const found = (await this.search())
+      .filter(({ source_ip: source }) => source === host)
+      .map(({ source_mac: address }) => cleanMac(address))
+      .find(Boolean);
+    if (!found) return;
+    // The search does not say who answered: another device may have this address by now.
+    if (!(await this.ask(tv)) || this.store.tvs.get(tv.id)?.host !== host) return;
+    this.searches.set(tv.id, { at: Date.now(), missed: 0 });
+    if (found !== mac) await this.store.update(tv.id, { mac: found });
+  }
+
+  /** One search serves the TVs that ask for it at the same time. */
+  search() {
+    this.searching ??= this.tvs.search('ssdp', SCAN_SECONDS).finally(() => {
+      this.searching = undefined;
+    });
+    return this.searching;
   }
 
   // --- Turning it on ----------------------------------------------------------
 
   /** Resolves with the status of a TV that answers now, without looking for it elsewhere. */
   async ask(tv) {
+    const known = this.store.tvs.get(tv.id);
+    if (!known) throw notPaired();
     try {
-      return (await call(this.store.tvs.get(tv.id) ?? tv, 'status', { timeout: ANSWER })).result;
+      return (await call(known, 'status', { timeout: ANSWER })).result;
     } catch (error) {
       if (!error.offline) throw error;
       return undefined;
@@ -77,15 +97,22 @@ export class Power {
   }
 
   /**
-   * Turn a TV on. Resolves with whether it was on already, and with `wait` once its screen is
-   * on and Herald answers. It needs Pro, unless it is to show a card.
+   * Turn a TV on, and with `wait` resolve once its screen is on and Herald answers. It needs
+   * Pro, unless it is to show a card. Resolves with whether the TV itself said that it was off:
+   * one that does not answer may be on, with someone in front of it.
    */
   async turnOn(tv, { wait = false, card = false } = {}) {
-    if ((await this.ask(tv))?.screen_on) return true;
-    if (NEEDS_PACKET.includes(this.store.tvs.get(tv.id)?.edition)) await this.wake(tv, card);
-    else await this.tvs.request(tv.id, 'tv/media', { body: { command: 'wake' } });
-    if (wait) await this.awake(tv);
-    return false;
+    const deadline = Date.now() + this.times.limit;
+    const status = await this.ask(tv);
+    if (status?.screen_on) return false;
+    if (NEEDS_PACKET.includes(this.store.tvs.get(tv.id)?.edition)) {
+      const first = this.wake(tv, { card, deadline, status });
+      await Promise.race([first, delay(this.times.answer, undefined, { ref: false })]);
+    } else {
+      await this.tvs.request(tv.id, 'tv/media', { body: { command: 'wake' } });
+    }
+    if (wait) await this.awake(tv, deadline);
+    return status?.screen_on === false;
   }
 
   /**
@@ -109,37 +136,81 @@ export class Power {
     return wakes === true;
   }
 
-  /** Send the packets. Resolves once the first one left: the others follow. */
-  async wake(tv, card = false) {
-    const { pro, mac } = this.store.tvs.get(tv.id) ?? tv;
+  /**
+   * Send packets to a TV until it is on. Resolves once the first one left. Two scenes that wake
+   * the same TV share them. `status` is what the TV just said, if it did.
+   */
+  wake(tv, { card, deadline, status }) {
+    const known = this.store.tvs.get(tv.id);
     const name = this.tvs.name(tv);
-    if (!mac) {
-      throw new UserError(
-        `Gladys does not know yet how to wake ${name}. Turn it on once with its remote, and leave it on for ten minutes.`,
-        `Gladys ne sait pas encore réveiller ${name}. Allumez-la une fois avec sa télécommande, et laissez-la allumée dix minutes.`,
-      );
-    }
     // A TV that sleeps cannot refuse: this is the answer it would give.
-    if (pro !== true && !card) throw proNeeded();
-    const [first, ...others] = Array.from({ length: this.times.packets }, () => this.packet(mac));
-    for (const packet of others) {
-      packet.catch((error) => logger.warn(`Wake-on-LAN failed: ${error.message}`));
+    if (!card && !(status ? status.pro === true : stillPro(known))) throw proNeeded();
+    if (!known.mac) {
+      throw isIPv4(known.host)
+        ? new UserError(
+            `Gladys does not know yet how to wake ${name}. Turn it on once with its remote, and leave it on for ten minutes.`,
+            `Gladys ne sait pas encore réveiller ${name}. Allumez-la une fois avec sa télécommande, et laissez-la allumée dix minutes.`,
+          )
+        : new UserError(
+            `Gladys can only wake a TV paired by its IPv4 address, such as 192.168.1.20. Pair ${name} again with it.`,
+            `Gladys ne peut réveiller qu'une TV appairée par son adresse IPv4, par exemple 192.168.1.20. Appairez à nouveau ${name} avec elle.`,
+          );
     }
-    await first;
+    const running = this.wakes.get(tv.id);
+    if (running) {
+      running.deadline = Math.max(running.deadline, deadline);
+      return running.first.promise;
+    }
+    const first = Promise.withResolvers();
+    this.wakes.set(tv.id, { mac: known.mac, deadline, first, sent: 0 });
+    this.send();
+    return first.promise;
   }
 
-  /** One packet at a time, for every TV of the home. */
-  packet(mac) {
-    const sent = this.line.then(() => this.gladys.wakeOnLan(mac));
-    this.line = sent.catch(() => {}).then(() => delay(this.times.pace, undefined, { ref: false }));
-    return sent;
+  /** One packet at a time for the whole home: the first of each TV goes before any other. */
+  async send() {
+    if (this.sending) return;
+    this.sending = true;
+    while (this.wakes.size > 0) {
+      const [[tvId, wake]] = [...this.wakes].sort(([, a], [, b]) => a.sent - b.sent);
+      if (Date.now() >= wake.deadline) {
+        this.cancel(tvId, wake);
+        continue;
+      }
+      wake.sent += 1;
+      try {
+        await this.gladys.wakeOnLan(wake.mac);
+        wake.first.resolve();
+      } catch (error) {
+        logger.warn(`Wake-on-LAN failed: ${error.message}`);
+        if (wake.sent === 1) {
+          wake.first.reject(error);
+          this.cancel(tvId, wake);
+        }
+      }
+      if (wake.sent >= this.times.packets) this.cancel(tvId, wake);
+      await delay(this.times.pace, undefined, { ref: false });
+    }
+    this.sending = false;
   }
 
-  async awake(tv) {
-    const deadline = Date.now() + this.times.limit;
+  /** Send nothing more to a TV: it is on, no longer paired, or has had its time. */
+  cancel(tvId, wake = this.wakes.get(tvId)) {
+    wake?.first.resolve();
+    if (this.wakes.get(tvId) === wake) this.wakes.delete(tvId);
+  }
+
+  stop() {
+    for (const tvId of [...this.wakes.keys()]) this.cancel(tvId);
+  }
+
+  async awake(tv, deadline) {
     while (Date.now() < deadline) {
       await delay(this.times.look);
-      if ((await this.ask(tv))?.screen_on) return;
+      if ((await this.ask(tv))?.screen_on) {
+        this.cancel(tv.id);
+        return;
+      }
     }
     const name = this.tvs.name(tv);
     throw new UserError(

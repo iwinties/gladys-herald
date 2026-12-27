@@ -42,7 +42,6 @@ test('Android turns its own screen on', async (t) => {
   assert.equal(tv.screenOn, true);
   tv.turn(false);
   assert.deepEqual((await run(wake())).outputs, { tv_count: 1, turned_on: 1 });
-  // A scene can so tell whether it is the one that turned the TV on.
   assert.deepEqual((await run(wake())).outputs, { tv_count: 1, turned_on: 0 });
   assert.equal(tv.sent('tv/media').length, 2);
   assert.deepEqual(packets(), []);
@@ -58,17 +57,149 @@ test('LG and Samsung are woken over the network, at the address they were seen a
     await until(() => packets().length === 3, 'the packets');
     assert.deepEqual(packets(), [MAC, MAC, MAC]);
     await tv.listen(port);
-    assert.deepEqual((await run(waking)).outputs, { tv_count: 1, turned_on: 1 });
+    // It did not answer: that is no proof that it was off.
+    assert.deepEqual((await run(waking)).outputs, { tv_count: 1, turned_on: 0 });
     assert.equal(tv.sent('tv/media').length, 0);
   }
 });
 
-test('a TV that answers with its screen off is woken too', async (t) => {
-  const { tv, learned, push, packets } = await added(t, 'webos');
+test('a TV that answers with its screen off is woken too, and counted', async (t) => {
+  const { app, tv, learned, push, wake, packets } = await added(t, 'webos');
   await learned();
   tv.turn(false);
   await run(push());
   assert.equal(packets()[0], MAC);
+  app.tvs.power.stop();
+  const before = packets().length;
+  const waking = wake();
+  await until(() => packets().length > before, 'the packets');
+  tv.turn(true);
+  assert.deepEqual((await run(waking)).outputs, { tv_count: 1, turned_on: 1 });
+});
+
+test('a TV never gets the address of another device', async (t) => {
+  const { app, fake, tv, pair, learned, device } = await added(t, 'webos');
+  await learned();
+  // This one sleeps, and the network gave its old address to a printer.
+  const asleep = await pair();
+  const mac = '64:00:00:00:00:01';
+  await app.store.update(asleep.id, { host: '192.0.2.9', mac });
+  app.tvs.power.searches.clear();
+  await app.store.update(tv.id, { mac: undefined });
+  await fake.poll(device);
+  await learned();
+  assert.equal(app.store.tvs.get(asleep.id).mac, mac);
+
+  // This one goes off during the search: who has its address now is not known.
+  const searched = Promise.withResolvers();
+  app.tvs.search = () => searched.promise;
+  await app.store.update(tv.id, { mac: undefined });
+  const learning = app.tvs.power.learn(tv, { edition: 'webos' });
+  assert.equal(app.store.tvs.get(tv.id).mac, undefined);
+  app.tvs.power.searches.clear();
+  const again = app.tvs.power.learn(tv, { edition: 'webos' });
+  await tv.close();
+  searched.resolve(fake.scanResults.ssdp);
+  await Promise.all([learning, again]);
+  assert.equal(app.store.tvs.get(tv.id).mac, undefined);
+});
+
+test('a TV paired by its name on the network is told to be paired by its address', async (t) => {
+  const { app, fake, tv, wake, known } = await added(t, 'webos', { source: '192.0.2.8' });
+  await run(fake.action('start_pairing', { address: `localhost:${tv.port}` }));
+  await run(fake.action('finish_pairing', { code: tv.code }));
+  app.tvs.power.searches.clear();
+  tv.turn(false);
+  assert.match((await wake()).error, /IPv4 address.*Pair TV 1 again.*Appairez à nouveau TV 1/);
+  await fake.poll(fake.discoveredDevices[0]);
+  assert.equal(app.tvs.power.searches.size, 0);
+  assert.equal(known(), undefined);
+});
+
+/** Two LG TVs that sleep, with addresses of their own. */
+async function asleep(t, times) {
+  const context = await added(t, 'webos', { times: { ...TIMES, ...times } });
+  const { app, fake, gladys, tv, pair, learned } = context;
+  await learned();
+  const other = await pair((it) => {
+    it.pro = true;
+  });
+  await until(() => app.store.tvs.get(other.id).mac, 'the address of the other TV');
+  const second = '64:00:00:00:00:02';
+  await app.store.update(other.id, { mac: second });
+  const device = fake.discoveredDevices.at(-1);
+  await fake.deviceCreated(device);
+  const id = gladys.externalIds('tv', other.id).feature('turn_on');
+  await Promise.all([tv.close(), other.close()]);
+  return {
+    ...context,
+    other,
+    second,
+    wakes: app.tvs.power.wakes,
+    pushOther: () => fake.setValue(device, { external_id: id }, 1),
+  };
+}
+
+test('the first packet of each TV goes before the second of another', async (t) => {
+  const { tv, other, second, wake, packets, wakes } = await asleep(t, { pace: 20 });
+  // Two scenes at the same time: they share the packets.
+  const waking = [wake(), wake()];
+  await until(() => packets().length === 6, 'the packets');
+  assert.deepEqual(new Set(packets().slice(0, 2)), new Set([MAC, second]));
+  assert.equal(packets().filter((mac) => mac === MAC).length, 3);
+  assert.equal(wakes.size, 0);
+  await Promise.all([tv, other].map((it) => it.listen(it.port)));
+  for (const it of waking) assert.equal((await run(it)).outputs.tv_count, 2);
+});
+
+test('a button answers in time while its packet waits for the one of another TV', async (t) => {
+  const { push, pushOther, packets, wakes } = await asleep(t, { pace: 60_000, answer: 20 });
+  await run(push());
+  await run(pushOther());
+  assert.deepEqual(packets(), [MAC]);
+  assert.equal(wakes.size, 2);
+});
+
+test('sends nothing more once the TV is on, unpaired or out of time', async (t) => {
+  const { app, fake, tv, other, wake, packets, wakes, deviceId } = await asleep(t, {
+    pace: 60_000,
+  });
+  const waking = wake({ tvs: [deviceId(tv)] });
+  await until(() => packets().length === 1, 'the first packet');
+  await tv.listen(tv.port);
+  await run(waking);
+  assert.equal(wakes.size, 0);
+
+  const lost = wake({ tvs: [deviceId(other)] });
+  await until(() => wakes.size, 'the other TV');
+  await run(fake.action('unpair_tv', { tv: deviceId(other) }));
+  assert.match((await lost).error, /no longer paired/);
+  assert.equal(wakes.size, 0);
+
+  tv.turn(false);
+  const stopped = wake();
+  await until(() => wakes.size, 'the TV');
+  app.tvs.power.stop();
+  assert.equal(wakes.size, 0);
+  tv.turn(true);
+  await run(stopped);
+});
+
+test('gives up at the first packet Gladys refuses, and when the TV had its time', async (t) => {
+  const { gladys, tv, wake, wakes, deviceId } = await asleep(t, { packets: Infinity, limit: 50 });
+  const send = gladys.wakeOnLan.bind(gladys);
+  const only = { tvs: [deviceId(tv)] };
+  assert.match((await wake(only)).error, /did not come on/);
+  await until(() => wakes.size === 0, 'the last packet');
+  let tries = 0;
+  gladys.wakeOnLan = async () => {
+    tries += 1;
+    throw new Error('refused');
+  };
+  assert.match((await wake(only)).error, /refused/);
+  assert.equal(wakes.size, 0);
+  assert.equal(tries, 1);
+  gladys.wakeOnLan = send;
 });
 
 test('says how to turn the TV on when its address is not known', async (t) => {
@@ -94,6 +225,30 @@ test('turning a TV on needs Herald Pro, even when the TV cannot say it', async (
   await tv.close();
   assert.match((await push()).error, /needs Herald Pro/);
   assert.deepEqual(packets(), []);
+});
+
+test('Herald Pro counts as long as it lasts, and as the TV last said', async (t) => {
+  const { app, tv, fake, device, learned, push, packets } = await added(t, 'tizen');
+  await learned();
+  tv.turn(false);
+  // Its owner turned Herald Pro off a moment ago.
+  tv.pro = false;
+  assert.match((await push()).error, /needs Herald Pro/);
+  tv.pro = true;
+  const asleepWith = async (seconds) => {
+    await tv.listen(tv.port);
+    tv.proExpiresAt = Date.now() / 1000 + seconds;
+    await fake.poll(device);
+    await tv.close();
+  };
+  await tv.close();
+  await asleepWith(3600);
+  await run(push());
+  assert.equal(packets()[0], MAC);
+  app.tvs.power.stop();
+  // The subscription ends while the TV is off.
+  await asleepWith(-1);
+  assert.match((await push()).error, /needs Herald Pro/);
 });
 
 test('the scene fails when the TV does not come on', async (t) => {
@@ -152,7 +307,7 @@ test('a notification says why it cannot turn a TV on', async (t) => {
 });
 
 test('one of two TVs that does not come on does not stop the scene', async (t) => {
-  const { pair, learned, wake } = await added(t, 'webos');
+  const { pair, learned, wake } = await added(t, 'webos', { times: { ...TIMES, limit: 50 } });
   await learned();
   const other = await pair((it) => {
     it.pro = true;

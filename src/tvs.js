@@ -9,7 +9,7 @@ import { SETTING_KEYS, abilities, featuresOf, readSettings, writeSetting } from 
 import { CLIENT_NAME, call, formatFingerprint, identify, parseAddress } from './herald.js';
 import { Streams } from './stream.js';
 import { Television } from './television.js';
-import { UserError } from './text.js';
+import { UserError, notPaired } from './text.js';
 import { WIDGET } from './widget.js';
 
 const logger = createLogger({ name: 'tvs' });
@@ -88,9 +88,7 @@ export class Tvs {
   async request(tvId, route, options = {}) {
     const { background = false, ...rest } = options;
     const tv = this.store.tvs.get(tvId);
-    if (!tv) {
-      throw new UserError('This TV is no longer paired.', "Cette TV n'est plus appairée.");
-    }
+    if (!tv) throw notPaired();
     try {
       return (await call(tv, route, rest)).result;
     } catch (error) {
@@ -212,6 +210,7 @@ export class Tvs {
       (error) => error.unpaired === true,
     );
     await this.store.delete(tv.id);
+    this.power.cancel(tv.id);
     await this.publish();
     return revoked
       ? { en: `${tv.name} is unpaired.`, fr: `${tv.name} n'est plus appairée.` }
@@ -259,12 +258,15 @@ export class Tvs {
 
   /** Remember what a TV can do. Resolves with whether it brought something new. */
   async learn(tvId, status, settings) {
-    const { can: known, edition, pro } = this.store.tvs.get(tvId) ?? {};
-    const can = abilities(known, status, settings);
-    const grown = can.length > (known?.length ?? 0);
-    const now = status ?? { edition, pro };
-    if (grown || edition !== now.edition || pro !== now.pro) {
-      await this.store.update(tvId, { can, edition: now.edition, pro: now.pro });
+    const known = this.store.tvs.get(tvId) ?? {};
+    const can = abilities(known.can, status, settings);
+    const grown = can.length > (known.can?.length ?? 0);
+    const { edition, pro, pro_expires_at } = status ?? known;
+    const changed = Object.entries({ edition, pro, pro_expires_at }).some(
+      ([key, value]) => known[key] !== value,
+    );
+    if (grown || changed) {
+      await this.store.update(tvId, { can, edition, pro, pro_expires_at });
     }
     return grown;
   }
@@ -418,7 +420,7 @@ export class Tvs {
     if (event.type === 'viewing.changed') await this.refresh(tv);
     if (event.type === 'settings.changed' && this.created(tv)) await this.readSettings(tv);
     if (event.type === 'license.changed') {
-      await this.store.update(tvId, { pro: event.pro });
+      await this.store.update(tvId, { pro: event.pro, pro_expires_at: event.expires_at });
       if (this.created(tv)) {
         this.pro.set(tvId, event.pro);
         await this.readThemes(tv);
@@ -473,9 +475,7 @@ export class Tvs {
   /** The user, or a scene, used a feature of a TV. */
   async setValue(device, feature, value) {
     const tv = this.findTv(device);
-    if (!tv) {
-      throw new UserError('This TV is no longer paired.', "Cette TV n'est plus appairée.");
-    }
+    if (!tv) throw notPaired();
     const key = Object.keys(this.setters).find(
       (it) => feature.external_id === this.ids(tv).feature(it),
     );

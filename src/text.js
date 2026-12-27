@@ -12,6 +12,9 @@ export class UserError extends Error {
   }
 }
 
+export const notPaired = () =>
+  new UserError('This TV is no longer paired.', "Cette TV n'est plus appairée.");
+
 /** Drop the fields left empty in the scene: the TV then applies its own style. */
 export const compact = (object) =>
   Object.fromEntries(

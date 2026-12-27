@@ -5018,8 +5018,8 @@
           "key": "turned_on",
           "type": "number",
           "label": {
-            "en": "Number of TVs turned on",
-            "fr": "Nombre de TV allumées"
+            "en": "Number of TVs seen off, then on",
+            "fr": "Nombre de TV vues éteintes, puis allumées"
           }
         }
       ]

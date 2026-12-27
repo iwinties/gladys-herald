@@ -170,6 +170,8 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room', ma
     screenOn: true,
     pro: false,
     proDeactivated: false,
+    // When a subscription ends, in seconds. A key for the home has no end.
+    proExpiresAt: undefined,
     // The only key this TV accepts.
     validKey: 'HRLD1.household.signature',
     categoryStyles: {},
@@ -471,6 +473,7 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room', ma
       settings_revision: tv.revision,
       pro: tv.pro,
       pro_deactivated: tv.proDeactivated,
+      ...(tv.proExpiresAt && { pro_expires_at: tv.proExpiresAt }),
       ...tv.about(),
     }),
     'POST license': ({ body }) => tv.activate(body.token),

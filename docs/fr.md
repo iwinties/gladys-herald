@@ -418,19 +418,24 @@ connaît moins : mettez-le à jour sur la TV, puis cliquez sur **Mettre à jour*
 
 Utilisez **Turn on** sur l'appareil, ou **Contrôler la TV** avec **Allumer** dans une scène.
 L'action de scène attend que l'écran soit allumé, une minute au maximum : l'action suivante
-est donc vue. Elle renvoie le **nombre de TV allumées** : 0 si elles l'étaient déjà. Elle
-nécessite Herald Pro.
+est donc vue. Elle nécessite Herald Pro.
 
 - **Android TV, Fire TV** : Herald allume lui-même l'écran. La TV doit encore répondre quand
   son écran est éteint.
-- **LG, Samsung** : Gladys envoie un paquet Wake-on-LAN. Il apprend seul l'adresse réseau de
-  la TV pendant qu'elle est allumée, en général dans les dix minutes après l'appairage.
-  Autorisez-le dans les réglages réseau de la TV, où il
-  s'appelle souvent **Allumer via Wi-Fi** sur LG et **Mise sous tension avec mobile** sur
-  Samsung. Gladys et la TV doivent être sur le même
-  réseau.
+- **LG, Samsung** : Gladys envoie un paquet Wake-on-LAN. Dans les réglages réseau de la TV,
+  autorisez le réseau ou un téléphone à l'allumer. Le nom de ce réglage dépend du modèle :
+  souvent **Allumer via Wi-Fi** sur LG, **Mise sous tension avec mobile** sur Samsung. Gladys et
+  la TV doivent être sur le même réseau.
+- Gladys apprend seul à réveiller une TV LG ou Samsung, pendant qu'elle est allumée, en général
+  dans les dix minutes après l'appairage. La TV doit être appairée par son adresse IPv4, comme
+  `192.168.1.20` : une TV appairée par un nom ou une adresse IPv6 doit l'être à nouveau.
 - Herald doit démarrer avec la TV. Sur une TV LG en mode développeur, il ne le fait pas, et
   l'action échoue alors même si la TV s'est allumée.
+
+L'action renvoie **Nombre de TV vues éteintes, puis allumées**. Elle ne compte qu'une TV qui a
+dit elle-même que son écran était éteint. Une TV LG ou Samsung en veille ne dit souvent rien :
+elle n'est donc pas comptée. N'éteignez pas une TV à cause de ce nombre : quelqu'un a pu
+commencer à regarder.
 
 **Pour une notification**, choisissez la priorité **Critique, et allumer l'écran** dans
 **Afficher une notification sur la TV**. Pro n'est pas nécessaire. Une TV déjà allumée
@@ -578,7 +583,7 @@ façon :
 Saisissez le nom comme la liste **App** de l'[appareil TV](#lappareil-tv) l'affiche. Samsung ne
 dit pas quelle application est ouverte.
 
-### La TV allumée pour un message, puis éteinte
+### La TV allumée pour un message
 
 1. Action **Contrôler la TV** (Pro) :
    - **TV** : une seule TV
@@ -586,11 +591,9 @@ dit pas quelle application est ouverte.
 2. Action **Afficher une notification sur la TV**, sur la même TV :
    - **Titre** : `Sortir les poubelles ce soir`
    - **Catégorie** : **Rappel**
-3. Action **Attendre**, 1 minute.
-4. Action **Condition sur variables** : **Nombre de TV allumées**, égal, 1. La scène s'arrête
-   ici si la TV était déjà allumée.
-5. Éteignez la TV avec l'intégration de sa marque dans Gladys, ou avec une télécommande
-   infrarouge. Herald [ne peut pas le faire](#allumer-la-tv).
+
+La TV reste ensuite allumée : Gladys ne peut pas savoir si quelqu'un a commencé à regarder.
+Laissez l'arrêt automatique de la TV s'en charger.
 
 ## En cas de problème
 

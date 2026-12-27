@@ -64,7 +64,10 @@ export function createApp(gladys, { dataDirectory = '/data', lookUpTheme, times 
   gladys.on('connected', () =>
     tvs.publish().catch((error) => logger.error('The TVs could not be published', error)),
   );
-  gladys.handleShutdown(() => tvs.streams.close());
+  gladys.handleShutdown(() => {
+    power.stop();
+    tvs.streams.close();
+  });
 
   return { store, tvs, scenes, themes, license, cameraTest, actions, start: () => store.load() };
 }

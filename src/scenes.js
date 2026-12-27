@@ -511,8 +511,8 @@ export class Scenes {
       return { ...sent, turned_on: 0 };
     }
     // Finished once the TVs show something, so that the next action of the scene is seen.
-    const wereOn = await this.each(fields.tvs, (tv) => this.tvs.power.turnOn(tv, { wait: true }));
-    return { tv_count: wereOn.length, turned_on: wereOn.filter((wasOn) => !wasOn).length };
+    const wereOff = await this.each(fields.tvs, (tv) => this.tvs.power.turnOn(tv, { wait: true }));
+    return { tv_count: wereOff.length, turned_on: wereOff.filter(Boolean).length };
   }
 
   async send(fields, route, options) {

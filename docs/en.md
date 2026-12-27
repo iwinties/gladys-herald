@@ -388,17 +388,24 @@ update it on the TV, then click **Update** in the **Discovery** tab.
 ### Turn the TV on
 
 **Turn on** on the device, or **Control the TV** with **Turn on** in a scene. The scene
-action waits until the screen is on, up to a minute, so the next action is seen. It
-returns the **number of TVs turned on**: 0 when they were on already. It needs Herald Pro.
+action waits until the screen is on, up to a minute, so the next action is seen. It needs
+Herald Pro.
 
 - **Android TV, Fire TV**: Herald turns the screen on itself. The TV must still answer while
   its screen is off.
-- **LG, Samsung**: Gladys sends a Wake-on-LAN packet. It learns the network address of the
-  TV by itself while the TV is on, usually within ten minutes of pairing. Allow it in the network
-  settings of the TV, where it is often named **Turn on via Wi-Fi** on LG and **Power On with
-  Mobile** on Samsung. Gladys and the TV must be on the same network.
+- **LG, Samsung**: Gladys sends a Wake-on-LAN packet. In the network settings of the TV, let
+  the network or a phone turn the TV on. The name of that setting depends on the model: often
+  **Turn on via Wi-Fi** on LG, **Power On with Mobile** on Samsung. Gladys and the TV must be on
+  the same network.
+- Gladys learns by itself how to wake an LG or Samsung TV, while the TV is on, usually within
+  ten minutes of pairing. The TV must be paired by its IPv4 address, such as `192.168.1.20`:
+  one paired by a name or an IPv6 address has to be paired again.
 - Herald must start with the TV. On an LG TV in Developer Mode it does not, and the action
   then fails although the TV came on.
+
+The action returns **Number of TVs seen off, then on**. It only counts a TV that said itself
+that its screen was off. An LG or Samsung TV that sleeps often says nothing, so it is not
+counted. Do not turn a TV off because of this number: someone may have started to watch.
 
 **For a notification**, choose the priority **Critical, and turn the screen on** in **Show a
 notification on TV**. This needs no Pro. A TV that is on just shows it. An Android TV or a
@@ -539,7 +546,7 @@ The tile changes once the light has changed: the first scene does it. In the sam
 Type the name as the **App** list of the [TV device](#the-tv-device) shows it. Samsung does not
 tell which app is open.
 
-### The TV on for a message, then off
+### The TV on for a message
 
 1. Action **Control the TV** (Pro):
    - **TVs**: one TV
@@ -547,11 +554,9 @@ tell which app is open.
 2. Action **Show a notification on TV**, on the same TV:
    - **Title**: `The bins go out tonight`
    - **Category**: **Reminder**
-3. Action **Wait**, 1 minute.
-4. Action **Condition on variables**: **Number of TVs turned on**, equal, 1. The scene stops
-   here if the TV was on already.
-5. Turn the TV off with the integration of its brand in Gladys, or with an infrared remote.
-   Herald [cannot do it](#turn-the-tv-on).
+
+The TV stays on afterwards: Gladys cannot know whether someone started to watch. Leave it to
+the sleep timer of the TV.
 
 ## Problems
 

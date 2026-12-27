@@ -3,7 +3,7 @@
 
 import { WIDGET_COLORS } from '@gladysassistant/integration-sdk';
 import { text } from './cameras.js';
-import { UserError } from './text.js';
+import { UserError, notPaired } from './text.js';
 import { CATEGORIES } from './themes.js';
 
 export const WIDGET = 'message';
@@ -274,7 +274,7 @@ export class Widget {
     const [tvId, id] = String(values.look ?? '').split('/');
     if (!id) throw new UserError('Choose a theme.', 'Choisissez un thème.');
     const tv = this.tvs.store.tvs.get(tvId);
-    if (!tv) throw new UserError('This TV is no longer paired.', "Cette TV n'est plus appairée.");
+    if (!tv) throw notPaired();
     const { name, categories } = await this.themes.remove(tv, id);
     const tvName = this.tvs.name(tv);
     const list = (language) => categories.map(({ label }) => label[language]).join(', ');
