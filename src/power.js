@@ -49,6 +49,7 @@ export class Power {
     // The TVs being turned on: what is left to send to each.
     this.wakes = new Map();
     this.sending = false;
+    this.stopped = false;
   }
 
   // --- Finding the address ----------------------------------------------------
@@ -108,6 +109,13 @@ export class Power {
     }
   }
 
+  /** The same, and what it says of Herald Pro counts from now on, also for what is on its way. */
+  async askAgain(tv) {
+    const status = await this.ask(tv);
+    if (status && (await this.tvs.learn(tv.id, status))) await this.tvs.publish();
+    return status;
+  }
+
   /**
    * Turn a TV on, and with `wait` resolve once its screen is on and Herald answers. It needs
    * Pro, unless it is to show a card. Resolves with whether the TV itself said that it was off:
@@ -115,10 +123,10 @@ export class Power {
    */
   async turnOn(tv, { wait = false, card = false } = {}) {
     const deadline = Date.now() + this.times.limit;
-    const status = await this.ask(tv);
+    const status = await this.askAgain(tv);
     if (status?.screen_on) return false;
     if (NEEDS_PACKET.includes(this.store.tvs.get(tv.id)?.edition)) {
-      const first = this.wake(tv, { card, deadline, status });
+      const first = this.wake(tv, { card, deadline });
       await Promise.race([first, delay(this.times.answer, undefined, { ref: false })]);
     } else {
       await this.tvs.request(tv.id, 'tv/media', { body: { command: 'wake' } });
@@ -150,13 +158,15 @@ export class Power {
 
   /**
    * Send packets to a TV until it is on. Resolves once the first one left. Two scenes that wake
-   * the same TV share them. `status` is what the TV just said, if it did.
+   * the same TV share them.
    */
-  wake(tv, { card, deadline, status }) {
+  wake(tv, { card, deadline }) {
+    // The TV answered after the integration was told to stop.
+    if (this.stopped) throw new UserError('Herald is stopping.', "Herald s'arrête.");
     const known = this.store.tvs.get(tv.id);
     const name = this.tvs.name(tv);
     // A TV that sleeps cannot refuse: this is the answer it would give.
-    if (!card && !(status ? status.pro === true : stillPro(known))) throw proNeeded();
+    if (!card && !stillPro(known)) throw proNeeded();
     const mac = this.addressOf(tv.id);
     if (!mac) {
       throw isIPv4(known.host)
@@ -172,10 +182,11 @@ export class Power {
     const running = this.wakes.get(tv.id);
     if (running) {
       running.deadline = Math.max(running.deadline, deadline);
+      running.card ||= card;
       return running.first.promise;
     }
     const first = Promise.withResolvers();
-    this.wakes.set(tv.id, { mac, deadline, first, sent: 0 });
+    this.wakes.set(tv.id, { mac, deadline, card, first, sent: 0 });
     this.send();
     return first.promise;
   }
@@ -187,6 +198,12 @@ export class Power {
     while (this.wakes.size > 0) {
       const [[tvId, wake]] = [...this.wakes].sort(([, a], [, b]) => a.sent - b.sent);
       if (Date.now() >= wake.deadline) {
+        this.cancel(tvId, wake);
+        continue;
+      }
+      // The TV may have said meanwhile that it has no Herald Pro any more. A card needs none.
+      if (!wake.card && !stillPro(this.store.tvs.get(tvId))) {
+        wake.first.reject(proNeeded());
         this.cancel(tvId, wake);
         continue;
       }
@@ -214,13 +231,22 @@ export class Power {
   }
 
   stop() {
+    this.stopped = true;
     for (const tvId of [...this.wakes.keys()]) this.cancel(tvId);
   }
 
   async awake(tv, deadline) {
     while (Date.now() < deadline) {
       await delay(this.times.look);
-      if ((await this.ask(tv))?.screen_on) {
+      let status;
+      try {
+        status = await this.askAgain(tv);
+      } catch (error) {
+        // It answers, but not to Gladys any more: more packets would be of no use.
+        this.cancel(tv.id);
+        throw error;
+      }
+      if (status?.screen_on) {
         this.cancel(tv.id);
         return;
       }

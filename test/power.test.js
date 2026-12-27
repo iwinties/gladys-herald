@@ -69,7 +69,7 @@ test('a TV that answers with its screen off is woken too, and counted', async (t
   tv.turn(false);
   await run(push());
   assert.equal(packets()[0], MAC);
-  app.tvs.power.stop();
+  app.tvs.power.cancel(tv.id);
   const before = packets().length;
   const waking = wake();
   await until(() => packets().length > before, 'the packets');
@@ -205,13 +205,66 @@ test('sends nothing more once the TV is on, unpaired or out of time', async (t) 
   assert.match((await lost).error, /no longer paired/);
   assert.equal(wakes.size, 0);
 
+  // Gladys was removed on the TV: it answers, and refuses.
   tv.turn(false);
+  const refused = wake();
+  await until(() => wakes.size, 'the TV');
+  const tokens = [...tv.tokens];
+  tv.tokens.clear();
+  assert.match((await refused).error, /no longer accepts Gladys/);
+  assert.equal(wakes.size, 0);
+  for (const token of tokens) tv.tokens.add(token);
+
   const stopped = wake();
   await until(() => wakes.size, 'the TV');
+  // This one has no answer of the TV yet when everything stops.
+  const answered = Promise.withResolvers();
+  tv.hold.status = answered.promise;
+  const asked = tv.sent('status').length;
+  const late = wake();
+  await until(() => tv.sent('status').length > asked, 'the question');
   app.tvs.power.stop();
   assert.equal(wakes.size, 0);
+  const before = packets().length;
+  answered.resolve();
+  assert.match((await late).error, /Herald is stopping.*Herald s'arrête/);
+  assert.equal(wakes.size, 0);
+  assert.equal(packets().length, before);
   tv.turn(true);
   await run(stopped);
+});
+
+test('a TV that says it has no Pro any more gets no more packets, except for a card', async (t) => {
+  for (const [card, expected] of [
+    [false, 1],
+    [true, 3],
+  ]) {
+    const context = await added(t, 'webos', { times: { ...TIMES, answer: 1 } });
+    const { app, fake, gladys, tv, learned, wake } = context;
+    await learned();
+    const { port } = tv;
+    await tv.close();
+    const sent = Promise.withResolvers();
+    let packets = 0;
+    gladys.wakeOnLan = () => {
+      packets += 1;
+      return sent.promise;
+    };
+    const waking = [wake()];
+    await until(() => packets === 1, 'the first packet');
+    const alarm = { title: 'Water', priority: 'critical_on' };
+    if (card) waking.push(fake.sceneAction('show_notification', alarm));
+    tv.pro = false;
+    tv.screenOn = false;
+    await tv.listen(port);
+    await until(() => app.store.tvs.get(tv.id).pro === false, 'what the TV says');
+    if (card) await until(() => app.tvs.power.wakes.get(tv.id)?.card, 'the card');
+    sent.resolve();
+    await until(() => app.tvs.power.wakes.size === 0, 'the last packet');
+    assert.equal(packets, expected);
+    tv.turn(true);
+    await Promise.all(waking.map(run));
+  }
 });
 
 test('gives up at the first packet Gladys refuses, and when the TV had its time', async (t) => {
@@ -257,12 +310,17 @@ test('turning a TV on needs Herald Pro, even when the TV cannot say it', async (
 });
 
 test('Herald Pro counts as long as it lasts, and as the TV last said', async (t) => {
-  const { app, tv, fake, device, learned, push, packets } = await added(t, 'tizen');
+  const times = { ...TIMES, pace: 60_000 };
+  const { app, tv, fake, device, learned, push, packets } = await added(t, 'tizen', { times });
   await learned();
   tv.turn(false);
   // Its owner turned Herald Pro off a moment ago.
   tv.pro = false;
   assert.match((await push()).error, /needs Herald Pro/);
+  // It says nothing any more: what it said last still counts.
+  await tv.close();
+  assert.match((await push()).error, /needs Herald Pro/);
+  assert.deepEqual(packets(), []);
   tv.pro = true;
   const asleepWith = async (seconds) => {
     await tv.listen(tv.port);
@@ -270,14 +328,20 @@ test('Herald Pro counts as long as it lasts, and as the TV last said', async (t)
     await fake.poll(device);
     await tv.close();
   };
-  await tv.close();
   await asleepWith(3600);
   await run(push());
   assert.equal(packets()[0], MAC);
-  app.tvs.power.stop();
+  app.tvs.power.cancel(tv.id);
   // The subscription ends while the TV is off.
   await asleepWith(-1);
   assert.match((await push()).error, /needs Herald Pro/);
+  // Also while a card, which needs none, turns it on.
+  const card = fake.sceneAction('show_notification', { title: 'Water', priority: 'critical_on' });
+  await until(() => app.tvs.power.wakes.has(tv.id), 'the card');
+  assert.match((await push()).error, /needs Herald Pro/);
+  await tv.listen(tv.port);
+  tv.turn(true);
+  await run(card);
 });
 
 test('the scene fails when the TV does not come on', async (t) => {
