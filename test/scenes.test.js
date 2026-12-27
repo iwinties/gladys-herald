@@ -261,8 +261,9 @@ test('stops waiting when nobody can answer any more', async (t) => {
 
 test('gives up at the end of the wait and removes the question', async (t) => {
   const { fake, tv, stream } = await setup(t);
+  // No TV shows a card for a shorter time.
   const { outputs } = await run(
-    fake.sceneAction('ask', { question: 'Q', answer_1: 'Yes', wait: 1 }),
+    fake.sceneAction('ask', { question: 'Q', answer_1: 'Yes', wait: 3 }),
   );
   assert.equal(outputs.answer_number, 0);
   await until(() => tv.cards.size === 0, 'the question to close');

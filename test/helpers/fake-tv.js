@@ -86,6 +86,8 @@ const among =
   (value) =>
     choices.includes(value);
 const whole = (max) => (value) => Number.isInteger(value) && value >= 0 && value <= max;
+// Until someone closes it, or from three seconds to an hour.
+const stays = (value) => value === 0 || (value >= 3 && whole(3600)(value));
 // What Herald takes for each field of a status. It ignores the fields it does not know.
 const CHIP = {
   text: (value) => value === '' || line(value),
@@ -281,7 +283,7 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room', ma
   };
   // What a TV answers to the sound of a card: it shows the card, whatever it says of the sound.
   tv.cardRefusal = ({ buttons = [], web, announce, style = {} }) => {
-    if (style.duration !== undefined && !whole(3600)(style.duration)) return [400, 'bad style'];
+    if (style.duration !== undefined && !stays(style.duration)) return [400, 'bad style'];
     if (web) {
       const { url, height = 120, zoom = 50, ...unknown } = web;
       const sizes = whole(900)(height) && height >= 120 && whole(200)(zoom) && zoom >= 50;
@@ -318,7 +320,7 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room', ma
       return [400, 'bad monitor'];
     }
     if (streams.length < 1 || streams.length > 16) return [400, 'bad streams'];
-    if (style.duration !== undefined && !whole(3600)(style.duration)) return [400, 'bad style'];
+    if (style.duration !== undefined && !stays(style.duration)) return [400, 'bad style'];
     if (tv.pro) return undefined;
     if (mode === 'rotate') return [402, 'Herald Pro required for automatic camera rotation'];
     if (interval) return [402, 'Herald Pro required for automatic wall paging'];
@@ -392,7 +394,7 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room', ma
     if ('icon' in style && style.icon !== null && !ICONS.includes(style.icon)) {
       return [400, 'bad settings'];
     }
-    if ('duration' in style && style.duration !== null && !Number.isInteger(style.duration)) {
+    if ('duration' in style && style.duration !== null && !stays(style.duration)) {
       return [400, 'bad settings'];
     }
     const merged = { ...tv.categoryStyles[id], ...style };

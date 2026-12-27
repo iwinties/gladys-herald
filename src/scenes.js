@@ -15,6 +15,8 @@ const CARD_PREFIX = 'gladys_';
 const MAX_LABEL = 24;
 // Where a TV cuts a title: the triggers then tell the title that was on the screen.
 const MAX_TITLE = 120;
+// How long a TV shows a card at least, in seconds.
+const SHORTEST = 3;
 // For one view with several cameras.
 const MAX_CAMERAS = 16;
 
@@ -67,6 +69,13 @@ function checkNumbers(action, fields) {
       throw new UserError(
         `${label.en} is ${value}. Enter a whole number.`,
         `${label.fr} vaut ${value}. Saisissez un nombre entier.`,
+      );
+    }
+    // A form only knows one lowest value, and here that is 0: until someone closes the card.
+    if (key === 'duration' && value > 0 && value < SHORTEST) {
+      throw new UserError(
+        `${label.en} is ${value}. Enter 0, or at least ${SHORTEST}.`,
+        `${label.fr} vaut ${value}. Saisissez 0, ou au moins ${SHORTEST}.`,
       );
     }
   }

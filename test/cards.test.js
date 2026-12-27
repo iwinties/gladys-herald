@@ -210,6 +210,12 @@ test('a number a TV would refuse names its field, before any TV is asked', async
   const { fake, tv } = await added(t, 'android');
   await run(fake.action('save_camera', { name: 'Gate', address: 'rtsp://192.0.2.1/1' }));
   const page = { url: 'https://example.com' };
+  // The three actions that ask how long.
+  const views = [
+    ['show_camera', { camera: 'Gate' }],
+    ['show_many_cameras', {}],
+    ['show_web_page', page],
+  ];
   tv.requests.length = 0;
   for (const [action, fields, label] of [
     ['show_camera', { camera: 'Gate', duration: 5.5 }, /^Duration \(s\) is 5\.5.*Durée \(s\)/],
@@ -220,10 +226,23 @@ test('a number a TV would refuse names its field, before any TV is asked', async
     ['speak_notification', { title: 'Hi', volume: 33.3 }, /^Volume/],
     ['speak', { text: 'Hi', volume: 33.3 }, /^Volume/],
     ['ask', { question: 'Q', answer_1: 'A', wait: 7.5 }, /^Wait/],
+    ...views.flatMap(([action, fields]) =>
+      [1, 2].map((duration) => [
+        action,
+        { ...fields, duration },
+        /^Duration \(s\) is [12]\. Enter 0, or.*Durée \(s\) vaut [12]\. Saisissez 0, ou/,
+      ]),
+    ),
   ]) {
     assert.match((await fake.sceneAction(action, fields)).error, label, action);
   }
   assert.equal(tv.requests.filter(({ route }) => !route.startsWith('events')).length, 0);
+  for (const [action, fields] of views) {
+    for (const duration of [0, 3]) {
+      await run(fake.sceneAction(action, { ...fields, duration }));
+      assert.equal([...tv.cards.values()].at(-1).style.duration, duration);
+    }
+  }
   // Minutes become seconds.
   await run(fake.sceneAction('set_status', { name: 'a', text: 'b', expires: 0.5 }));
   assert.equal([...tv.chips.values()][0].expires, 30);
