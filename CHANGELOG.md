@@ -8,14 +8,23 @@
 **Category** took its place. Your scenes keep running, but **the duration they had is not sent
 any more**:
 
-- The notification stays as long as its category says on the TV: 10 seconds in General, which is
-  the category of a scene that names none.
+- The notification stays as long as its category says on the TV. Without a category, it is in
+  General: 10 seconds, unless you changed it on the TV.
 - One that was set to stay until it is dismissed (duration 0) now leaves by itself.
 
-To get the old behavior back, choose a **Category** in the action, then give that category the
-duration with **Edit a category** in the Configuration tab: from 5 seconds to 5 minutes, or
-**Until it is dismissed**. The category **Alarm** already stays until it is dismissed. Cameras
-and questions keep their own duration.
+To choose the duration again, choose a **Category** in the action, then give that category a
+duration with **Edit a category** in the Configuration tab:
+
+- This form has fixed steps, from 5 seconds to 5 minutes. Herald itself takes any whole number
+  from 3 to 3600 seconds, and 0. For a duration between the steps, or a longer one, look in the
+  settings of Herald on the TV: Android TV and Fire TV offer more steps there, up to an hour.
+- The duration is the one of the category: it also changes what else shows in it, such as the
+  messages of Home Assistant.
+- **Alarm** stays without a duration of its own. It still leaves when someone dismisses it, when
+  another notification takes its place, or at the limit of the TV for what stays: one hour, unless
+  you changed it. **Until it is dismissed** has the same limit.
+
+Cameras, questions and web pages have a duration of their own.
 
 ### Added
 
@@ -58,8 +67,10 @@ and questions keep their own duration.
 - **Control playback on TV** is now named **Control the TV**.
 - **Remove a status from TV** also removes Quick Controls, and is named after both.
 - A refusal for Herald Pro now says where to activate it.
-- A number with decimals, where a TV takes none, is refused with the name of its field.
-- A title of more than 120 characters is cut in the triggers as it is on the TV.
+- A number with decimals, where a TV takes none, is refused with the name of its field. So is a
+  duration of 1 or 2 seconds.
+- The **Title** that the triggers give is cut at 120 characters, as it is on the TV.
+- A message of the widget is never read aloud, even when the TV reads its category aloud.
 - Errors and logs only repeat the messages of Herald that the integration knows.
 
 The limits named in the forms and the guides are those of Herald Free today. A TV that has had

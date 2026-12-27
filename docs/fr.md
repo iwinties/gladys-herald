@@ -70,11 +70,10 @@ liste que ceux-là. Voir [plus bas](#supprimer-un-thème).
 Les [recettes](#recettes) montrent des scènes complètes, champ par champ.
 
 Une notification reste aussi longtemps que sa [catégorie](#catégories) le dit : 10 secondes
-dans Général. Jusqu'à la version 0.2.0, l'action avait sa propre **Durée**. Une scène qui
-l'utilisait fonctionne toujours, mais sa durée n'est plus envoyée. Pour la retrouver, choisissez
-une **Catégorie** dans l'action et donnez cette durée à la catégorie avec **Modifier une
-catégorie**, dans l'onglet **Configuration**. Elle va jusqu'à 5 minutes, ou **Jusqu'à sa
-fermeture**.
+dans Général, sauf si vous l'avez changé sur la TV. Jusqu'à la version 0.2.0, l'action avait sa
+propre **Durée**. Une scène qui l'utilisait fonctionne toujours, mais sa durée n'est plus
+envoyée. Pour la choisir à nouveau, choisissez une **Catégorie** dans l'action et donnez [une
+durée à cette catégorie](#combien-de-temps-reste-une-catégorie).
 
 La **Priorité** nommée **Critique** est réservée à ce qui doit être vu. Elle passe outre Ne pas
 déranger et les règles de nuit de la TV, s'affiche par-dessus toute application et tout film, et
@@ -115,7 +114,8 @@ utilisez alors **Parler sur une enceinte**, une action de Gladys, avec le
 
 - La TV ouvre la page elle-même, sans vos identifiants. Le tableau de bord de Gladys demande
   une connexion : il ne s'y affiche donc pas. Ne mettez jamais de mot de passe dans l'adresse.
-- La page reste 30 secondes. Dans **Durée**, 0 la garde jusqu'à ce que quelqu'un la ferme.
+- La page reste 30 secondes. Dans **Durée**, 0 la garde jusqu'à ce que quelqu'un la ferme, dans
+  [la limite de la TV](#combien-de-temps-reste-une-catégorie).
 - Une page qui remplit la fenêtre n'a pas de hauteur propre : saisissez **Hauteur**.
 - Il faut une version récente de Herald sur la TV, et une TV dont Herald peut utiliser le
   navigateur.
@@ -214,7 +214,8 @@ cela sans lui. Le nombre de caméras fluides dépend de la TV et de la taille de
 vidéo : utilisez le petit flux de chaque caméra, si elle en a un.
 
 Les caméras restent jusqu'à ce que quelqu'un les ferme, qu'une scène le fasse avec **Fermer les
-notifications de la TV**, ou que **Durée** soit écoulée.
+notifications de la TV**, ou que **Durée** soit écoulée. Sans durée, elles partent aussi à
+[la limite de la TV](#combien-de-temps-reste-une-catégorie).
 
 **Lancer une ronde de caméras sur la TV** concerne les rondes créées dans Herald sur la TV, avec
 les caméras qui y sont enregistrées. Gladys ne peut pas en créer. Les rondes de Home Assistant
@@ -275,8 +276,8 @@ couleur, sa durée, sa position, sa taille et son son.
 - **Changer le thème** dans le widget donne son thème à une catégorie : choisissez la
   catégorie sous **Pour**.
 - Une notification reste aussi longtemps que sa catégorie le dit : 10 secondes dans Général,
-  30 pour Sonnette, et jusqu'à sa fermeture pour Alarme, sauf si vous l'avez changé. Une
-  question, une caméra, plusieurs caméras et une page web ont leur propre durée.
+  30 pour Sonnette, et jusqu'à une heure pour Alarme, sauf si vous l'avez changé. Une question,
+  une caméra, plusieurs caméras et une page web ont leur propre durée.
 - Une **Icône** ou une **Position** choisie dans une scène l'emporte sur celles de la
   catégorie.
 
@@ -293,6 +294,17 @@ sur toutes les TV : une catégorie veut alors dire la même chose dans chaque pi
 
 Herald sur la TV offre plus de choix, comme n'importe quelle couleur ou un emoji en guise
 d'icône. Le bouton les affiche tels que la TV les nomme.
+
+#### Combien de temps reste une catégorie
+
+**Durée**, dans **Modifier une catégorie**, a des valeurs fixes, de 5 secondes à 5 minutes.
+Herald lui-même accepte tout nombre entier de 3 à 3600 secondes, et 0. Les réglages de Herald sur
+une Android TV ou une Fire TV ont plus de valeurs, jusqu'à une heure. La durée est celle de la
+catégorie : elle compte aussi pour ce que d'autres y affichent, comme Home Assistant.
+
+**Jusqu'à sa fermeture**, comme une durée de 0, garde une limite : la TV ferme ce qui reste après
+une heure, sauf si vous l'avez changé dans Herald. Une notification Alarme part aussi quand une
+autre prend sa place.
 
 ### Importer un thème depuis Design Studio
 
@@ -670,8 +682,9 @@ Laissez l'arrêt automatique de la TV s'en charger.
   sur la TV, puis utilisez **Tester une caméra** pour lire la raison.
 - **La caméra est vide** : la variable doit se terminer par `last_value_string`.
 - **Ma notification disparaît plus tôt depuis la mise à jour** : sa scène avait une **Durée**, que
-  l'action n'a plus. Sa [catégorie](#catégories) en décide maintenant. Choisissez-en une qui
-  reste plus longtemps, comme **Alarme**, ou changez sa durée avec **Modifier une catégorie**.
+  l'action n'a plus. Sa [catégorie](#combien-de-temps-reste-une-catégorie) en décide maintenant.
+  Choisissez-en une qui reste plus longtemps, comme **Alarme**, ou changez sa durée avec
+  **Modifier une catégorie**.
 - **Cette option nécessite Herald Pro** : voir [Herald Pro](#herald-pro).
 - **La TV n'accepte pas cette clé** : copiez à nouveau la clé de foyer, depuis la page ou
   l'e-mail de votre achat. Elle commence par `HRLD1.` et contient deux points.

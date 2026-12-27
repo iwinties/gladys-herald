@@ -66,11 +66,10 @@ those only. See [below](#delete-a-theme).
 
 The [recipes](#recipes) show complete scenes, field by field.
 
-A notification stays as long as its [category](#categories) says: 10 seconds in General. Until
-version 0.2.0, the action had a **Duration** of its own. A scene that used it still works, but
-its duration is not sent any more. To get it back, choose a **Category** in the action and give
-that category the duration with **Edit a category** in the **Configuration** tab. It goes up to
-5 minutes, or **Until it is dismissed**.
+A notification stays as long as its [category](#categories) says: 10 seconds in General, unless
+you changed it on the TV. Until version 0.2.0, the action had a **Duration** of its own. A scene
+that used it still works, but its duration is not sent any more. To choose it again, choose a
+**Category** in the action and give [that category a duration](#how-long-a-category-stays).
 
 The **Priority** called **Critical** is for what must be seen. It passes Do Not Disturb and the
 night rules of the TV, shows over any app and film, and also when this TV hides the category.
@@ -107,7 +106,8 @@ The voice is the one of the TV, in the language set there. Some TVs have none: t
 
 - The TV opens the page itself, without your sign-ins. The dashboard of Gladys asks for a
   sign-in, so it does not show there. Never put a password in the address.
-- The page stays 30 seconds. In **Duration**, 0 keeps it until someone dismisses it.
+- The page stays 30 seconds. In **Duration**, 0 keeps it until someone dismisses it, up to
+  [the limit of the TV](#how-long-a-category-stays).
 - A page that fills the window has no height of its own: set **Height**.
 - It needs a recent Herald on the TV, and a TV with a browser that Herald can use.
 
@@ -199,7 +199,8 @@ How many cameras play smoothly depends on the TV and on the size of their video:
 stream of each camera, if it has one.
 
 The cameras stay until someone dismisses them, a scene does it with **Dismiss TV
-notifications**, or **Duration** is over.
+notifications**, or **Duration** is over. Without a duration, they also leave at
+[the limit of the TV](#how-long-a-category-stays).
 
 **Run a camera tour on TV** is for the tours made in Herald on the TV, under **Camera tours**,
 with the cameras saved there. Gladys cannot make one. Tours made in Home Assistant are not in
@@ -257,8 +258,8 @@ duration, position, size and sound.
 - **Change the theme** in the widget gives a category its theme: pick the category under
   **For**.
 - A notification stays as long as its category says: 10 seconds in General, 30 for Doorbell,
-  and until it is dismissed for Alarm, unless you changed it. A question, a camera, several
-  cameras and a web page have a duration of their own.
+  and up to an hour for Alarm, unless you changed it. A question, a camera, several cameras and
+  a web page have a duration of their own.
 - An **Icon** or a **Position** chosen in a scene wins over those of the category.
 
 **Edit a category** in the **Configuration** tab changes the icon, the color, the duration,
@@ -273,6 +274,17 @@ TV, so that a category means the same in every room.
 
 Herald on the TV offers more choices, such as any color or an emoji as icon. The button
 shows them as the TV names them.
+
+#### How long a category stays
+
+**Duration** in **Edit a category** has fixed steps, from 5 seconds to 5 minutes. Herald itself
+takes any whole number from 3 to 3600 seconds, and 0. The settings of Herald on an Android TV or
+a Fire TV have more steps, up to an hour. The duration is the one of the category: it also counts
+for what others show in it, such as Home Assistant.
+
+**Until it is dismissed**, and a duration of 0, still have a limit: the TV closes what stays after
+one hour, unless you changed that in Herald. An Alarm notification also leaves when another one
+takes its place.
 
 ### Import a theme from Design Studio
 
@@ -625,8 +637,8 @@ the sleep timer of the TV.
   then use **Test a camera** to read the reason.
 - **The camera is empty**: the variable must end with `last_value_string`.
 - **My notification disappears sooner since the update**: its scene had a **Duration**, which
-  the action no longer has. Its [category](#categories) now decides. Choose one that stays
-  longer, such as **Alarm**, or change its duration with **Edit a category**.
+  the action no longer has. Its [category](#how-long-a-category-stays) now decides. Choose one
+  that stays longer, such as **Alarm**, or change its duration with **Edit a category**.
 - **This needs Herald Pro**: see [Herald Pro](#herald-pro).
 - **The TV does not accept this key**: copy the household key again, from the page or the
   e-mail of your purchase. It starts with `HRLD1.` and has two dots.

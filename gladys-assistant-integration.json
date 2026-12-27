@@ -629,6 +629,10 @@
             "en": "Duration",
             "fr": "Durée"
           },
+          "description": {
+            "en": "What stays until it is dismissed still has the limit of the TV: one hour unless changed.",
+            "fr": "Ce qui reste jusqu'à sa fermeture garde la limite de la TV : une heure sauf réglage différent."
+          },
           "options": [
             {
               "value": "5",
@@ -1616,8 +1620,8 @@
             "fr": "Catégorie"
           },
           "description": {
-            "en": "The notification takes the theme, the color and the duration this category has on the TV: General stays 10 seconds, Alarm until it is dismissed. Empty: General.",
-            "fr": "La notification prend le thème, la couleur et la durée de cette catégorie sur la TV : Général reste 10 secondes, Alarme jusqu'à sa fermeture. Vide : Général."
+            "en": "The notification takes the theme, the color and the duration this category has on the TV. Unless changed there, General stays 10 seconds, and Alarm up to an hour. Empty: General.",
+            "fr": "La notification prend le thème, la couleur et la durée de cette catégorie sur la TV. Sauf réglage différent, Général reste 10 secondes, et Alarme jusqu'à une heure. Vide : Général."
           },
           "options": [
             {
@@ -2043,8 +2047,8 @@
             "fr": "Catégorie"
           },
           "description": {
-            "en": "The notification takes the theme, the color and the duration this category has on the TV: General stays 10 seconds, Alarm until it is dismissed. Empty: General.",
-            "fr": "La notification prend le thème, la couleur et la durée de cette catégorie sur la TV : Général reste 10 secondes, Alarme jusqu'à sa fermeture. Vide : Général."
+            "en": "The notification takes the theme, the color and the duration this category has on the TV. Unless changed there, General stays 10 seconds, and Alarm up to an hour. Empty: General.",
+            "fr": "La notification prend le thème, la couleur et la durée de cette catégorie sur la TV. Sauf réglage différent, Général reste 10 secondes, et Alarme jusqu'à une heure. Vide : Général."
           },
           "options": [
             {
@@ -2782,8 +2786,8 @@
             "fr": "Durée (s)"
           },
           "description": {
-            "en": "0 keeps it until it is dismissed.",
-            "fr": "0 la garde jusqu'à ce qu'elle soit fermée."
+            "en": "0 keeps it until it is dismissed, up to the limit of the TV: one hour unless changed.",
+            "fr": "0 la garde jusqu'à ce qu'elle soit fermée, dans la limite de la TV : une heure sauf réglage différent."
           },
           "min": 0,
           "max": 3600,
@@ -2906,8 +2910,8 @@
         "fr": "Afficher plusieurs caméras sur la TV"
       },
       "description": {
-        "en": "Side by side, until they are dismissed.",
-        "fr": "Côte à côte, jusqu'à ce qu'elles soient fermées."
+        "en": "Side by side, until they are dismissed, up to the limit of the TV: one hour unless changed.",
+        "fr": "Côte à côte, jusqu'à ce qu'elles soient fermées, dans la limite de la TV : une heure sauf réglage différent."
       },
       "timeout_seconds": 30,
       "fields": [
@@ -3248,8 +3252,8 @@
           "min": 0,
           "max": 3600,
           "description": {
-            "en": "Leave empty to keep them until they are dismissed.",
-            "fr": "Laissez vide pour les garder jusqu'à ce qu'elles soient fermées."
+            "en": "Leave empty to keep them until they are dismissed, up to the limit of the TV: one hour unless changed.",
+            "fr": "Laissez vide pour les garder jusqu'à ce qu'elles soient fermées, dans la limite de la TV : une heure sauf réglage différent."
           }
         },
         {
@@ -3676,8 +3680,8 @@
             "fr": "Durée (s)"
           },
           "description": {
-            "en": "0 keeps it until it is dismissed.",
-            "fr": "0 la garde jusqu'à ce qu'elle soit fermée."
+            "en": "0 keeps it until it is dismissed, up to the limit of the TV: one hour unless changed.",
+            "fr": "0 la garde jusqu'à ce qu'elle soit fermée, dans la limite de la TV : une heure sauf réglage différent."
           },
           "min": 0,
           "max": 3600,
