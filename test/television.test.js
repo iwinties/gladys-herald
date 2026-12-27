@@ -404,6 +404,8 @@ test('LG: asks twice, and does not believe what it read before a command', async
   // It reads its player every ten seconds at most.
   tv.playerJustRead = true;
   await run(set('playback_state', 0));
+  // The second one surely starts after the command.
+  await fake.poll(device);
   await fake.poll(device);
   assert.equal(state('playback_state'), 0, 'LG still says "playing" for a few seconds');
 });
