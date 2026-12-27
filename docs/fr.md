@@ -331,18 +331,20 @@ TV de la maison :
 1. Dans l'onglet **Configuration**, ouvrez **Activer Herald Pro** et suivez **Obtenir
    Herald Pro**. Après l'achat, la page affiche votre clé de foyer, qui commence par
    `HRLD1.`.
-2. Collez la clé dans **Clé de foyer** et lancez le bouton. Laissez **TV** vide pour toutes
-   les TV.
+2. Collez la clé dans **Clé de foyer** et lancez le bouton. Elle est envoyée à la **TV** que vous
+   choisissez, ou à toutes les TV appairées si vous n'en choisissez aucune. **Cela comprend une TV
+   où vous avez désactivé Herald Pro** : choisissez une TV pour laisser les autres tranquilles.
 
 Gladys répond avec les TV qui ont maintenant Herald Pro. Chaque TV vérifie elle-même la
 clé, et garde Herald Pro sans Gladys.
 
 - L'intégration conserve la clé dans ses propres données, pas dans Gladys. **Elle la donne
   ensuite d'elle-même à toute TV appairée sans Herald Pro** : aussi aux TV que vous n'avez pas
-  choisies dans le formulaire, et à celles que vous appairez plus tard.
-- Une TV sur laquelle vous avez désactivé Herald Pro dans Herald est laissée tranquille, comme
-  celle dont le Herald est trop ancien pour le dire. **Renvoyer la clé conservée** l'y active
-  aussi.
+  choisies dans le formulaire, et à celles que vous appairez plus tard. C'est le seul cas où une TV
+  sur laquelle vous avez désactivé Herald Pro est laissée tranquille, comme celle dont le Herald est
+  trop ancien pour le dire.
+- **Renvoyer la clé conservée** l'envoie à la TV que vous choisissez, ou à toutes les TV appairées,
+  et y réactive Herald Pro là où vous l'avez désactivé.
 - Avec tous les champs vides, ou seulement une TV, le bouton ne change rien : il indique quelles
   TV ont Herald Pro.
 - **Oublier la clé conservée** retire la clé de l'intégration. Les TV gardent Herald Pro.

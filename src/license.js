@@ -25,6 +25,16 @@ export class License {
     this.store = store;
     // The key each TV refused: it is not offered the same one at every poll.
     this.refused = new Map();
+    // How many times the button was used, and the last use that changed the kept key.
+    this.uses = 0;
+    this.changed = 0;
+  }
+
+  /** Keep this key, or none, unless a later use of the button already decided. */
+  async keep(key, use) {
+    if (use < this.changed) return;
+    this.changed = use;
+    await this.store.setLicense(key);
   }
 
   /** Give a TV the key. The TV keeps a better license it already has: that is a success too. */
@@ -41,12 +51,15 @@ export class License {
 
   /**
    * The button "Activate Herald Pro". With a key: give it to the chosen TVs, and keep it once
-   * a TV accepted it. With `resend`, the same with the kept key. Otherwise it only tells which
+   * a TV accepted it. With `resend`, only give them the kept one. Otherwise it only tells which
    * TVs have Herald Pro.
    */
   async activate({ tv: externalIds, key: raw, resend = false, forget = false }) {
+    // Taken before any wait: a TV can answer after the next use of the button.
+    this.uses += 1;
+    const use = this.uses;
     if (forget) {
-      await this.store.setLicense(undefined);
+      await this.keep(undefined, use);
       this.refused.clear();
       return {
         en: 'Gladys no longer keeps the key. The TVs keep Herald Pro: turn it off in Herald on a TV.',
@@ -75,7 +88,7 @@ export class License {
     if (results.every(({ status }) => status === 'rejected')) throw results[0].reason;
     const broken = results.find(({ reason }) => reason && !(reason instanceof UserError));
     if (broken) throw broken.reason;
-    if (key !== this.store.license) await this.store.setLicense(key);
+    if (entered) await this.keep(entered, use);
     this.refused.clear();
 
     const names = (wanted) =>
@@ -89,9 +102,19 @@ export class License {
         )
         .join('');
     const active = names('fulfilled').join(', ');
+    const [en, fr] =
+      this.store.license === key
+        ? [
+            'Gladys keeps the key and gives it to every paired TV without Herald Pro, unless you turned it off on that TV.',
+            "Gladys conserve la clé et la donne à toute TV appairée sans Herald Pro, sauf si vous l'avez désactivé sur cette TV.",
+          ]
+        : [
+            'Gladys does not keep this key: it was forgotten or replaced in the meantime.',
+            'Gladys ne conserve pas cette clé : elle a été oubliée ou remplacée entre-temps.',
+          ];
     return {
-      en: `Herald Pro is active on ${active}. Gladys keeps the key and gives it to every paired TV without Herald Pro, unless you turned it off on that TV.${failures('en', ':')}`,
-      fr: `Herald Pro est actif sur ${active}. Gladys conserve la clé et la donne à toute TV appairée sans Herald Pro, sauf si vous l'avez désactivé sur cette TV.${failures('fr', ' :')}`,
+      en: `Herald Pro is active on ${active}. ${en}${failures('en', ':')}`,
+      fr: `Herald Pro est actif sur ${active}. ${fr}${failures('fr', ' :')}`,
     };
   }
 

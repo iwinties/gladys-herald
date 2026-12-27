@@ -889,8 +889,8 @@
           },
           "source": "devices",
           "description": {
-            "en": "Leave empty for every TV. Add a TV from the Discovery tab to see it here.",
-            "fr": "Laissez vide pour toutes les TV. Ajoutez une TV depuis l'onglet Découverte pour la voir ici."
+            "en": "Leave empty to send the key to every paired TV, also those where you turned Herald Pro off. Add a TV from the Discovery tab to see it here.",
+            "fr": "Laissez vide pour envoyer la clé à toutes les TV appairées, même celles où vous avez désactivé Herald Pro. Ajoutez une TV depuis l'onglet Découverte pour la voir ici."
           }
         },
         {
@@ -901,8 +901,8 @@
             "fr": "Clé de foyer"
           },
           "description": {
-            "en": "Gladys keeps it and gives it to every paired TV without Herald Pro, now and later, even if you choose one TV above. A TV where you turned Herald Pro off is left alone.",
-            "fr": "Gladys la conserve et la donne à toute TV appairée sans Herald Pro, maintenant et plus tard, même si vous choisissez une TV ci-dessus. Une TV où vous avez désactivé Herald Pro est laissée tranquille."
+            "en": "Sent now to the TV above, or to every paired TV, even where you turned Herald Pro off. Gladys keeps it. Later it gives it by itself to every paired TV without Herald Pro, except where you turned it off.",
+            "fr": "Envoyée tout de suite à la TV ci-dessus, ou à toutes les TV appairées, même là où vous avez désactivé Herald Pro. Gladys la conserve. Ensuite, elle la donne d'elle-même à toute TV appairée sans Herald Pro, sauf là où vous l'avez désactivé."
           },
           "placeholder": {
             "en": "HRLD1.…",
@@ -917,8 +917,8 @@
             "fr": "Renvoyer la clé conservée"
           },
           "description": {
-            "en": "It also turns Herald Pro on again on a TV where you turned it off.",
-            "fr": "Cela réactive aussi Herald Pro sur une TV où vous l'avez désactivé."
+            "en": "Sends it now to the TV above, or to every paired TV. It also turns Herald Pro on again where you turned it off.",
+            "fr": "L'envoie tout de suite à la TV ci-dessus, ou à toutes les TV appairées. Cela réactive aussi Herald Pro là où vous l'avez désactivé."
           }
         },
         {

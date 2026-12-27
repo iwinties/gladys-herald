@@ -307,16 +307,19 @@ of your home:
 
 1. In the **Configuration** tab, open **Activate Herald Pro** and follow **Get Herald
    Pro**. After the purchase, the page shows your household key, which starts with `HRLD1.`.
-2. Paste the key in **Household key** and run the button. Leave **TV** empty for every TV.
+2. Paste the key in **Household key** and run the button. It is sent to the **TV** you choose, or
+   to every paired TV when you choose none. **That includes a TV where you turned Herald Pro
+   off**: choose one TV to leave the others alone.
 
 Gladys answers with the TVs that now have Herald Pro. Each TV checks the key itself, and
 keeps Herald Pro without Gladys.
 
 - The integration keeps the key in its own data, not in Gladys. **It then gives it by itself to
   every paired TV that has no Herald Pro**: also the TVs you did not choose in the form, and
-  those you pair later.
-- A TV where you turned Herald Pro off in Herald is left alone, and so is one whose Herald is
-  too old to say so. **Send the kept key again** turns it on there too.
+  those you pair later. Only here is a TV where you turned Herald Pro off left alone, and so is
+  one whose Herald is too old to say so.
+- **Send the kept key again** sends it to the TV you choose, or to every paired TV, and turns
+  Herald Pro on again where you turned it off.
 - With every field empty, or only a TV, the button changes nothing: it tells which TVs have
   Herald Pro.
 - **Forget the kept key** removes the key from the integration. The TVs keep Herald Pro.

@@ -132,6 +132,78 @@ test('forgetting the key removes it from the integration, and the TVs keep Heral
   assert.deepEqual(sentKeys(tv), [KEY]);
 });
 
+test('a late answer of a TV does not bring back a key that was forgotten or replaced', async (t) => {
+  const { fake, app, tvs, deviceId, dataDirectory } = await setup(t, 3);
+  const [first, second, third] = tvs;
+  const NEWER = 'HRLD1.newer.signature';
+  second.validKey = NEWER;
+  /** Send these fields to a TV that does not answer yet. Resolves with how to let it answer. */
+  const late = async (tv, fields) => {
+    const { promise, resolve } = Promise.withResolvers();
+    tv.hold.license = promise;
+    const before = sentKeys(tv).length;
+    const answer = press(fake.action('activate_pro', { tv: deviceId(tv), ...fields }));
+    await until(() => sentKeys(tv).length > before, 'the key to be sent');
+    return () => {
+      resolve();
+      return answer;
+    };
+  };
+  const forget = () => run(fake.action('activate_pro', { forget: true }));
+  /** The key a TV without Herald Pro gets by itself. */
+  const offered = async () => {
+    third.pro = false;
+    const before = sentKeys(third).length;
+    await run(fake.poll(fake.discoveredDevices[2]));
+    return sentKeys(third).slice(before);
+  };
+
+  // Sent again, then forgotten.
+  await app.store.setLicense(KEY);
+  let release = await late(first, { resend: true });
+  await forget();
+  assert.match((await release()).en, /does not keep this key: it was forgotten or replaced/);
+  assert.equal(await kept(dataDirectory), undefined);
+  assert.deepEqual(await offered(), []);
+
+  // Pasted, then forgotten.
+  release = await late(first, { key: KEY });
+  await forget();
+  assert.match((await release()).fr, /ne conserve pas cette clé/);
+  assert.deepEqual([await kept(dataDirectory), await offered()], [undefined, []]);
+
+  // Forgotten, then pasted.
+  await forget();
+  release = await late(first, { key: KEY });
+  assert.match((await release()).en, /Gladys keeps the key/);
+  assert.deepEqual([await kept(dataDirectory), await offered()], [KEY, [KEY]]);
+
+  // A newer key, whichever TV answers first.
+  third.validKey = NEWER;
+  release = await late(first, { key: KEY });
+  await run(fake.action('activate_pro', { tv: deviceId(second), key: NEWER }));
+  await release();
+  assert.deepEqual([await kept(dataDirectory), await offered()], [NEWER, [NEWER]]);
+  release = await late(second, { key: NEWER });
+  await run(fake.action('activate_pro', { tv: deviceId(first), key: KEY }));
+  assert.equal(await kept(dataDirectory), KEY);
+  await release();
+  assert.equal(await kept(dataDirectory), KEY);
+
+  // Sending the kept key again meanwhile decides nothing.
+  release = await late(second, { key: NEWER });
+  await run(fake.action('activate_pro', { tv: deviceId(first), resend: true }));
+  await release();
+  assert.equal(await kept(dataDirectory), NEWER);
+
+  // Nor does a newer key that no TV accepts.
+  await app.store.setLicense(KEY);
+  release = await late(second, { key: NEWER });
+  await refused(fake.action('activate_pro', { tv: deviceId(third), key: 'HRLD1.another.home' }));
+  await release();
+  assert.equal(await kept(dataDirectory), NEWER);
+});
+
 test('a refusal for Herald Pro says where to activate it', async (t) => {
   const { fake, tv } = await setup(t);
   tv.refuse['categories/doorbell'] = [402, 'pro required'];
