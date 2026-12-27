@@ -35,6 +35,7 @@
     }
   ],
   "network_wake": true,
+  "music": {},
   "config_schema": [
     {
       "key": "intro",

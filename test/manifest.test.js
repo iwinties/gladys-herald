@@ -36,6 +36,13 @@ test('the widget has a handler', () => {
   assert.deepEqual(keys(manifest.widgets), [WIDGET]);
 });
 
+test('Gladys asks for the artwork of what plays, and may wake a TV', () => {
+  // Without these, a real Gladys answers 404 for each picture and refuses each packet. The fake
+  // one does not look at them.
+  assert.equal(typeof manifest.music, 'object');
+  assert.equal(manifest.network_wake, true);
+});
+
 test('every text is in English and French', () => {
   const visit = (value, path) => {
     if (!value || typeof value !== 'object') return;
