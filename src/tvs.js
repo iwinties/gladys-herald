@@ -49,6 +49,8 @@ export class Tvs {
     this.power = null;
     // Who holds the Herald Pro key (set by the app).
     this.license = null;
+    // Who shows the statuses and the tiles, and knows what a press of them means (set by the app).
+    this.statuses = null;
     // Who waits for the picture of a camera, by card.
     this.media = new Map();
     this.streams = new Streams((id, route, options) => this.request(id, route, options), {
@@ -97,10 +99,10 @@ export class Tvs {
         ({ id }) => id === tvId,
       );
       if (!found || (found.host === tv.host && found.port === tv.port)) throw error;
-      const moved = { ...tv, host: found.host, port: found.port };
-      const { result } = await call(moved, route, rest);
+      const address = { host: found.host, port: found.port };
+      const { result } = await call({ ...tv, ...address }, route, rest);
       // The pinned key answered at the new address: this is the same TV.
-      if (this.store.tvs.has(tvId)) await this.store.set(moved);
+      await this.store.update(tvId, address);
       logger.info(`${tv.name} moved to a new address`);
       return result;
     }
@@ -422,12 +424,14 @@ export class Tvs {
         await this.readThemes(tv);
       }
     }
-    // Herald also tells the presses of what others show, such as Home Assistant.
-    if (event.type === 'chip.button' && this.store.statusNames.has(event.id)) {
+    if (event.type === 'chip.button') {
+      // Herald also tells the presses of what others show, such as Home Assistant.
+      const name = await this.statuses.pressed(tv, event);
+      if (name === undefined) return;
       await this.gladys.publishSceneEvent('status_pressed', {
         tv: this.ids(tv).device,
         tv_name: tv.name,
-        name: this.store.statusNames.get(event.id),
+        name,
       });
     }
     if (event.type === 'remote.key' && GESTURES[event.gesture]) {

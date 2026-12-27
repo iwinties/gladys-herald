@@ -3,7 +3,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { createLogger } from '@gladysassistant/integration-sdk';
 import { readImage, readUrl, text } from './cameras.js';
-import { readStatus, readTile, toRemove } from './statuses.js';
+import { readStatus, readTile } from './statuses.js';
 import { UserError, compact } from './text.js';
 
 const logger = createLogger({ name: 'scenes' });
@@ -435,9 +435,8 @@ export class Scenes {
   }
 
   /** A status, or a tile of the Quick Controls. */
-  async showStatus(fields, { id, name, chip }) {
-    // Kept before a TV shows it: a press only tells the id.
-    if (chip.button) await this.tvs.store.nameStatus(id, name);
+  async showStatus(fields, status) {
+    const { chip } = status;
     const shown = await this.each(fields.tvs, async (tv) => {
       // An older Herald would show a status without them, and nobody would know why.
       if (chip.button || chip.sublabel || chip.source) {
@@ -448,16 +447,13 @@ export class Scenes {
           'Herald est trop ancien sur cette TV. Mettez-le à jour pour avoir un bouton et un détail sur un statut, et Quick Controls.',
         );
       }
-      await this.tvs.request(tv.id, `chips/${id}`, { method: 'PUT', body: chip });
+      await this.tvs.statuses.show(tv, status);
     });
     return { tv_count: shown.length };
   }
 
   async clearStatus(fields) {
-    const counts = await this.each(fields.tvs, async (tv) => {
-      const { chips } = await this.tvs.request(tv.id, 'chips');
-      return this.remove(tv, 'chips', toRemove(chips, fields));
-    });
+    const counts = await this.each(fields.tvs, (tv) => this.tvs.statuses.clear(tv, fields));
     return { status_count: sum(counts) };
   }
 
@@ -528,17 +524,12 @@ export class Scenes {
     const wanted = text(fields.card_id);
     const counts = await this.each(fields.tvs, async (tv) => {
       const { cards } = await this.tvs.request(tv.id, 'cards');
-      const mine = ({ id }) => (wanted ? id === wanted : id.startsWith(CARD_PREFIX));
-      return this.remove(tv, 'cards', cards.filter(mine));
+      const mine = cards.filter(({ id }) => (wanted ? id === wanted : id.startsWith(CARD_PREFIX)));
+      for (const { id } of mine) {
+        await this.tvs.request(tv.id, `cards/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      }
+      return mine.length;
     });
     return { card_count: sum(counts) };
-  }
-
-  /** Remove these cards or statuses from a TV. Resolves with how many they were. */
-  async remove(tv, kind, shown) {
-    for (const { id } of shown) {
-      await this.tvs.request(tv.id, `${kind}/${encodeURIComponent(id)}`, { method: 'DELETE' });
-    }
-    return shown.length;
   }
 }

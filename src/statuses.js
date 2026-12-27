@@ -1,14 +1,21 @@
 // What stays on a TV until it is replaced or removed: the statuses in a corner of the
 // screen, and the tiles of its Quick Controls, that a remote can press.
+//
+// A press can open a gate. The TV only tells the id of what was pressed, and the same name has
+// the same id on every TV: each press is matched with what Gladys last showed on that TV, and
+// what that TV accepted.
 
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { text } from './cameras.js';
+import { Queue } from './queue.js';
 import { UserError, compact } from './text.js';
 
 // Every status and tile of Gladys starts with this: the others are left alone.
 const STATUS_PREFIX = 'gladys_';
 const TILE_PREFIX = 'gladys_tile_';
 const MAX_LENGTH = 40;
+// For one TV. A scene can make names out of variables: the oldest are forgotten.
+const MAX_BINDINGS = 200;
 
 const TILE_COLOR = '#FFB300';
 const OFF_COLOR = '#94A3B8';
@@ -121,4 +128,75 @@ export function toRemove(chips, { name, kind }) {
   return chips.filter(({ id }) =>
     wanted ? id === wanted : id.startsWith(STATUS_PREFIX) && id.startsWith(TILE_PREFIX) === tiles,
   );
+}
+
+export class Statuses {
+  constructor(tvs, store) {
+    this.tvs = tvs;
+    this.store = store;
+    // What changes on a TV and what is pressed there, in the order it happened.
+    this.queue = new Queue();
+  }
+
+  /** What a press of this status or tile means, kept with the TV: `{ name, button, … }`. */
+  binding(tvId, id) {
+    return this.store.tvs.get(tvId)?.chips?.[id];
+  }
+
+  async bind(tvId, id, binding) {
+    const tv = this.store.tvs.get(tvId);
+    if (!tv) return;
+    const { [id]: known, ...others } = tv.chips ?? {};
+    if (!known && !binding) return;
+    // Last in the list: this one is used.
+    const all = Object.entries({ ...others, ...(binding && { [id]: binding }) });
+    const chips = Object.fromEntries(all.slice(-MAX_BINDINGS));
+    this.store.tvs.set(tvId, { ...tv, chips });
+    if (JSON.stringify(known) !== JSON.stringify(binding)) await this.store.save();
+  }
+
+  /** Show a status or a tile. Its press counts once the TV accepted it. */
+  show(tv, { id, name, chip }) {
+    return this.queue.run(tv.id, async () => {
+      const { button } = chip;
+      const known = this.binding(tv.id, id);
+      // The TV gives a tile another place when its occurrence changes.
+      const same = known && button?.keep && known.keep && known.name === name;
+      const binding = button && {
+        name,
+        button: button.id,
+        keep: button.keep === true,
+        occurrence: same ? known.occurrence : randomBytes(8).toString('hex'),
+      };
+      await this.tvs.request(tv.id, `chips/${id}`, {
+        method: 'PUT',
+        body: { ...chip, ...(binding && { occurrence: binding.occurrence }) },
+      });
+      await this.bind(tv.id, id, binding);
+    });
+  }
+
+  /** Remove some statuses or tiles of Gladys. Resolves with how many they were. */
+  clear(tv, fields) {
+    return this.queue.run(tv.id, async () => {
+      const { chips } = await this.tvs.request(tv.id, 'chips');
+      const removed = toRemove(chips, fields);
+      for (const { id } of removed) {
+        await this.tvs.request(tv.id, `chips/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        await this.bind(tv.id, id);
+      }
+      return removed.length;
+    });
+  }
+
+  /** The name of what was pressed on a TV, unless it is not what Gladys shows there. */
+  pressed(tv, { id, button, occurrence }) {
+    return this.queue.run(tv.id, async () => {
+      const known = this.binding(tv.id, id);
+      if (!known || known.button !== button || known.occurrence !== occurrence) return undefined;
+      // The press removed it from the TV.
+      if (!known.keep) await this.bind(tv.id, id);
+      return known.name;
+    });
+  }
 }

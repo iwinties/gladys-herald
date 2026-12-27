@@ -1,9 +1,20 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { readTile } from '../src/statuses.js';
 import { Store } from '../src/store.js';
 import { added, run, setup, until } from './helpers/setup.js';
 
 const chips = (tv) => [...tv.chips.values()];
+/** What Gladys heard of the presses of statuses and tiles. */
+const heard = (fake) =>
+  fake.sceneEvents.filter(({ key }) => key === 'status_pressed').map(({ data }) => data);
+const pressed = (fake) => heard(fake).map(({ name }) => name);
+/** Resolves once what the TV told before has been read. */
+const read = async (fake, tv) => {
+  const before = fake.sceneEvents.length;
+  tv.emit('remote.key', { key: 'red', name: 'Red', gesture: 'single_press', count: 1 });
+  await until(() => fake.sceneEvents.length > before, 'the events');
+};
 const scenes = (fake) => ({
   status: (fields) => fake.sceneAction('set_status', fields),
   tile: (fields) => fake.sceneAction('set_tile', fields),
@@ -17,15 +28,16 @@ test('a status with a button leaves the TV and starts a scene when it is pressed
   await run(
     status({ name: 'Washer', text: 'Finished', detail: 'Since\n10:42', button: 'Unloaded' }),
   );
-  assert.deepEqual(chips(tv), [
-    {
-      text: 'Finished',
-      sublabel: 'Since 10:42',
-      variant: 'tile',
-      expires: 0,
-      button: { id: 'press', label: 'Unloaded' },
-    },
-  ]);
+  const [{ occurrence, ...shown }] = chips(tv);
+  assert.ok(occurrence);
+  assert.deepEqual(shown, {
+    text: 'Finished',
+    sublabel: 'Since 10:42',
+    variant: 'tile',
+    expires: 0,
+    button: { id: 'press', label: 'Unloaded' },
+  });
+  assert.equal(tv.chips.size, 1);
   tv.pressChip('Unloaded');
   await until(() => fake.sceneEvents.length, 'the trigger');
   assert.equal(tv.chips.size, 0);
@@ -48,7 +60,9 @@ test('a tile shows what Gladys knows and stays when it is pressed', async (t) =>
   const show = async (fields) => {
     await run(tile({ name: 'Lamp', ...fields }));
     assert.equal(tv.chips.size, 1);
-    return chips(tv)[0];
+    const { occurrence, ...chip } = chips(tv)[0];
+    assert.equal(Boolean(occurrence), Boolean(chip.button));
+    return chip;
   };
   assert.deepEqual(await show({ state: '1', value: '21.5 °C', icon: 'mdi:lightbulb' }), {
     source: 'quick_controls',
@@ -165,19 +179,97 @@ test('does not send an older Herald what it would leave out', async (t) => {
   assert.equal(tv.chips.size, 2);
 });
 
+test('a press only starts the scene of what its TV shows', async (t) => {
+  const { fake, tvs, deviceId } = await setup(t, 2, { make: 'android' });
+  const { tile, status } = scenes(fake);
+  for (const tv of tvs) tv.pro = true;
+  const [first, second] = tvs;
+  // Each TV keeps the name it was given, and only for what it shows.
+  await run(tile({ tvs: [deviceId(first)], name: 'Gate' }));
+  await run(tile({ tvs: [deviceId(second)], name: 'GATE' }));
+  await run(status({ tvs: [deviceId(first)], name: 'Washer', text: 'Done', button: 'OK' }));
+  first.pressChip('Gate');
+  await until(() => heard(fake).length === 1, 'the first trigger');
+  second.pressChip('GATE');
+  await until(() => heard(fake).length === 2, 'the second trigger');
+  assert.deepEqual(
+    heard(fake).map(({ tv, name }) => [tv, name]),
+    [
+      [deviceId(first), 'Gate'],
+      [deviceId(second), 'GATE'],
+    ],
+  );
+
+  const idOf = (tv, text) => [...tv.chips].find(([, chip]) => chip.text === text)[0];
+  const washer = idOf(first, 'Done');
+  const { occurrence } = first.chips.get(washer);
+  second.emit('chip.button', { id: washer, button: 'press', occurrence });
+  await read(fake, second);
+  first.emit('chip.button', { id: washer, button: 'other', occurrence });
+  first.emit('chip.button', { id: washer, button: 'press', occurrence: 'earlier' });
+  first.emit('chip.button', { id: washer, button: 'press' });
+  await read(fake, first);
+  assert.equal(heard(fake).length, 2);
+  first.pressChip('OK');
+  await until(() => heard(fake).length === 3, 'the third trigger');
+  // It left the TV: the same press cannot come twice.
+  first.emit('chip.button', { id: washer, button: 'press', occurrence });
+  await read(fake, first);
+  assert.deepEqual(pressed(fake), ['Gate', 'GATE', 'Washer']);
+});
+
+test('what a TV refuses changes nothing of what a press there means', async (t) => {
+  const { fake, app, tv } = await added(t, 'android');
+  const { tile, clear } = scenes(fake);
+  const bound = () => Object.values(app.store.tvs.get(tv.id)?.chips ?? {}).map((it) => it.name);
+  tv.refuse[`chips/${readTile({ name: 'Lamp' }).id}`] = [409, 'too many chips'];
+  assert.match((await tile({ name: 'Lamp' })).error, /no room for one more/);
+  assert.deepEqual(bound(), []);
+  tv.refuse = {};
+  await run(tile({ name: 'Lamp' }));
+  await run(tile({ name: 'Fan' }));
+  const order = () => chips(tv).map(({ text }) => text);
+  const [{ occurrence }] = chips(tv);
+  // The same tile keeps its place, and a press on its way to Gladys still counts.
+  await run(tile({ name: 'Lamp', state: 'on' }));
+  assert.deepEqual(order(), ['Lamp', 'Fan']);
+  assert.equal(chips(tv)[0].occurrence, occurrence);
+
+  tv.refuse[`chips/${readTile({ name: 'Lamp' }).id}`] = [409, 'too many chips'];
+  assert.match((await tile({ name: 'LAMP' })).error, /no room for one more/);
+  tv.pressChip('Lamp');
+  await until(() => heard(fake).length, 'the trigger');
+  assert.deepEqual(pressed(fake), ['Lamp']);
+
+  tv.refuse = {};
+  await run(tile({ name: 'LAMP' }));
+  tv.pressChip('LAMP');
+  await until(() => heard(fake).length === 2, 'the trigger of the new name');
+  assert.deepEqual(pressed(fake), ['Lamp', 'LAMP']);
+  await run(tile({ name: 'Lamp', press: 'no' }));
+  assert.deepEqual(bound(), ['Fan']);
+  assert.equal(await clear({ kind: 'tile' }), 2);
+  assert.deepEqual(bound(), []);
+  await run(tile({ name: 'Fan' }));
+  await run(fake.action('unpair_tv', {}));
+  assert.deepEqual(bound(), []);
+});
+
 test('still knows the name of a tile after a restart, but not of every tile ever', async (t) => {
-  const { fake, app, dataDirectory } = await added(t, 'webos');
+  const { fake, app, tv, dataDirectory } = await added(t, 'webos');
   const { tile } = scenes(fake);
   await run(tile({ name: 'Lamp' }));
+  const names = (store) => Object.values(store.tvs.get(tv.id).chips).map(({ name }) => name);
   const restarted = new Store(dataDirectory);
   await restarted.load();
-  assert.deepEqual([...restarted.statusNames.values()], ['Lamp']);
+  assert.deepEqual(names(restarted), ['Lamp']);
 
-  const { store } = app;
-  await Promise.all(Array.from({ length: 199 }, (_, index) => store.nameStatus(`${index}`, 'x')));
+  const { store, tvs } = app;
+  const bind = (id) => tvs.statuses.bind(tv.id, `gladys_${id}`, { name: id });
+  await Promise.all(Array.from({ length: 199 }, (_, index) => bind(`${index}`)));
   await run(tile({ name: 'Lamp' }));
-  await store.nameStatus('one more', 'x');
-  assert.equal(store.statusNames.size, 200);
-  assert.ok([...store.statusNames.values()].includes('Lamp'));
-  assert.equal(store.statusNames.has('0'), false);
+  await bind('one more');
+  assert.equal(names(store).length, 200);
+  assert.ok(names(store).includes('Lamp'));
+  assert.equal(names(store).includes('0'), false);
 });

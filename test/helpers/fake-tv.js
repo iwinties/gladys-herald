@@ -108,6 +108,7 @@ const CHIP = {
     typeof keep === 'boolean' &&
     typeof confirm === 'boolean' &&
     Object.keys(unknown).length === 0,
+  occurrence: (value) => /^[\w-][\w.-]{0,63}$/.test(value),
 };
 const VIEWING = ['normal', 'auto', 'cinema', 'gaming', 'guest', 'night'];
 const COMMANDS = ['play', 'pause', 'play_pause', 'stop', 'next', 'previous', 'volume_up']
@@ -280,6 +281,7 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room', ma
   // Herald Free of today shows 3 statuses and 2 Quick Controls, whoever sent them.
   tv.putChip = (chipId, chip) => {
     const valid = Object.entries(chip).every(([key, value]) => CHIP[key]?.(value) ?? true);
+    if ('occurrence' in chip && !chip.button) return [400, 'bad chip'];
     if (!valid || !(chip.text || chip.countdown_until || (chip.icon ?? 'none') !== 'none')) {
       return [400, 'bad chip'];
     }
@@ -296,6 +298,11 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room', ma
         return [402, 'Herald Pro required for more than three status chips'];
       if (alike >= 12) return [409, 'too many chips'];
     }
+    // Another text or occurrence sends it to the end of its corner.
+    const before = tv.chips.get(chipId);
+    if (before?.text !== chip.text || before?.occurrence !== chip.occurrence) {
+      tv.chips.delete(chipId);
+    }
     tv.chips.set(chipId, chip);
     return {};
   };
@@ -303,7 +310,12 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room', ma
   tv.pressChip = (label) => {
     const [chipId, chip] = [...tv.chips].find(([, { button }]) => button?.label === label);
     if (!chip.button.keep) tv.chips.delete(chipId);
-    tv.emit('chip.button', { id: chipId, button: chip.button.id });
+    const { occurrence } = chip;
+    tv.emit('chip.button', {
+      id: chipId,
+      button: chip.button.id,
+      ...(occurrence && { occurrence }),
+    });
   };
   tv.sent = (route) => tv.requests.filter((request) => request.route === route);
   // Herald Free has the first ten themes, and room for three of its owner.

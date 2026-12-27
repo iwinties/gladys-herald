@@ -7,6 +7,7 @@ import { Categories } from './categories.js';
 import { License } from './license.js';
 import { Power } from './power.js';
 import { Scenes } from './scenes.js';
+import { Statuses } from './statuses.js';
 import { Store } from './store.js';
 import { answer } from './text.js';
 import { Themes } from './themes.js';
@@ -26,6 +27,7 @@ export function createApp(gladys, { dataDirectory = '/data', lookUpTheme, times 
   tvs.license = license;
   const power = new Power(gladys, tvs, store, times);
   tvs.power = power;
+  tvs.statuses = new Statuses(tvs, store);
   const scenes = new Scenes(gladys, tvs, cameras);
   const cameraTest = new CameraTest(tvs, scenes, cameras);
   const widget = new Widget(tvs, scenes, themes);
