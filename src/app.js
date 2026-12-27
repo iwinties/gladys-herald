@@ -5,6 +5,7 @@ import { CameraTest } from './camera-test.js';
 import { Cameras } from './cameras.js';
 import { Categories } from './categories.js';
 import { License } from './license.js';
+import { Power } from './power.js';
 import { Scenes } from './scenes.js';
 import { Store } from './store.js';
 import { answer } from './text.js';
@@ -14,15 +15,17 @@ import { WIDGET, Widget } from './widget.js';
 
 const logger = createLogger({ name: 'herald' });
 
-export function createApp(gladys, { dataDirectory = '/data', lookUpTheme } = {}) {
+export function createApp(gladys, { dataDirectory = '/data', lookUpTheme, times } = {}) {
   const store = new Store(dataDirectory);
-  const tvs = new Tvs(gladys, store);
+  const tvs = new Tvs(gladys, store, times);
   const cameras = new Cameras(store);
   const themes = new Themes(tvs, store, lookUpTheme);
   tvs.themes = themes;
   const categories = new Categories(tvs);
   const license = new License(tvs, store);
   tvs.license = license;
+  const power = new Power(gladys, tvs, store, times);
+  tvs.power = power;
   const scenes = new Scenes(gladys, tvs, cameras);
   const cameraTest = new CameraTest(tvs, scenes, cameras);
   const widget = new Widget(tvs, scenes, themes);
@@ -52,7 +55,9 @@ export function createApp(gladys, { dataDirectory = '/data', lookUpTheme } = {})
   gladys.onWidgetAction(WIDGET, (key, params, { values }) => widget.run(key, params, values));
   gladys.onScanRequest(() => tvs.publish());
   gladys.onDeviceCreated((device) => tvs.added(device));
+  gladys.onDeviceUpdated((device) => tvs.added(device));
   gladys.onSetValue((device, feature, value) => tvs.setValue(device, feature, value));
+  gladys.onMusicGetArtwork((key) => tvs.television.readArtwork(key));
   gladys.onPoll((device) => tvs.poll(device));
   gladys.on('connected', () =>
     tvs.publish().catch((error) => logger.error('The TVs could not be published', error)),

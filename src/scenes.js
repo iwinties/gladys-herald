@@ -372,8 +372,14 @@ export class Scenes {
     return { package: app.package };
   }
 
-  controlTv(fields) {
-    return this.send(fields, 'tv/media', { body: { command: fields.command } });
+  async controlTv(fields) {
+    if (fields.command !== 'wake') {
+      const sent = await this.send(fields, 'tv/media', { body: { command: fields.command } });
+      return { ...sent, turned_on: 0 };
+    }
+    // Finished once the TVs show something, so that the next action of the scene is seen.
+    const wereOn = await this.each(fields.tvs, (tv) => this.tvs.power.turnOn(tv, { wait: true }));
+    return { tv_count: wereOn.length, turned_on: wereOn.filter((wasOn) => !wasOn).length };
   }
 
   async send(fields, route, options) {

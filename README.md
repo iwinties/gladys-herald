@@ -17,7 +17,9 @@ Show notifications, questions and live cameras on your TV from your
   alarm or a reminder once, for every TV
 - **Herald Pro**: one household key turns it on for every TV
 - **Dashboard widget** to send a message to a TV, silence it, or change its theme
-- **TV device** with the state of the screen, Do Not Disturb and the theme
+- **TV device** with the state of the screen, Do Not Disturb and the theme, and what the TV
+  plays, its volume and its apps, also in the **Music** widget of Gladys
+- **Turn the TV on** from a scene, over the network for Samsung and LG
 
 Requires Gladys 5.3 or newer and Herald on the TV. Setup and usage:
 [English](docs/en.md) · [Français](docs/fr.md). To put Herald on a Samsung or LG TV from
@@ -51,6 +53,9 @@ Check manifest changes with the
 | `src/app.js`         | Connects the handlers to the Gladys SDK            |
 | `src/herald.js`      | HTTPS client with the pinned TV identity           |
 | `src/tvs.js`         | Discovery, pairing, address changes and TV devices |
+| `src/features.js`    | The controls of a TV device, and who has them      |
+| `src/television.js`  | What the TV plays, its volume and its apps         |
+| `src/power.js`       | Turns a TV on, over the network when needed        |
 | `src/stream.js`      | Follows each TV: button presses, screen, settings  |
 | `src/cameras.js`     | Saved cameras, addresses and pictures              |
 | `src/scenes.js`      | Scene actions and the button trigger               |

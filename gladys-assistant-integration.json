@@ -28,8 +28,13 @@
     {
       "type": "mdns",
       "service": "_herald._tcp"
+    },
+    {
+      "type": "ssdp",
+      "st": "ssdp:all"
     }
   ],
+  "network_wake": true,
   "config_schema": [
     {
       "key": "intro",
@@ -3008,14 +3013,14 @@
     {
       "key": "control_tv",
       "label": {
-        "en": "Control playback on TV",
-        "fr": "Contrôler la lecture sur la TV"
+        "en": "Control the TV",
+        "fr": "Contrôler la TV"
       },
       "description": {
-        "en": "Needs Herald Pro.",
-        "fr": "Nécessite Herald Pro."
+        "en": "Turning a TV on can take a minute. A Samsung or LG TV must have been on once since you paired it. Needs Herald Pro.",
+        "fr": "Allumer une TV peut prendre une minute. Une TV Samsung ou LG doit avoir été allumée une fois depuis son appairage. Nécessite Herald Pro."
       },
-      "timeout_seconds": 30,
+      "timeout_seconds": 90,
       "fields": [
         {
           "key": "tvs",
@@ -3115,6 +3120,13 @@
                 "en": "Back",
                 "fr": "Retour"
               }
+            },
+            {
+              "value": "wake",
+              "label": {
+                "en": "Turn on",
+                "fr": "Allumer"
+              }
             }
           ]
         }
@@ -3126,6 +3138,14 @@
           "label": {
             "en": "Number of TVs",
             "fr": "Nombre de TV"
+          }
+        },
+        {
+          "key": "turned_on",
+          "type": "number",
+          "label": {
+            "en": "Number of TVs turned on",
+            "fr": "Nombre de TV allumées"
           }
         }
       ]

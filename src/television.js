@@ -1,0 +1,215 @@
+// The TV itself: what it plays, its volume and its apps. It feeds the Music box of Gladys,
+// and takes the commands of that box, of the device and of the scenes.
+//
+// Changing anything here needs Herald Pro on the TV. Reading it does not.
+
+import { createHash } from 'node:crypto';
+import { MUSIC_PLAYBACK_STATE } from '@gladysassistant/integration-sdk';
+import { UserError } from './text.js';
+
+const { PLAYING, PAUSED, IDLE, BUFFERING } = MUSIC_PLAYBACK_STATE;
+
+const STATES = {
+  playing: PLAYING,
+  fast_forwarding: PLAYING,
+  rewinding: PLAYING,
+  paused: PAUSED,
+  buffering: BUFFERING,
+  connecting: BUFFERING,
+};
+const COMMANDS = { [PLAYING]: 'play', [PAUSED]: 'pause', [IDLE]: 'stop' };
+
+const NOTHING = { state: 'idle' };
+// LG reads its player every ten seconds at most, and tells the old state meanwhile.
+const LG_MEMORY = 10_000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** What the App list shows for the home screen, Herald, and an app the TV does not list. */
+const OTHER_APP = 'other';
+const OTHER_OPTION = { value: OTHER_APP, label: 'Other / Autre' };
+
+/** Whether an idle player is a fact, or only something this TV cannot see. */
+const canSeePlayer = (status) =>
+  status.edition === 'webos' || status.tv?.notification_listener_connected === true;
+
+/** Where the player is now, in seconds: the TV says where it was, and when. */
+function readPosition({ state, position_ms: at, updated_at_ms: since, duration_ms: length }) {
+  if (typeof at !== 'number') return undefined;
+  const passed = state === 'playing' && since > 0 ? Date.now() - since : 0;
+  // A TV whose clock is wrong would send the bar anywhere.
+  const now = at + (passed > 0 && passed < DAY_MS ? passed : 0);
+  return Math.max(0, length > 0 ? Math.min(now, length) : now) / 1000;
+}
+
+export class Television {
+  constructor(gladys, tvs) {
+    this.gladys = gladys;
+    this.tvs = tvs;
+    // The apps of each TV, as the options of its App list.
+    this.apps = new Map();
+    // The app each TV shows but does not list: its list was read again for it.
+    this.unlisted = new Map();
+    // The TVs that let Herald see their player.
+    this.watched = new Set();
+    // When each TV last took a playback command.
+    this.commandedAt = new Map();
+    // The TV and the picture behind each artwork key given to Gladys.
+    this.artworks = new Map();
+  }
+
+  /** Show what a TV just said about itself. */
+  async show(tv, status) {
+    if (canSeePlayer(status)) this.watched.add(tv.id);
+    else this.watched.delete(tv.id);
+    const off = status.screen_on === false;
+    const old =
+      status.edition === 'webos' &&
+      Date.now() - (this.commandedAt.get(tv.id) ?? -Infinity) < LG_MEMORY;
+    if (off) await this.showMedia(tv, null);
+    else if (canSeePlayer(status) && !old) await this.showMedia(tv, status.tv?.media);
+    const { volume_level: volume, muted: mute } = status.tv ?? {};
+    await this.publish(tv, {
+      ...(typeof volume === 'number' && { volume }),
+      ...(typeof mute === 'boolean' && { mute }),
+    });
+    if (this.tvs.can(tv, 'apps')) {
+      if (!this.apps.has(tv.id)) await this.readApps(tv);
+      if (status.tv?.app) await this.showApp(tv, status.tv.app.package);
+    }
+  }
+
+  /** What the TV plays, from its status or from an event. Without `media`, it plays nothing. */
+  async showMedia(tv, media) {
+    if (!this.tvs.can(tv, 'playback')) return;
+    const playing = media ?? NOTHING;
+    const position = readPosition(playing);
+    await this.publish(tv, {
+      playback_state: STATES[playing.state] ?? IDLE,
+      title: playing.title ?? '',
+      artist: playing.artist ?? '',
+      ...(this.tvs.can(tv, 'details') && {
+        album: playing.album ?? '',
+        // Only the picture the TV holds: one on the internet would have to be fetched there.
+        artwork_url: playing.artwork_hash ? this.artwork(tv, playing.artwork_hash) : null,
+        duration: Math.max(0, playing.duration_ms ?? 0) / 1000,
+        position: position ?? 0,
+      }),
+    });
+  }
+
+  async publish(tv, values) {
+    if (!this.tvs.created(tv) || Object.keys(values).length === 0) return 0;
+    return (await this.gladys.publishNowPlaying(this.tvs.ids(tv).device, values)).count;
+  }
+
+  /** The TV took a command: Gladys waits for the new state, even when it knew it already. */
+  async confirm(tv, key, value) {
+    if ((await this.publish(tv, { [key]: value })) > 0) return;
+    await this.gladys.publishStates([
+      { device_feature_external_id: this.tvs.ids(tv).feature(key), state: Number(value) },
+    ]);
+  }
+
+  // --- Apps -------------------------------------------------------------------
+
+  /** The apps the TV can open. LG without root only names its inputs. */
+  async readApps(tv) {
+    let found;
+    try {
+      found = await this.tvs.request(tv.id, 'tv/apps', { background: true });
+    } catch (error) {
+      if (!(error instanceof UserError)) throw error;
+      return;
+    }
+    const labels = new Map(found.apps.map(({ package: id, label }) => [id, label?.trim() || id]));
+    labels.delete(OTHER_APP);
+    const options = [...labels].map(([value, label]) => ({ value, label }));
+    // Samsung never says which app is open: its list only opens them.
+    if (tv.edition !== 'tizen') options.push(OTHER_OPTION);
+    const known = JSON.stringify(this.apps.get(tv.id));
+    this.apps.set(
+      tv.id,
+      options.map((option, index) => ({ ...option, sort_order: index })),
+    );
+    if (JSON.stringify(this.apps.get(tv.id)) !== known) await this.tvs.publish();
+  }
+
+  /** The app on the screen. An unknown one may just have been installed. */
+  async showApp(tv, id) {
+    const listed = () => this.apps.get(tv.id)?.some(({ value }) => value === id);
+    if (id && !listed() && this.unlisted.get(tv.id) !== id) {
+      this.unlisted.set(tv.id, id);
+      await this.readApps(tv);
+    }
+    await this.tvs.publishStates(tv, { app: id && listed() ? id : OTHER_APP });
+  }
+
+  async openApp(tv, id) {
+    if (id === OTHER_APP) throw new UserError('Choose an app.', 'Choisissez une application.');
+    await this.tvs.request(tv.id, 'tv/launch', { body: { package: id } });
+  }
+
+  // --- Commands ---------------------------------------------------------------
+
+  command(tv, command, values) {
+    return this.tvs.request(tv.id, 'tv/media', { body: { command, ...values } });
+  }
+
+  async play(tv, state) {
+    const { confirmed } = await this.command(tv, COMMANDS[state]);
+    this.commandedAt.set(tv.id, Date.now());
+    // Not confirmed: Android sent a key, and nobody said that they took it. A TV that sees its
+    // player will tell. The others never do, and the button must still change.
+    if (confirmed || !this.watched.has(tv.id)) await this.confirm(tv, 'playback_state', state);
+  }
+
+  async setVolume(tv, value) {
+    const level = Math.round(Math.min(100, Math.max(0, value)));
+    // The TV has steps of its own: it says which one it took.
+    const { volume_level: taken = level } = await this.command(tv, 'volume_set', { level });
+    await this.confirm(tv, 'volume', taken);
+  }
+
+  /** The TV only knows how to change over from one to the other. */
+  async setMute(tv, wanted) {
+    const { tv: now } = await this.tvs.request(tv.id, 'status');
+    if (now?.muted !== wanted) await this.command(tv, 'mute');
+    await this.confirm(tv, 'mute', wanted);
+  }
+
+  async seek(tv, seconds) {
+    const position = Math.max(0, Math.round(seconds));
+    await this.command(tv, 'seek', { position_ms: position * 1000 });
+    await this.confirm(tv, 'position', position);
+  }
+
+  // --- Artwork ----------------------------------------------------------------
+
+  artwork(tv, hash) {
+    const url = `herald:${tv.id}:${hash}`;
+    this.artworks.set(this.gladys.artworkKey(url), { tvId: tv.id, hash });
+    // A TV shows one picture at a time: the older ones are gone from it.
+    for (const [key, it] of this.artworks) {
+      if (it.tvId === tv.id && it.hash !== hash) this.artworks.delete(key);
+    }
+    return url;
+  }
+
+  /** The picture behind a key, in base64. */
+  async readArtwork(key) {
+    const known = this.artworks.get(key);
+    if (!known) throw new Error('This artwork is no longer on the TV');
+    const image = await this.tvs.request(known.tvId, 'tv/artwork', { binary: true });
+    // Gladys keeps a picture for an hour under its key: never the one of the next title.
+    if (createHash('sha256').update(image).digest('hex').slice(0, 16) !== known.hash) {
+      throw new Error('The TV already shows another artwork');
+    }
+    return image.toString('base64');
+  }
+
+  /** Forget what is only known while the TV answers. */
+  forget(tvId) {
+    this.apps.delete(tvId);
+    this.unlisted.delete(tvId);
+  }
+}

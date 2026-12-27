@@ -378,6 +378,8 @@ test('plays a sound, and stops it', async (t) => {
 
 test('opens an app by its name or a link, and controls playback', async (t) => {
   const { fake, tv } = await setup(t);
+  tv.pro = true;
+  tv.media = { state: 'playing' };
   const open = (app) => fake.sceneAction('open_app', { app });
   const last = () => tv.sent('tv/launch').at(-1).body;
   await run(open('video'));

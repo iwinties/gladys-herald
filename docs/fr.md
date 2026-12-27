@@ -57,7 +57,7 @@ ses messages ou à une catégorie. Avec plusieurs TV, il liste les thèmes qu'el
 | **Arrêter le son de Herald sur la TV**     | Arrête la voix ou le son                                         |
 | **Fermer les notifications de la TV**      | Retire les notifications et caméras affichées par Gladys         |
 | **Ouvrir une application sur la TV** (Pro) | Par son nom sur la TV, son package, ou un lien                   |
-| **Contrôler la lecture sur la TV** (Pro)   | Lecture, pause, suivant, etc.                                    |
+| **Contrôler la TV** (Pro)                  | Lecture, pause, suivant, volume, [allumer](#allumer-la-tv)       |
 
 Laissez **TV** vide pour utiliser toutes les TV appairées. Si une TV est éteinte,
 les autres reçoivent quand même la notification.
@@ -220,6 +220,10 @@ Vous pouvez aussi activer Herald Pro depuis Herald, sur la TV elle-même.
 
 ## L'appareil TV
 
+Une nouvelle version de l'intégration peut apporter de nouvelles commandes. Dans l'onglet
+**Découverte**, cliquez sur **Mettre à jour** sur la TV pour les ajouter : Gladys ne le fait
+jamais de lui-même.
+
 Chaque TV a :
 
 - **Screen** (écran) : allumé ou éteint. Une TV qui ne répond pas est considérée comme
@@ -241,8 +245,61 @@ peut-être injoignable.
 Gladys donne à ces commandes un seul nom pour toutes les langues, en anglais. Vous pouvez
 les renommer là où se modifie le widget **Appareils**.
 
-Une TV ajoutée avant la version 0.3 n'a pas encore de **Theme** : dans l'onglet
-**Découverte**, cliquez sur **Mettre à jour** sur la TV.
+### Ce qui passe, le volume et les applications
+
+Ces commandes dépendent aussi de la TV : elle ne reçoit que celles qu'elle peut offrir. Les
+lire est gratuit. Les changer nécessite [Herald Pro](#herald-pro) sur la TV.
+
+- **Playback** (lecture), **Previous** (précédent), **Next** (suivant), **Title** (titre),
+  **Artist** (artiste), **Album**, **Artwork** (pochette), **Duration** (durée) et
+  **Position** : ce qui passe sur la TV. Ajoutez le widget **Musique** à un tableau de bord
+  et choisissez la TV : il affiche tout cela, avec ses boutons et le volume.
+- **Volume** et **Mute** (sourdine).
+- **App** (application) : l'application ouverte, et une liste pour en ouvrir une autre.
+  **Autre** désigne l'écran d'accueil et une application absente de la liste.
+- **Turn on** (allumer) : voir [plus bas](#allumer-la-tv).
+
+| Commande                         | Android TV, Fire TV        | LG                    | Samsung               |
+| -------------------------------- | -------------------------- | --------------------- | --------------------- |
+| Lecture, titre, artiste          | Oui (1)                    | Sur certaines TV (2)  | Oui                   |
+| Album, pochette, durée, position | Oui (1)                    | Non                   | Oui                   |
+| Changer la position              | Si l'application le permet | Non                   | À partir de Tizen 9   |
+| Volume et sourdine               | Oui                        | Sur certaines TV      | Sur la plupart des TV |
+| L'application ouverte            | Oui (1)                    | Oui                   | Non                   |
+| Ouvrir une application           | Oui                        | Entrées seulement (3) | Oui                   |
+
+1. Nécessite l'édition Remote shortcut de Herald, avec son accès aux notifications et son
+   accès aux données d'utilisation. Les autres éditions peuvent quand même lire, mettre en
+   pause et passer au suivant.
+2. LG ne le dit que si on le lui demande : Gladys peut avoir jusqu'à une minute de retard.
+3. Une TV LG rootée liste aussi ses applications.
+
+Avec une barre de son, beaucoup de TV ne laissent plus Herald régler le volume.
+
+Ces commandes servent aussi dans les scènes : **Contrôler un appareil** change le volume ou
+ouvre une application, et le déclencheur **Changement d'état de l'appareil** lance une scène
+quand l'application ou le titre change.
+
+### Allumer la TV
+
+Utilisez **Turn on** sur l'appareil, ou **Contrôler la TV** avec **Allumer** dans une scène.
+L'action de scène attend que l'écran soit allumé, une minute au maximum : l'action suivante
+est donc vue. Elle renvoie le **nombre de TV allumées** : 0 si elles l'étaient déjà. Elle
+nécessite Herald Pro.
+
+- **Android TV, Fire TV** : Herald allume lui-même l'écran. La TV doit encore répondre quand
+  son écran est éteint.
+- **LG, Samsung** : Gladys envoie un paquet Wake-on-LAN. Il apprend seul l'adresse réseau de
+  la TV pendant qu'elle est allumée, en général dans les dix minutes après l'appairage.
+  Autorisez-le dans les réglages réseau de la TV, où il
+  s'appelle souvent **Allumer via Wi-Fi** sur LG et **Mise sous tension avec mobile** sur
+  Samsung. Gladys et la TV doivent être sur le même
+  réseau.
+- Herald doit démarrer avec la TV. Sur une TV LG en mode développeur, il ne le fait pas, et
+  l'action échoue alors même si la TV s'est allumée.
+
+**Herald ne peut pas éteindre une TV**, quelle que soit la marque. Si votre TV a une autre
+intégration dans Gladys, ou une télécommande infrarouge pilotée par Gladys, utilisez-la.
 
 ## En cas de problème
 

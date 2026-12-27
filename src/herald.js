@@ -60,6 +60,55 @@ const REFUSALS = {
     'Herald sur cette TV ne connaît pas ce réglage. Mettez Herald à jour sur la TV.',
   ],
   'bad look': ['The TV does not have this theme.', "La TV n'a pas ce thème."],
+  'media session unavailable': [
+    'Nothing the TV lets Herald control is playing.',
+    'La TV ne lit rien que Herald puisse contrôler.',
+  ],
+  'media command failed': [
+    'The app on the TV did not take the command.',
+    "L'application de la TV n'a pas pris la commande.",
+  ],
+  'volume not supported': [
+    'This TV does not let Herald set its volume. The sound may go to a soundbar.',
+    'Cette TV ne laisse pas Herald régler son volume. Le son passe peut-être par une barre de son.',
+  ],
+  'volume not changed': [
+    'The TV kept its volume. The sound may go to a soundbar.',
+    'La TV a gardé son volume. Le son passe peut-être par une barre de son.',
+  ],
+  'seek not supported': [
+    'The app on the TV does not let Herald move the position.',
+    "L'application de la TV ne laisse pas Herald changer la position.",
+  ],
+  'not supported on platform': [
+    'This TV does not let Herald control playback.',
+    'Cette TV ne laisse pas Herald contrôler la lecture.',
+  ],
+  'tv control unavailable': [
+    'This TV does not let Herald open apps.',
+    "Cette TV ne laisse pas Herald ouvrir d'application.",
+  ],
+  'app not found': ['The TV no longer has this app.', "La TV n'a plus cette application."],
+  'launch failed': [
+    'The TV did not open this app. Try again.',
+    "La TV n'a pas ouvert cette application. Réessayez.",
+  ],
+  'not available': [
+    'Herald cannot do this on this TV. Home and Back need the Herald Remote Keys add-on, on Android TV or Fire TV.',
+    'Herald ne peut pas faire cela sur cette TV. Accueil et Retour nécessitent le module Herald Remote Keys, sur Android TV ou Fire TV.',
+  ],
+  'audio unavailable': [
+    'The TV did not change its sound. Try again.',
+    "La TV n'a pas changé son volume. Réessayez.",
+  ],
+  'tv control timeout': [
+    'The TV was too slow to answer. Try again.',
+    'La TV a mis trop de temps à répondre. Réessayez.',
+  ],
+  'shortcut off': [
+    'Home and Back need the Accessibility access of Herald. Allow it in the settings of the TV.',
+    "Accueil et Retour nécessitent l'accès Accessibilité de Herald. Autorisez-le dans les réglages de la TV.",
+  ],
   'quiet hours': ['Herald is in quiet hours.', 'Herald est en heures calmes.'],
   dnd: [
     'The TV stays silent: Do Not Disturb is on.',
@@ -92,6 +141,9 @@ const offline = () =>
     "La TV n'a pas répondu. Vérifiez qu'elle est allumée et que Herald est actif.",
     { offline: true },
   );
+
+/** What a TV says to a feature of Herald Pro, for a TV that is too fast asleep to say it. */
+export const proNeeded = () => refusal(402);
 
 function refusal(status, body) {
   const code = typeof body?.error === 'string' ? body.error.slice(0, 80) : '';
@@ -136,11 +188,12 @@ export const formatFingerprint = (fingerprint) =>
 /**
  * Send one request. Resolves with the JSON body and the identity of the peer.
  * Without `pin` (a TV we do not know yet) only the public identity can be read.
+ * With `binary`, the body is a picture, and comes as a Buffer.
  */
 export async function call(
   { host, port, pin, token },
   route,
-  { method, body, timeout = 5000, signal } = {},
+  { method, body, timeout = 5000, signal, binary = false } = {},
 ) {
   if (!pin && route !== 'info') {
     throw new Error('Refusing to talk to a TV whose key is unknown');
@@ -190,7 +243,10 @@ export async function call(
       if (size > MAX_RESPONSE_BYTES) throw new Error('Response too large');
       chunks.push(chunk);
     }
-    const result = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    const content = Buffer.concat(chunks);
+    // A picture. A refusal stays a JSON text, like everything else the TV says.
+    if (binary && response.statusCode === 200) return { result: content, peer };
+    const result = JSON.parse(content.toString('utf8'));
     if (response.statusCode !== 200 || result?.ok !== true) {
       throw refusal(response.statusCode, result);
     }

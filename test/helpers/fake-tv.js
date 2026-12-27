@@ -16,6 +16,47 @@ const CATEGORY_DEFAULTS = {
 };
 const ICONS = ['none', 'info', 'bell', 'door', 'camera', 'alarm'];
 
+// What a Herald of today says of each kind of TV. None of them can do everything:
+// - webos tells its player only from the second time it is asked, and has no artwork;
+// - tizen never says which app is open;
+// - only android can turn its screen on.
+const MAKES = {
+  android: {
+    status: { edition: 'remote_shortcut', tv_control_v1: true, screen_wake_v1: true },
+    tv: {
+      app_launch_supported: true,
+      notification_listener_supported: true,
+      notification_listener_connected: true,
+      volume_set_supported: true,
+      volume_fixed: false,
+    },
+  },
+  webos: {
+    status: { edition: 'webos', tv_control_v1: true, screen_wake_v1: false },
+    tv: {
+      app_launch_supported: true,
+      media_control_supported: true,
+      notification_listener_supported: false,
+      notification_listener_connected: false,
+      volume_set_supported: true,
+      volume_fixed: false,
+    },
+  },
+  tizen: {
+    status: { edition: 'tizen', tv_control_v1: true, screen_wake_v1: false },
+    tv: {
+      app_launch_supported: true,
+      notification_listener_supported: true,
+      notification_listener_connected: true,
+      volume_set_supported: true,
+      volume_fixed: false,
+    },
+  },
+};
+const COMMANDS = ['play', 'pause', 'play_pause', 'stop', 'next', 'previous', 'volume_up']
+  .concat(['volume_down', 'volume_set', 'mute', 'seek', 'wake', 'home', 'back'])
+  .sort();
+
 function createCertificate() {
   const directory = mkdtempSync(join(tmpdir(), 'fake-tv-'));
   const [key, cert] = [join(directory, 'key.pem'), join(directory, 'cert.pem')];
@@ -39,7 +80,8 @@ function createCertificate() {
   }
 }
 
-export async function createFakeTv({ id = randomUUID(), name = 'Living room' } = {}) {
+/** Without `make`, the TV runs an old Herald that says nothing about the TV itself. */
+export async function createFakeTv({ id = randomUUID(), name = 'Living room', make } = {}) {
   const pem = createCertificate();
   const x509 = new X509Certificate(pem.cert);
   const tv = {
@@ -69,8 +111,19 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room' } =
     refuse: {},
     fingerprint: createHash('sha256').update(x509.raw).digest('hex'),
     waiting: new Set(),
+    make: MAKES[make] && structuredClone(MAKES[make]),
+    app: null,
+    media: null,
+    // Whether the player confirms a command: a media key alone is not confirmed.
+    confirms: true,
+    volume: 20,
+    // The TV has steps of its own.
+    volumeStep: 1,
+    muted: false,
+    artwork: null,
   };
   let issued = 0;
+  let lastRead = null;
 
   tv.emit = (type, fields) => {
     tv.events.push({ seq: tv.events.length + 1, time: Date.now(), type, ...fields });
@@ -137,6 +190,50 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room' } =
     // Herald on Android answers without `effective`.
     return { category: { id, look: tv.categoryThemes[id], style: tv.categoryStyles[id] } };
   };
+  // The app on the screen changed.
+  tv.show = (app) => {
+    tv.app = app;
+    if (make !== 'tizen') tv.emit('tv.app', app ?? { package: null, label: null });
+  };
+  // Something else plays, or nothing: `null`.
+  tv.play = (media) => {
+    tv.media = media;
+    if (make !== 'webos') tv.emit('tv.media', media ?? { state: 'idle' });
+  };
+  tv.about = () => {
+    if (!tv.make) return {};
+    const media = make === 'webos' ? lastRead : tv.media;
+    lastRead = tv.media;
+    const app = make === 'tizen' ? null : tv.app;
+    const sound = { volume_level: tv.volume, muted: tv.muted };
+    return { ...tv.make.status, tv: { ...tv.make.tv, ...sound, app, media } };
+  };
+  tv.control = ({ command, level, position_ms: position }) => {
+    if (!COMMANDS.includes(command)) return [400, 'bad command'];
+    if (command === 'volume_set' && !(Number.isInteger(level) && level >= 0 && level <= 100)) {
+      return [400, 'bad level'];
+    }
+    if (command === 'seek' && !(Number.isInteger(position) && position >= 0)) {
+      return [400, 'bad position_ms'];
+    }
+    if (!tv.pro) return [402, 'Herald Pro required for TV media control'];
+    if (command === 'home' || command === 'back') return [404, 'not available'];
+    if (command === 'wake') {
+      if (make !== 'android') return [409, 'wake not supported'];
+      tv.turn(true);
+      return { command, method: 'activity', confirmed: false };
+    }
+    if (command === 'volume_set') {
+      if (!tv.make?.tv.volume_set_supported) return [409, 'volume not supported'];
+      tv.volume = Math.round(level / tv.volumeStep) * tv.volumeStep;
+      return { command, confirmed: true, volume_level: tv.volume };
+    }
+    if (command === 'mute') tv.muted = !tv.muted;
+    if (command === 'mute' || command.startsWith('volume_')) return { command, confirmed: true };
+    if (!tv.media) return [409, 'media session unavailable'];
+    if (command === 'seek' && make !== 'android') return [409, 'seek not supported'];
+    return { command, method: 'transport', confirmed: tv.confirms };
+  };
   tv.activate = (token) => {
     if (typeof token !== 'string') return [400, 'bad token'];
     if (token !== tv.validKey) return [400, 'invalid license'];
@@ -187,6 +284,7 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room' } =
       settings_revision: tv.revision,
       pro: tv.pro,
       pro_deactivated: tv.proDeactivated,
+      ...tv.about(),
     }),
     'POST license': ({ body }) => tv.activate(body.token),
     'GET looks': () => ({ looks: tv.looks }),
@@ -240,8 +338,13 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room' } =
     'GET diagnostics': () => tv.diagnostics,
     'POST stop': () => ({}),
     'GET tv/apps': () => ({ apps: tv.apps }),
-    'POST tv/launch': ({ body }) => body,
-    'POST tv/media': ({ body }) => body,
+    'GET tv/artwork': () => (make !== 'webos' && tv.artwork) || [404, 'no artwork'],
+    'POST tv/launch': ({ body }) => {
+      if (!tv.pro) return [402, 'Herald Pro required for TV app launch'];
+      const { package: id } = body;
+      return id && !tv.apps.some((app) => app.package === id) ? [404, 'app not found'] : body;
+    },
+    'POST tv/media': ({ body }) => tv.control(body),
   };
 
   const server = https.createServer(pem, async (request, response) => {
@@ -281,6 +384,11 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room' } =
         signal: controller.signal,
       })) ?? [404, 'not found'];
     }
+    if (Buffer.isBuffer(answer)) {
+      response.writeHead(200, { 'Content-Type': 'image/jpeg' });
+      response.end(answer);
+      return;
+    }
     const [status, payload] = Array.isArray(answer)
       ? [answer[0], { ok: false, error: answer[1] }]
       : [200, { ok: true, ...answer }];
@@ -301,10 +409,16 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room' } =
       txt: ['api=2', `id=${tv.id}`],
     };
   };
+  // A connection still being secured is not known to closeAllConnections().
+  const sockets = new Set();
+  server.on('connection', (socket) => {
+    sockets.add(socket);
+    socket.on('close', () => sockets.delete(socket));
+  });
   tv.close = async () => {
     if (!server.listening) return;
     server.close();
-    server.closeAllConnections();
+    for (const socket of sockets) socket.destroy();
     await once(server, 'close');
   };
   Object.defineProperty(tv, 'theme', {

@@ -1,0 +1,309 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { test } from 'node:test';
+import { createFakeTv } from './helpers/fake-tv.js';
+import { run, setup, until } from './helpers/setup.js';
+
+const FIRST = ['screen', 'do_not_disturb', 'theme', 'speaker'];
+const PLAYER = ['playback_state', 'previous', 'next', 'title', 'artist'];
+const SOUND = ['volume', 'mute'];
+const VIDEO = { package: 'com.example.video', label: 'Video' };
+const SONG = { state: 'playing', title: 'Song', artist: 'Band' };
+
+/** A TV of a make, added to Gladys, with Herald Pro unless said otherwise. */
+async function added(t, make, prepare = () => {}) {
+  const context = await setup(t, 0, { make });
+  const { fake, gladys, pair } = context;
+  const tv = await pair((it) => {
+    it.pro = true;
+    prepare(it);
+  });
+  const id = (key) => gladys.externalIds('tv', tv.id).feature(key);
+  const feature = (key) =>
+    fake.discoveredDevices[0].features.find(({ external_id: item }) => item === id(key));
+  const [device] = fake.discoveredDevices;
+  await fake.deviceCreated(device);
+  return {
+    ...context,
+    tv,
+    device,
+    id,
+    feature,
+    keys: () =>
+      fake.discoveredDevices[0].features.map((item) => item.external_id.split(':').at(-1)),
+    names: (key) => feature(key).supported_options.map(({ label }) => label),
+    state: (key) => fake.lastState(id(key)),
+    set: (key, value) => fake.setValue(device, feature(key), value),
+    // How often Gladys heard about a feature.
+    heard: (key) => fake.states.filter((it) => it.device_feature_external_id === id(key)).length,
+    commands: () => tv.sent('tv/media').map(({ body }) => body.command),
+    shown: (key, value) => until(() => fake.lastState(id(key)) === value, `${key} ${value}`),
+  };
+}
+
+test('the user finds every control of the TV as soon as it is paired', async (t) => {
+  const { fake, gladys } = await setup(t, 0);
+  const tv = await createFakeTv({ make: 'android' });
+  t.after(() => tv.close());
+  await run(fake.action('start_pairing', { address: tv.address }));
+  await run(fake.action('finish_pairing', { code: tv.code }));
+  const ids = fake.discoveredDevices[0].features.map(({ external_id: id }) => id);
+  assert.ok(ids.includes(gladys.externalIds('tv', tv.id).feature('volume')));
+});
+
+test('the device has the controls its TV can offer', async (t) => {
+  const old = await added(t);
+  assert.deepEqual(old.keys(), FIRST);
+  const android = await added(t, 'android');
+  assert.deepEqual(
+    android.keys().sort(),
+    [...FIRST, 'turn_on', 'app', ...PLAYER, ...SOUND]
+      .concat(['album', 'artwork', 'duration', 'position'])
+      .sort(),
+  );
+  const lg = await added(t, 'webos');
+  assert.deepEqual(lg.keys().sort(), [...FIRST, 'turn_on', 'app', ...PLAYER, ...SOUND].sort());
+  // The Standard edition of Herald may not listen to the player, only send it keys.
+  const standard = await added(t, 'android', ({ make }) => {
+    make.tv.notification_listener_supported = false;
+    make.tv.volume_set_supported = false;
+  });
+  assert.deepEqual(
+    standard.keys().filter((key) => !FIRST.includes(key)),
+    ['turn_on', 'app', 'playback_state', 'previous', 'next', 'mute'],
+  );
+});
+
+test('an update of Herald on the TV brings its controls, and none is ever taken away', async (t) => {
+  const { fake, tv, device, keys } = await added(t, 'android', ({ make }) => {
+    delete make.tv.volume_set_supported;
+  });
+  assert.equal(keys().includes('volume'), false);
+  tv.make.tv.volume_set_supported = true;
+  await fake.poll(device);
+  assert.equal(keys().includes('volume'), true);
+  // The sound now goes to a soundbar: the scenes that set the volume must still find it.
+  tv.make.tv.volume_set_supported = false;
+  tv.pro = false;
+  await fake.poll(device);
+  await fake.scanRequest();
+  assert.equal(keys().includes('volume'), true);
+});
+
+test('shows what the TV plays, as soon as it changes', async (t) => {
+  const { tv, state, shown } = await added(t, 'android', (it) => {
+    it.media = { ...SONG, album: 'Record', duration_ms: 200_000, position_ms: 61_000 };
+  });
+  await shown('playback_state', 1);
+  assert.deepEqual(['title', 'artist', 'album', 'duration', 'volume', 'mute'].map(state), [
+    'Song',
+    'Band',
+    'Record',
+    200,
+    20,
+    0,
+  ]);
+  assert.equal(Math.round(state('position')), 61);
+
+  // The TV says where the song was, and when: it has moved on since.
+  tv.play({ ...SONG, title: 'Next', position_ms: 10_000, updated_at_ms: Date.now() - 30_000 });
+  await shown('title', 'Next');
+  assert.equal(Math.round(state('position')), 40);
+  tv.play({ ...SONG, title: 'Paused', state: 'paused', position_ms: 5000, updated_at_ms: 1 });
+  await shown('title', 'Paused');
+  assert.deepEqual([state('playback_state'), state('position')], [0, 5]);
+
+  tv.play(null);
+  await shown('playback_state', 2);
+  assert.deepEqual([state('title'), state('album'), state('duration')], ['', '', 0]);
+});
+
+test('nothing plays on a TV that is off or silent', async (t) => {
+  const { fake, tv, device, shown } = await added(t, 'android', (it) => {
+    it.media = { ...SONG };
+  });
+  await shown('playback_state', 1);
+  tv.turn(false);
+  await shown('playback_state', 2);
+  await shown('title', '');
+  // An app may go on in the background: the TV is off all the same.
+  tv.play({ ...SONG });
+  await shown('playback_state', 1);
+  await fake.poll(device);
+  await shown('playback_state', 2);
+  tv.turn(true);
+  await shown('playback_state', 1);
+  await tv.close();
+  await fake.poll(device);
+  await shown('playback_state', 2);
+});
+
+test('a TV that may not see its player says nothing about it', async (t) => {
+  const { fake, tv, device, state, set } = await added(t, 'android', ({ make }) => {
+    make.tv.notification_listener_connected = false;
+  });
+  await fake.poll(device);
+  assert.equal(state('playback_state'), undefined);
+  // Nobody will tell that the player took the key: the button must change all the same.
+  tv.media = { ...SONG };
+  tv.confirms = false;
+  await run(set('playback_state', 0));
+  assert.equal(state('playback_state'), 0);
+});
+
+test('the Music box of Gladys controls the player', async (t) => {
+  const { tv, set, commands, heard, state, shown } = await added(t, 'android', (it) => {
+    it.media = { ...SONG, duration_ms: 200_000 };
+  });
+  await shown('playback_state', 1);
+  await run(set('playback_state', 0));
+  assert.equal(state('playback_state'), 0);
+  // Gladys waits for an answer, even for a state it knew.
+  const before = heard('playback_state');
+  await run(set('playback_state', 0));
+  assert.equal(heard('playback_state'), before + 1);
+  await run(set('playback_state', 1));
+  await run(set('previous', 1));
+  await run(set('next', 1));
+  await run(set('position', 42.4));
+  assert.equal(state('position'), 42);
+  assert.deepEqual(commands(), ['pause', 'pause', 'play', 'previous', 'next', 'seek']);
+  assert.equal(tv.sent('tv/media').at(-1).body.position_ms, 42_000);
+});
+
+test('waits for the player when the TV only sent it a key', async (t) => {
+  const { fake, device, tv, set, state, shown } = await added(t, 'android', (it) => {
+    it.media = { ...SONG };
+    it.confirms = false;
+  });
+  await fake.poll(device);
+  await run(set('playback_state', 0));
+  assert.equal(state('playback_state'), 1, 'the player did not say that it paused');
+  tv.play({ ...SONG, state: 'paused' });
+  await shown('playback_state', 0);
+});
+
+test('the volume is the one the TV took, and mute never turns the sound back on', async (t) => {
+  const { tv, set, state, commands, heard } = await added(t, 'android', (it) => {
+    it.volumeStep = 7;
+  });
+  await run(set('volume', 40.2));
+  assert.equal(tv.volume, 42);
+  assert.equal(state('volume'), 42);
+  await run(set('mute', 1));
+  assert.deepEqual([tv.muted, state('mute')], [true, 1]);
+  const before = heard('mute');
+  await run(set('mute', 1));
+  assert.equal(tv.muted, true);
+  assert.equal(heard('mute'), before + 1);
+  assert.deepEqual(commands(), ['volume_set', 'mute']);
+  tv.make.tv.volume_set_supported = false;
+  assert.match((await set('volume', 10)).error, /soundbar/);
+});
+
+test('without Herald Pro the TV shows its state, and a command says what to do', async (t) => {
+  const { tv, set, state, shown } = await added(t, 'android', (it) => {
+    it.pro = false;
+    it.media = { ...SONG };
+    it.app = VIDEO;
+  });
+  await shown('playback_state', 1);
+  await shown('app', VIDEO.package);
+  for (const [key, value] of [
+    ['playback_state', 0],
+    ['volume', 50],
+    ['mute', 1],
+    ['app', VIDEO.package],
+  ]) {
+    const before = state(key);
+    assert.match((await set(key, value)).error, /needs Herald Pro.*Activate it in/, key);
+    assert.equal(state(key), before, key);
+  }
+  assert.equal(tv.volume, 20);
+});
+
+test('shows the open app and opens another', async (t) => {
+  const { tv, set, shown, names } = await added(t, 'android', (it) => {
+    it.app = VIDEO;
+  });
+  await shown('app', VIDEO.package);
+  assert.deepEqual(names('app'), ['Video', 'Other / Autre']);
+  await run(set('app', VIDEO.package));
+  assert.deepEqual(tv.sent('tv/launch')[0].body, { package: VIDEO.package });
+
+  tv.show({ package: 'com.example.home', label: 'Home' });
+  await shown('app', 'other');
+  assert.match((await set('app', 'other')).error, /Choose an app/);
+
+  // The home screen is not in the list: it is not looked for there each time.
+  const lists = tv.sent('tv/apps').length;
+  tv.show(VIDEO);
+  await shown('app', VIDEO.package);
+  tv.show({ package: 'com.example.home', label: 'Home' });
+  await shown('app', 'other');
+  assert.equal(tv.sent('tv/apps').length, lists);
+
+  // An app installed since the list was read.
+  tv.apps.push({ package: 'com.example.radio', label: 'Radio' });
+  tv.show({ package: 'com.example.radio', label: 'Radio' });
+  await shown('app', 'com.example.radio');
+  assert.deepEqual(names('app'), ['Video', 'Radio', 'Other / Autre']);
+  tv.show(null);
+  await shown('app', 'other');
+  tv.show(VIDEO);
+  await shown('app', VIDEO.package);
+});
+
+test('gives Gladys the artwork of the moment, and never another one', async (t) => {
+  const picture = Buffer.from('a picture');
+  const hash = createHash('sha256').update(picture).digest('hex').slice(0, 16);
+  const { fake, tv, state, shown } = await added(t, 'android', (it) => {
+    it.media = { ...SONG, artwork_hash: hash };
+    it.artwork = picture;
+  });
+  await until(() => state('artwork'), 'the artwork');
+  const key = state('artwork');
+  assert.equal((await run(fake.musicGetArtwork(key))).image, picture.toString('base64'));
+  // The next song already started when Gladys asks.
+  tv.artwork = Buffer.from('another picture');
+  assert.equal((await fake.musicGetArtwork(key)).success, false);
+  tv.play({ ...SONG, title: 'No picture' });
+  await shown('title', 'No picture');
+  assert.equal(state('artwork'), '');
+});
+
+test('LG: asks twice, and does not believe what it read before a command', async (t) => {
+  const { fake, tv, device, set, state, shown } = await added(t, 'webos', (it) => {
+    it.media = { ...SONG };
+  });
+  await shown('title', 'Song');
+  // LG sends no event for its player: a poll tells the next title at once, not a minute later.
+  tv.media = { ...SONG, title: 'Next' };
+  await fake.poll(device);
+  assert.equal(state('title'), 'Next');
+  await run(set('playback_state', 0));
+  await fake.poll(device);
+  assert.equal(state('playback_state'), 0, 'LG still says "playing" for a few seconds');
+});
+
+test('Samsung never says which app is open: its list only opens them', async (t) => {
+  const { fake, tv, device, set, state, names } = await added(t, 'tizen', (it) => {
+    it.app = VIDEO;
+  });
+  await fake.poll(device);
+  assert.deepEqual(names('app'), ['Video']);
+  assert.equal(state('app'), undefined);
+  await run(set('app', VIDEO.package));
+  assert.equal(tv.sent('tv/launch').length, 1);
+  assert.equal(state('app'), undefined);
+});
+
+test('the controls added by an update are filled as soon as the user adds them', async (t) => {
+  const { fake, gladys, tv, device, id, state } = await added(t, 'android');
+  await fake.deviceCreated({ ...device, features: device.features.slice(0, 4) });
+  const published = fake.states.length;
+  await gladys.fake.deviceUpdated(device);
+  const since = fake.states.slice(published).map((it) => it.device_feature_external_id);
+  assert.ok(since.includes(id('volume')), 'the volume');
+  assert.equal(state('volume'), tv.volume);
+});

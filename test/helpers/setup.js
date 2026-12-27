@@ -6,15 +6,30 @@ import { createFakeGladys } from '@gladysassistant/integration-sdk/testing';
 import { createApp } from '../../src/app.js';
 import { createFakeTv } from './fake-tv.js';
 
-/** A started integration, with `count` TVs already paired. `options` go to the app. */
-export async function setup(t, count = 1, options = {}) {
+// The pauses of the app, made short.
+export const TIMES = { reading: 1, pace: 1, look: 5, limit: 5000 };
+
+/**
+ * A started integration, with `count` TVs already paired, of one `make` when given.
+ * The other options go to the app.
+ */
+export async function setup(t, count = 1, { make, ...options } = {}) {
   const dataDirectory = await mkdtemp(join(tmpdir(), 'gladys-herald-'));
-  const gladys = createFakeGladys({ scanResults: { mdns: [] } });
-  const app = createApp(gladys, { dataDirectory, ...options });
+  const gladys = createFakeGladys({ scanResults: { mdns: [], ssdp: [] } });
+  const app = createApp(gladys, { dataDirectory, times: TIMES, ...options });
   const tvs = [];
-  for (let index = 0; index < count; index += 1) {
-    tvs.push(await createFakeTv({ name: `TV ${index + 1}` }));
-  }
+  /** Pair one more TV. `prepare` changes it before Gladys meets it. */
+  const pair = async (prepare = () => {}) => {
+    const tv = await createFakeTv({ name: `TV ${tvs.length + 1}`, make });
+    tvs.push(tv);
+    prepare(tv);
+    await run(gladys.fake.action('start_pairing', { address: tv.address }));
+    await run(gladys.fake.action('finish_pairing', { code: tv.code }));
+    // The TV is being listened to before a test starts.
+    await until(() => tv.waiting.size, 'the event stream');
+    tv.requests.length = 0;
+    return tv;
+  };
   t.after(async () => {
     app.tvs.streams.close();
     await Promise.all(tvs.map((tv) => tv.close()));
@@ -23,16 +38,11 @@ export async function setup(t, count = 1, options = {}) {
   });
   await app.start();
   await gladys.connect();
-  for (const tv of tvs) {
-    await run(gladys.fake.action('start_pairing', { address: tv.address }));
-    await run(gladys.fake.action('finish_pairing', { code: tv.code }));
-  }
-  // Each TV is being listened to before a test starts.
-  await until(() => tvs.every((tv) => tv.waiting.size), 'the event streams');
-  for (const tv of tvs) tv.requests.length = 0;
+  for (let index = 0; index < count; index += 1) await pair();
   const deviceId = (tv) => gladys.externalIds('tv', tv.id).device;
   const stream = (tv) => app.tvs.streams.streams.get(tv.id);
-  return { gladys, fake: gladys.fake, app, tvs, tv: tvs[0], dataDirectory, deviceId, stream };
+  const [tv] = tvs;
+  return { gladys, fake: gladys.fake, app, tvs, tv, pair, dataDirectory, deviceId, stream };
 }
 
 /** Fail the test when a command failed. */

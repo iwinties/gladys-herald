@@ -34,6 +34,12 @@ export class Store {
     await this.save();
   }
 
+  /** Change what is known of a paired TV, whatever else changed meanwhile. */
+  async update(id, changes) {
+    const tv = this.tvs.get(id);
+    if (tv) await this.set({ ...tv, ...changes });
+  }
+
   async delete(id) {
     this.tvs.delete(id);
     await this.save();

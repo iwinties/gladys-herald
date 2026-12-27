@@ -2,15 +2,13 @@
 
 import { randomUUID } from 'node:crypto';
 import { isIPv4 } from 'node:net';
-import {
-  DEVICE_FEATURE_CATEGORIES,
-  DEVICE_FEATURE_TYPES,
-  DEVICE_POLL_FREQUENCIES,
-  createLogger,
-} from '@gladysassistant/integration-sdk';
+import { setTimeout as delay } from 'node:timers/promises';
+import { DEVICE_POLL_FREQUENCIES, createLogger } from '@gladysassistant/integration-sdk';
 import { readUrl } from './cameras.js';
+import { abilities, featuresOf } from './features.js';
 import { CLIENT_NAME, call, formatFingerprint, identify, parseAddress } from './herald.js';
 import { Streams } from './stream.js';
+import { Television } from './television.js';
 import { UserError } from './text.js';
 import { WIDGET } from './widget.js';
 
@@ -20,40 +18,6 @@ const SCAN_SECONDS = 4;
 // A TV that is off is looked for on the network from time to time, not at each try.
 const SCAN_AGE_COMMAND = 30_000;
 const SCAN_AGE_BACKGROUND = 10 * 60_000;
-
-const { TELEVISION, SWITCH, MUSIC, TEXT } = DEVICE_FEATURE_CATEGORIES;
-const FEATURES = [
-  {
-    key: 'screen',
-    name: 'Screen',
-    category: TELEVISION,
-    type: DEVICE_FEATURE_TYPES.TELEVISION.BINARY,
-    read_only: true,
-  },
-  {
-    key: 'do_not_disturb',
-    name: 'Do Not Disturb',
-    category: SWITCH,
-    type: DEVICE_FEATURE_TYPES.SWITCH.BINARY,
-    read_only: false,
-  },
-  // A list of the themes this TV has: Gladys learns them with each publication.
-  {
-    key: 'theme',
-    name: 'Theme',
-    category: TEXT,
-    type: DEVICE_FEATURE_TYPES.TEXT.SELECT,
-    read_only: false,
-    max: 0,
-  },
-  {
-    key: 'speaker',
-    name: 'Speaker',
-    category: MUSIC,
-    type: DEVICE_FEATURE_TYPES.MUSIC.PLAY_NOTIFICATION,
-    read_only: false,
-  },
-];
 
 const GESTURES = {
   single_press: 'press',
@@ -68,9 +32,11 @@ const OVERLAY_NOT_ALLOWED = {
 };
 
 export class Tvs {
-  constructor(gladys, store) {
+  /** `reading`: LG reads what is playing once it is asked, and tells it this much later. */
+  constructor(gladys, store, { reading = 1000 } = {}) {
     this.gladys = gladys;
     this.store = store;
+    this.reading = reading;
     this.pairing = null;
     this.transports = new Map();
     this.settings = new Map();
@@ -78,6 +44,9 @@ export class Tvs {
     this.themeLists = new Map();
     this.pro = new Map();
     this.themes = null;
+    this.television = new Television(gladys, this);
+    // Who turns the TVs on (set by the app).
+    this.power = null;
     // Who holds the Herald Pro key (set by the app).
     this.license = null;
     // Who waits for the picture of a camera, by card.
@@ -90,6 +59,7 @@ export class Tvs {
       onEvent: (id, event) => this.background(this.receive(id, event)),
     });
     this.scan = { at: -Infinity, result: Promise.resolve([]) };
+    this.searching = Promise.resolve();
   }
 
   ids(tv) {
@@ -141,16 +111,23 @@ export class Tvs {
     if (Date.now() - this.scan.at >= maxAge) {
       this.scan = {
         at: Date.now(),
-        result: this.gladys
-          .scanNetwork('mdns', { timeoutSeconds: SCAN_SECONDS })
-          .then((services) => services.map(readService).filter(Boolean))
-          .catch((error) => {
-            logger.warn(`Network scan failed: ${error.message}`);
-            return [];
-          }),
+        result: this.search('mdns', SCAN_SECONDS).then((services) =>
+          services.map(readService).filter(Boolean),
+        ),
       };
     }
     return this.scan.result;
+  }
+
+  /** One search at a time: Gladys refuses a second one. */
+  search(type, timeoutSeconds) {
+    this.searching = this.searching
+      .then(() => this.gladys.scanNetwork(type, { timeoutSeconds }))
+      .catch((error) => {
+        logger.warn(`Network scan failed: ${error.message}`);
+        return [];
+      });
+    return this.searching;
   }
 
   // --- Pairing ----------------------------------------------------------------
@@ -209,9 +186,13 @@ export class Tvs {
     });
     this.pairing = null;
     const previous = this.store.tvs.get(id);
-    await this.store.set({ id, name, host, port, pin, token: result.token });
+    await this.store.set({ ...previous, id, name, host, port, pin, token: result.token });
     // Pairing again replaces the access: do not leave the old one on the TV.
     if (previous) await this.revoke({ ...previous, host, port, pin }).catch(() => {});
+    // Known before the user adds the TV: its device then comes with every control it can have.
+    await this.request(id, 'status')
+      .then((status) => this.learn(id, status))
+      .catch((error) => logger.warn(error.text?.en ?? error.message));
     await this.publish();
     logger.info(`${name} paired`);
     return {
@@ -252,15 +233,14 @@ export class Tvs {
         name: tv.name,
         external_id: this.ids(tv).device,
         poll_frequency: DEVICE_POLL_FREQUENCIES.EVERY_MINUTES,
-        features: FEATURES.map(({ key, ...feature }) => ({
-          external_id: this.ids(tv).feature(key),
-          has_feedback: false,
-          min: 0,
-          max: 1,
-          ...feature,
-          ...(key === 'theme' &&
-            this.themeLists.has(tv.id) && { supported_options: this.themeLists.get(tv.id) }),
-        })),
+        features: featuresOf(tv.can).map(({ key, ...feature }) => {
+          const options = this.options(tv.id)[key];
+          return {
+            external_id: this.ids(tv).feature(key),
+            ...feature,
+            ...(options && { supported_options: options }),
+          };
+        }),
       })),
     );
     await this.gladys.setConnectionStatus(
@@ -268,6 +248,27 @@ export class Tvs {
       tvs.length > 0 ? undefined : { en: 'No TV is paired yet.', fr: 'Aucune TV appairée.' },
     );
     this.gladys.requestWidgetRefresh(WIDGET);
+  }
+
+  /** The live lists of a TV, by feature. Gladys keeps the last one while a list is not known. */
+  options(tvId) {
+    return { theme: this.themeLists.get(tvId), app: this.television.apps.get(tvId) };
+  }
+
+  /** Remember what a TV can do. Resolves with whether it brought something new. */
+  async learn(tvId, status) {
+    const { can: known, edition, pro } = this.store.tvs.get(tvId) ?? {};
+    const can = abilities(known, status);
+    const grown = can.length > (known?.length ?? 0);
+    if (grown || edition !== status.edition || pro !== status.pro) {
+      await this.store.update(tvId, { can, edition: status.edition, pro: status.pro });
+    }
+    return grown;
+  }
+
+  /** Whether a TV has an ability of features.js. */
+  can(tv, ability) {
+    return this.store.tvs.get(tv.id)?.can?.includes(ability) ?? false;
   }
 
   findTv(device) {
@@ -283,7 +284,7 @@ export class Tvs {
     }
     let status;
     try {
-      status = await this.request(tv.id, 'status', { background: true });
+      status = await this.readStatus(tv);
     } catch (error) {
       if (!(error instanceof UserError)) throw error;
       await this.publishTransport(device, {
@@ -291,16 +292,32 @@ export class Tvs {
         ...(error.unpaired && { degraded: true, message: error.text }),
       });
       await this.publishStates(tv, { screen: 0 });
+      await this.television.showMedia(tv, null);
       return;
     }
     await this.show(tv.id, status);
   }
 
+  async readStatus(tv) {
+    const ask = () => this.request(tv.id, 'status', { background: true });
+    const status = await ask();
+    if (status.edition !== 'webos' || !this.can(tv, 'playback') || !this.created(tv)) return status;
+    await delay(this.reading);
+    return ask();
+  }
+
+  /** Read again what a TV shows, when an event says that it changed but not to what. */
+  async refresh(tv) {
+    if (this.created(tv)) await this.show(tv.id, await this.readStatus(tv));
+  }
+
   /** Show in Gladys what a TV just said. */
   async show(tvId, status) {
+    if (!this.store.tvs.has(tvId)) return;
+    if (await this.learn(tvId, status)) await this.publish();
     const tv = this.store.tvs.get(tvId);
-    if (!tv) return;
     await this.license.offer(tv, status);
+    this.background(this.power.learn(tv, status));
     const device = this.created(tv);
     if (!device) return;
     await this.publishTransport(device, {
@@ -308,6 +325,7 @@ export class Tvs {
       ...(status.overlay_allowed === false && { degraded: true, message: OVERLAY_NOT_ALLOWED }),
     });
     await this.publishStates(tv, { screen: status.screen_on });
+    await this.television.show(tv, status);
     // Herald Pro brings more themes, without any change of the settings.
     const proChanged = this.pro.get(tvId) !== status.pro;
     this.pro.set(tvId, status.pro);
@@ -357,11 +375,24 @@ export class Tvs {
       }
       this.media.get(event.id)?.(event);
     }
-    if (event.type === 'screen') await this.publishStates(tv, { screen: event.on });
+    if (event.type === 'screen') {
+      await this.publishStates(tv, { screen: event.on });
+      if (event.on) await this.refresh(tv);
+      else await this.television.showMedia(tv, null);
+    }
+    if (event.type === 'tv.media') await this.television.showMedia(tv, event);
+    if (event.type === 'tv.app' && this.created(tv) && this.can(tv, 'apps')) {
+      await this.television.showApp(tv, event.package);
+      // LG sends no event for what the app plays.
+      if (tv.edition === 'webos') await this.refresh(tv);
+    }
     if (event.type === 'settings.changed' && this.created(tv)) await this.readSettings(tv);
-    if (event.type === 'license.changed' && this.created(tv)) {
-      this.pro.set(tvId, event.pro);
-      await this.readThemes(tv);
+    if (event.type === 'license.changed') {
+      await this.store.update(tvId, { pro: event.pro });
+      if (this.created(tv)) {
+        this.pro.set(tvId, event.pro);
+        await this.readThemes(tv);
+      }
     }
     if (event.type === 'remote.key' && GESTURES[event.gesture]) {
       await this.gladys.publishSceneEvent('remote_key', {
@@ -405,19 +436,32 @@ export class Tvs {
     if (!tv) {
       throw new UserError('This TV is no longer paired.', "Cette TV n'est plus appairée.");
     }
-    if (feature.external_id === this.ids(tv).feature('do_not_disturb')) {
-      await this.setDnd(tv, Boolean(value));
-    }
-    if (feature.external_id === this.ids(tv).feature('theme')) {
+    const key = Object.keys(this.setters).find(
+      (it) => feature.external_id === this.ids(tv).feature(it),
+    );
+    await this.setters[key]?.(tv, value);
+  }
+
+  /** What each control of the device does. */
+  setters = {
+    do_not_disturb: (tv, value) => this.setDnd(tv, Boolean(value)),
+    theme: async (tv, value) => {
       await this.themes.apply(tv, value);
       await this.publishStates(tv, { theme: value });
-    }
+    },
     // "Play a spoken message": Gladys made the voice, and gives its address.
-    if (feature.external_id === this.ids(tv).feature('speaker')) {
-      const body = { url: readUrl(value), request_id: randomUUID() };
-      await this.request(tv.id, 'announce', { body });
-    }
-  }
+    speaker: (tv, value) =>
+      this.request(tv.id, 'announce', { body: { url: readUrl(value), request_id: randomUUID() } }),
+    // Gladys waits a few seconds for an answer, a TV takes longer to come on.
+    turn_on: (tv) => this.power.turnOn(tv),
+    app: (tv, value) => this.television.openApp(tv, value),
+    playback_state: (tv, value) => this.television.play(tv, value),
+    previous: (tv) => this.television.command(tv, 'previous'),
+    next: (tv) => this.television.command(tv, 'next'),
+    volume: (tv, value) => this.television.setVolume(tv, value),
+    mute: (tv, value) => this.television.setMute(tv, Boolean(value)),
+    position: (tv, value) => this.television.seek(tv, value),
+  };
 
   async setDnd(tv, dnd) {
     const body = { display: { dnd } };
@@ -434,10 +478,12 @@ export class Tvs {
     this.transports.set(device.external_id, value);
   }
 
-  /** The user just added a TV to Gladys: show its state without waiting for a poll. */
+  /** The user just added a TV to Gladys, or its new controls: show them without waiting for a poll. */
   async added(device) {
+    const tvId = this.findTv(device)?.id;
     this.transports.delete(device.external_id);
-    this.settings.delete(this.findTv(device)?.id);
+    this.settings.delete(tvId);
+    this.television.forget(tvId);
     await this.poll(device);
   }
 }

@@ -54,7 +54,7 @@ messages or to one category. With several TVs, it lists the themes they all have
 | **Stop the sound of Herald on TV** | Stops the voice or the sound                                 |
 | **Dismiss TV notifications**       | Removes the notifications and cameras that Gladys is showing |
 | **Open an app on TV** (Pro)        | By its name on the TV, its package, or a link                |
-| **Control playback on TV** (Pro)   | Play, pause, next and so on                                  |
+| **Control the TV** (Pro)           | Play, pause, next, volume, [turn on](#turn-the-tv-on)        |
 
 Leave **TVs** empty to use every paired TV. If one TV is off, the others still
 get the notification.
@@ -208,6 +208,9 @@ You can also activate Herald Pro from Herald on the TV itself.
 
 ## The TV device
 
+A new version of the integration can bring new controls. In the **Discovery** tab, click
+**Update** on the TV to add them: Gladys never does it by itself.
+
 Each TV has:
 
 - **Screen**: on or off. A TV that does not answer is shown as off.
@@ -226,8 +229,55 @@ the announcement, and Gladys says that the device may be unreachable.
 Gladys gives these controls one name for all languages, in English. You can rename them
 where the **Devices** widget is edited.
 
-A TV added before version 0.3 has no **Theme** yet: in the **Discovery** tab, click
-**Update** on the TV.
+### What plays, the volume and the apps
+
+These controls also depend on the TV: it only gets those it can offer. Reading them is
+free. Changing them needs [Herald Pro](#herald-pro) on the TV.
+
+- **Playback**, **Previous**, **Next**, **Title**, **Artist**, **Album**, **Artwork**,
+  **Duration** and **Position**: what plays on the TV. Add the **Music** widget to a
+  dashboard and choose the TV: it shows all this with its buttons and the volume.
+- **Volume** and **Mute**.
+- **App**: the open app, and a list to open another. **Other** stands for the home screen
+  and for an app that is not in the list.
+- **Turn on**: see [below](#turn-the-tv-on).
+
+| Control                            | Android TV, Fire TV | LG              | Samsung      |
+| ---------------------------------- | ------------------- | --------------- | ------------ |
+| Playback, title, artist            | Yes (1)             | On some TVs (2) | Yes          |
+| Album, artwork, duration, position | Yes (1)             | No              | Yes          |
+| Moving the position                | If the app allows   | No              | From Tizen 9 |
+| Volume and mute                    | Yes                 | On some TVs     | On most TVs  |
+| Which app is open                  | Yes (1)             | Yes             | No           |
+| Opening an app                     | Yes                 | Inputs only (3) | Yes          |
+
+1. Needs the Remote shortcut edition of Herald with its Notification access and Usage
+   access. The other editions can still play, pause and skip.
+2. LG only tells it when asked: Gladys can be up to a minute late.
+3. A rooted LG TV also lists its apps.
+
+With a soundbar, many TVs no longer let Herald set the volume.
+
+These controls work in scenes too: **Set device value** changes the volume or opens an app,
+and the trigger **Device state change** starts a scene when the app or the title changes.
+
+### Turn the TV on
+
+**Turn on** on the device, or **Control the TV** with **Turn on** in a scene. The scene
+action waits until the screen is on, up to a minute, so the next action is seen. It
+returns the **number of TVs turned on**: 0 when they were on already. It needs Herald Pro.
+
+- **Android TV, Fire TV**: Herald turns the screen on itself. The TV must still answer while
+  its screen is off.
+- **LG, Samsung**: Gladys sends a Wake-on-LAN packet. It learns the network address of the
+  TV by itself while the TV is on, usually within ten minutes of pairing. Allow it in the network
+  settings of the TV, where it is often named **Turn on via Wi-Fi** on LG and **Power On with
+  Mobile** on Samsung. Gladys and the TV must be on the same network.
+- Herald must start with the TV. On an LG TV in Developer Mode it does not, and the action
+  then fails although the TV came on.
+
+**Herald cannot turn a TV off**, on any brand. If your TV has another integration in Gladys,
+or an infrared remote that Gladys controls, use that one.
 
 ## Problems
 

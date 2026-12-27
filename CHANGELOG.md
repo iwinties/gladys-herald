@@ -15,9 +15,15 @@
   position, the size and the sound of a category, on one TV or on all of them.
 - **Activate Herald Pro** in the Configuration tab: one household key for every TV. The
   integration keeps it for the TVs paired later.
+- What each TV plays, its volume, its apps and a **Turn on** button on its device. The
+  **Music** widget of Gladys shows and controls it. Changing anything needs Herald Pro. Use
+  **Update** in the Discovery tab on a TV you already have.
+- **Turn on** in **Control the TV**: the scene waits until the screen is on. Samsung and LG
+  TVs are woken over the network.
 
 ### Changed
 
+- **Control playback on TV** is now named **Control the TV**.
 - **Show a notification on TV** has **Category** in place of **Duration**, because Gladys
   allows ten fields. A notification now stays as long as its category says: 10 seconds in
   General, until dismissed in Alarm. A scene that set a duration keeps working without it.
