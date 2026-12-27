@@ -1,5 +1,5 @@
 // One long poll per paired TV: its screen, its settings, its remote, and the
-// buttons of the cards sent by Gladys.
+// buttons and the end of the cards sent by Gladys.
 //
 // A press can open a gate, so a late one is dropped: after an outage of more
 // than MAX_SILENCE, or a restart of the TV, listening starts again from now and
@@ -76,15 +76,16 @@ class Stream {
     this.cursor = batch.seq;
     for (const event of batch.events) {
       if (event.type === 'card.button') this.end(event.id, event.button);
-      else if (event.type === 'card.ended' || event.type === 'card.skipped') this.end(event.id);
+      else if (event.type === 'card.ended') this.end(event.id, undefined, event.reason);
+      else if (event.type === 'card.skipped') this.end(event.id);
       else this.onEvent(event);
     }
   }
 
   // A card is over at its first press, or when it left the screen without one.
-  end(id, button) {
+  end(id, button, reason) {
     const onEnd = this.cards.get(id);
-    if (this.cards.delete(id)) onEnd(button);
+    if (this.cards.delete(id)) onEnd(button, reason);
   }
 
   lose() {
@@ -146,8 +147,9 @@ export class Streams {
   }
 
   /**
-   * Watch a card about to be posted. `onEnd` is called once, with the id of the
-   * pressed button, or without it when the card ended or was lost.
+   * Watch a card about to be posted. `onEnd` is called once: with the id of the
+   * pressed button, or without it and with why the TV closed the card, or with
+   * nothing when the card was lost from sight.
    */
   async watch(tvId, cardId, onEnd) {
     const stream = this.streams.get(tvId);

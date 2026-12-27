@@ -144,6 +144,12 @@ export class Television {
     await this.tvs.publishStates(tv, { app: id && listed() ? id : OTHER_APP });
   }
 
+  /** The name of an app, as in the list of the device. LG does not always tell it. */
+  appName(tv, { package: id, label }) {
+    const known = this.apps.get(tv.id)?.find(({ value }) => value === id);
+    return known?.label ?? (label?.trim() || id);
+  }
+
   async openApp(tv, id) {
     if (id === OTHER_APP) throw new UserError('Choose an app.', 'Choisissez une application.');
     await this.tvs.request(tv.id, 'tv/launch', { body: { package: id } });

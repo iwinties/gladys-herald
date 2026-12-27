@@ -20,6 +20,16 @@ const SKIPS = {
   night: ['its night rules are active', 'ses règles de nuit sont actives'],
 };
 
+// Why a card left the screen, in the words of the trigger.
+const REASONS = {
+  dismissed: 'dismissed',
+  button: 'button',
+  expired: 'expired',
+  capped: 'expired',
+  cleared: 'removed',
+  replaced: 'removed',
+};
+
 const sum = (counts) => counts.reduce((total, count) => total + count, 0);
 
 const newCardId = () => CARD_PREFIX + randomBytes(8).toString('hex');
@@ -74,10 +84,10 @@ export class Scenes {
   }
 
   /** Show a card. Resolves with the reason when the TV chose not to show it. */
-  async post(tv, card, onEnd) {
-    if (onEnd) await this.tvs.streams.watch(tv.id, card.id, onEnd);
+  async post(tv, card, onEnd, route = 'cards') {
+    await this.tvs.streams.watch(tv.id, card.id, onEnd);
     try {
-      const { state, reason } = await this.tvs.request(tv.id, 'cards', { body: card });
+      const { state, reason } = await this.tvs.request(tv.id, route, { body: card });
       if (state !== 'skipped' && state !== 'ended') return undefined;
       this.tvs.streams.forget(tv.id, card.id);
       return reason ?? state;
@@ -157,10 +167,11 @@ export class Scenes {
       streams,
       style: compact({ placement: fields.position }),
     });
-    const shown = await this.each(fields.tvs, (tv) =>
-      this.tvs.request(tv.id, 'monitors', { body }),
-    );
-    return { tv_count: shown.length, card_id: body.id };
+    const closed = (tv) => (_button, reason) => reason && this.closed(tv, body, reason);
+    const answers = await this.each(fields.tvs, async (tv) => ({
+      skipped: await this.post(tv, body, closed(tv), 'monitors'),
+    }));
+    return this.count({ id: body.id, answers });
   }
 
   /** `onCard` gets the id of the card before any TV shows it. */
@@ -175,11 +186,10 @@ export class Scenes {
     onCard?.(card.id);
     const answers = await this.each(fields.tvs, async (tv) => ({
       tv,
-      skipped: await this.post(
-        tv,
-        card,
-        buttons.length ? (button) => this.pressed(tv, card, buttons, button) : undefined,
-      ),
+      skipped: await this.post(tv, card, (button, reason) => {
+        if (button) this.pressed(tv, card, buttons, button);
+        if (button || reason) this.closed(tv, card, button ? 'button' : reason);
+      }),
     }));
     return { id: card.id, answers };
   }
@@ -203,15 +213,24 @@ export class Scenes {
     const button = buttons.find(({ id }) => id === buttonId);
     if (!button) return;
     logger.info(`Button pressed on ${tv.name}`);
+    this.fire('button_pressed', tv, card, { button: button.label });
+  }
+
+  closed(tv, card, reason) {
+    this.fire('card_closed', tv, card, { reason: REASONS[reason] ?? 'other' });
+  }
+
+  /** Fire a trigger about a card. */
+  fire(trigger, tv, card, data) {
     this.gladys
-      .publishSceneEvent('button_pressed', {
+      .publishSceneEvent(trigger, {
         tv: this.tvs.ids(tv).device,
         tv_name: tv.name,
-        button: button.label,
+        ...data,
         title: card.title ?? '',
         card_id: card.id,
       })
-      .catch((error) => logger.error(`Button press not delivered to Gladys: ${error.message}`));
+      .catch((error) => logger.error(`${trigger} not delivered to Gladys: ${error.message}`));
   }
 
   /** Ask a question and wait for the first answer given on any TV. */

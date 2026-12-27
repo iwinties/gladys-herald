@@ -287,3 +287,23 @@ test('the controls added by an update are filled as soon as the user adds them',
   assert.ok(since.includes(id('volume')), 'the volume');
   assert.equal(state('volume'), tv.volume);
 });
+
+test('fires a trigger when another app is on the screen', async (t) => {
+  const { fake, tv, device } = await added(t, 'webos');
+  await fake.poll(device);
+  tv.show({ package: 'com.example.video', label: null });
+  tv.show(null);
+  tv.show({ package: 'com.example.radio', label: 'Radio' });
+  tv.show({ package: 'com.example.game', label: null });
+  await until(() => fake.sceneEvents.length === 3, 'the triggers');
+  const about = { tv: device.external_id, tv_name: 'TV 1' };
+  assert.deepEqual(fake.sceneEvents, [
+    // LG leaves out the name of an app: it is in its list.
+    { key: 'app_changed', data: { ...about, app: 'Video', package: 'com.example.video' } },
+    { key: 'app_changed', data: { ...about, app: 'Radio', package: 'com.example.radio' } },
+    {
+      key: 'app_changed',
+      data: { ...about, app: 'com.example.game', package: 'com.example.game' },
+    },
+  ]);
+});

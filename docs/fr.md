@@ -111,10 +111,23 @@ Pour les presser, ouvrez le HUD, choisissez avec les flèches et appuyez sur OK 
 - **Statut ou tuile Quick Controls pressé sur la TV** lance une scène quand quelqu'un appuie
   sur un statut ou une tuile affiché par Gladys. Saisissez son **Nom** exact pour ne réagir
   qu'à celui-ci.
+- **Notification fermée sur la TV** lance une scène quand une notification ou une caméra de
+  Gladys quitte l'écran. **Pourquoi** indique si quelqu'un l'a fermée, a appuyé sur un
+  bouton, ou a laissé passer sa durée. Une question n'en fait pas partie : l'action renvoie sa
+  réponse.
+- **Application ouverte sur la TV** lance une scène quand une autre application arrive à
+  l'écran, par exemple pour baisser la lumière pendant un film. LG l'indique, et Android TV
+  sous [les mêmes conditions](#ce-qui-passe-le-volume-et-les-applications) que le contrôle
+  **App**. Samsung ne l'indique pas.
 - **Touche de la télécommande pressée** (Pro) lance une scène depuis une touche de la
   télécommande. Apprenez d'abord la touche dans Herald sur la TV, et laissez-la envoyer
   un événement. Certaines TV ont besoin de
   [l'extension Herald Remote Keys](https://github.com/iwinties/herald/blob/main/docs/SETUP.md#herald-remote-keys-add-on).
+
+Pour lancer une scène quand la TV s'allume ou s'éteint, utilisez **Changement d'état de
+l'appareil**, un déclencheur de Gladys, sur **Screen** de [l'appareil TV](#lappareil-tv). Il
+fonctionne de la même façon pour les autres contrôles de l'appareil : Ne pas déranger, le mode
+de visionnage, le volume.
 
 ## Caméras
 

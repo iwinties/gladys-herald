@@ -1071,6 +1071,179 @@
       ]
     },
     {
+      "key": "card_closed",
+      "label": {
+        "en": "TV notification closed",
+        "fr": "Notification fermée sur la TV"
+      },
+      "description": {
+        "en": "A notification or a camera sent by Gladys left the screen.",
+        "fr": "Une notification ou une caméra envoyée par Gladys a quitté l'écran."
+      },
+      "fields": [
+        {
+          "key": "tv",
+          "type": "select",
+          "label": {
+            "en": "TV",
+            "fr": "TV"
+          },
+          "source": "devices"
+        },
+        {
+          "key": "reason",
+          "type": "select",
+          "label": {
+            "en": "Why",
+            "fr": "Pourquoi"
+          },
+          "options": [
+            {
+              "value": "dismissed",
+              "label": {
+                "en": "Someone dismissed it",
+                "fr": "Quelqu'un l'a fermée"
+              }
+            },
+            {
+              "value": "button",
+              "label": {
+                "en": "Someone pressed a button",
+                "fr": "Quelqu'un a appuyé sur un bouton"
+              }
+            },
+            {
+              "value": "expired",
+              "label": {
+                "en": "Its time was up",
+                "fr": "Sa durée était écoulée"
+              }
+            },
+            {
+              "value": "removed",
+              "label": {
+                "en": "A scene or another notification removed it",
+                "fr": "Une scène ou une autre notification l'a retirée"
+              }
+            },
+            {
+              "value": "other",
+              "label": {
+                "en": "The TV turned off, or could not show it",
+                "fr": "La TV s'est éteinte, ou n'a pas pu l'afficher"
+              }
+            }
+          ]
+        },
+        {
+          "key": "title",
+          "type": "string",
+          "label": {
+            "en": "Title",
+            "fr": "Titre"
+          },
+          "description": {
+            "en": "The exact title of the notification.",
+            "fr": "Le titre exact de la notification."
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "title",
+          "type": "string",
+          "label": {
+            "en": "Title",
+            "fr": "Titre"
+          }
+        },
+        {
+          "key": "reason",
+          "type": "string",
+          "label": {
+            "en": "Why",
+            "fr": "Pourquoi"
+          }
+        },
+        {
+          "key": "tv_name",
+          "type": "string",
+          "label": {
+            "en": "TV name",
+            "fr": "Nom de la TV"
+          }
+        },
+        {
+          "key": "card_id",
+          "type": "string",
+          "label": {
+            "en": "Card ID",
+            "fr": "Identifiant de la carte"
+          }
+        }
+      ]
+    },
+    {
+      "key": "app_changed",
+      "label": {
+        "en": "App opened on TV",
+        "fr": "Application ouverte sur la TV"
+      },
+      "description": {
+        "en": "Another app is on the screen. A Samsung TV does not tell it.",
+        "fr": "Une autre application est à l'écran. Une TV Samsung ne l'indique pas."
+      },
+      "fields": [
+        {
+          "key": "tv",
+          "type": "select",
+          "label": {
+            "en": "TV",
+            "fr": "TV"
+          },
+          "source": "devices"
+        },
+        {
+          "key": "app",
+          "type": "string",
+          "label": {
+            "en": "App",
+            "fr": "Application"
+          },
+          "description": {
+            "en": "Its exact name on the TV.",
+            "fr": "Son nom exact sur la TV."
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "app",
+          "type": "string",
+          "label": {
+            "en": "App",
+            "fr": "Application"
+          }
+        },
+        {
+          "key": "package",
+          "type": "string",
+          "label": {
+            "en": "App ID",
+            "fr": "Identifiant de l'application"
+          }
+        },
+        {
+          "key": "tv_name",
+          "type": "string",
+          "label": {
+            "en": "TV name",
+            "fr": "Nom de la TV"
+          }
+        }
+      ]
+    },
+    {
       "key": "remote_key",
       "label": {
         "en": "TV remote key pressed",

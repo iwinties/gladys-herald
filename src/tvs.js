@@ -399,6 +399,14 @@ export class Tvs {
       else await this.television.showMedia(tv, null);
     }
     if (event.type === 'tv.media') await this.television.showMedia(tv, event);
+    if (event.type === 'tv.app' && event.package) {
+      await this.gladys.publishSceneEvent('app_changed', {
+        tv: this.ids(tv).device,
+        tv_name: tv.name,
+        app: this.television.appName(tv, event),
+        package: event.package,
+      });
+    }
     if (event.type === 'tv.app' && this.created(tv) && this.can(tv, 'apps')) {
       await this.television.showApp(tv, event.package);
       // LG sends no event for what the app plays.

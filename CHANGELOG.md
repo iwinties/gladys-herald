@@ -27,6 +27,7 @@
 - **Show a Quick Control on TV**: a tile in the HUD with the state, the text and the level that
   a scene gives it.
 - The **Status or Quick Control pressed on TV** trigger.
+- The **TV notification closed** trigger, with the reason, and **App opened on TV**.
 
 ### Changed
 

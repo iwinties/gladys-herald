@@ -104,9 +104,20 @@ To press them, open the HUD, choose with the arrows and press OK:
   integration restarted since the notification was sent.
 - **Status or Quick Control pressed on TV** starts a scene when someone presses a status or
   a tile that Gladys shows. Type its exact **Name** to react to that one only.
+- **TV notification closed** starts a scene when a notification or a camera of Gladys leaves
+  the screen. **Why** tells whether someone dismissed it, pressed a button, or let its time
+  run out. A question is not in it: the action returns its answer.
+- **App opened on TV** starts a scene when another app comes to the screen, for example to
+  dim the lights for a film. LG tells it, and Android TV under
+  [the same conditions](#what-plays-the-volume-and-the-apps) as the **App** control. Samsung
+  does not.
 - **TV remote key pressed** (Pro) starts a scene from a key of the remote. Learn the key
   in Herald on the TV first, and let it send an event. Some TVs need the
   [Herald Remote Keys add-on](https://github.com/iwinties/herald/blob/main/docs/SETUP.md#herald-remote-keys-add-on).
+
+To start a scene when the TV turns on or off, use **Device state change**, a trigger of
+Gladys, on **Screen** of the [TV device](#the-tv-device). It works the same way for the other
+controls of the device: Do Not Disturb, the viewing mode, the volume.
 
 ## Cameras
 

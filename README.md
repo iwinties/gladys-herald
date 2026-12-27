@@ -12,7 +12,8 @@ Show notifications, questions and live cameras on your TV from your
 - **Quick Controls**: tiles in the HUD of the TV with the state of your devices, that the
   remote can press
 - **Speech and sounds** through the TV, also with the voice of Gladys
-- **Triggers** for TV buttons, statuses, Quick Controls and remote keys
+- **Triggers** for TV buttons, statuses, Quick Controls, remote keys, a closed notification
+  and the app that opens
 - **Themes**: choose how each TV shows its messages, per category if you like, or bring
   your own from Herald Design Studio
 - **Categories**: set the icon, the color, the duration and the place of a doorbell, an

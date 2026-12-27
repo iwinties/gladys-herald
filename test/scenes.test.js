@@ -9,6 +9,8 @@ const lastCard = (tv) =>
     .filter(({ method }) => method === 'POST')
     .at(-1)?.body;
 
+const presses = (fake) => fake.sceneEvents.filter(({ key }) => key === 'button_pressed');
+
 test('shows a notification with only what the scene filled in', async (t) => {
   const { fake, tv } = await setup(t);
   const { outputs } = await run(
@@ -96,8 +98,8 @@ test('fires the trigger once when a button is pressed', async (t) => {
   assert.deepEqual(lastCard(tv).style, { size: 'large', stacking: 'stack' });
   tv.emit('card.button', { id: 'someone_else', button: 'button_1' });
   tv.press('button_1');
-  await until(() => fake.sceneEvents.length > 0, 'the trigger');
-  assert.deepEqual(fake.sceneEvents, [
+  await until(() => presses(fake).length > 0, 'the trigger');
+  assert.deepEqual(presses(fake), [
     {
       key: 'button_pressed',
       data: {
@@ -119,9 +121,9 @@ test('keeps listening while another card has buttons', async (t) => {
   const second = await show('Second');
   tv.end(first.outputs.card_id);
   tv.press('button_1', second.outputs.card_id);
-  await until(() => fake.sceneEvents.length > 0, 'the trigger');
+  await until(() => presses(fake).length > 0, 'the trigger');
   assert.deepEqual(
-    fake.sceneEvents.map(({ data }) => data.title),
+    presses(fake).map(({ data }) => data.title),
     ['Second'],
   );
 });
@@ -149,7 +151,7 @@ test('drops a press that could be old', async (t) => {
   await listening();
   await show();
   tv.press('button_1');
-  await until(() => fake.sceneEvents.length === 1, 'the trigger');
+  await until(() => presses(fake).length === 1, 'the trigger');
 });
 
 test('gets a press after a short outage, not after a long one', async (t) => {
@@ -165,7 +167,7 @@ test('gets a press after a short outage, not after a long one', async (t) => {
   await show();
   await outage();
   await tv.listen(tv.port);
-  await until(() => fake.sceneEvents.length === 1, 'the trigger');
+  await until(() => presses(fake).length === 1, 'the trigger');
 
   await show();
   await outage();
@@ -173,7 +175,44 @@ test('gets a press after a short outage, not after a long one', async (t) => {
   await tv.listen(tv.port);
   await until(() => stream(tv).cards.size === 0, 'the card to be forgotten');
   await until(() => tv.waiting.size, 'the long poll');
-  assert.equal(fake.sceneEvents.length, 1);
+  assert.equal(presses(fake).length, 1);
+  assert.equal(fake.sceneEvents.length, 2, 'the lost card did not close');
+});
+
+test('tells when a card is closed, and why', async (t) => {
+  const { fake, tv, stream, deviceId } = await setup(t);
+  const show = async (title, fields) =>
+    (await run(fake.sceneAction('show_notification', { title, ...fields }))).outputs.card_id;
+  const closed = () => fake.sceneEvents.filter(({ key }) => key === 'card_closed');
+  const reasons = {
+    dismissed: 'dismissed',
+    expired: 'expired',
+    capped: 'expired',
+    cleared: 'removed',
+    replaced: 'removed',
+    screen_off: 'other',
+    failed: 'other',
+  };
+  // One that waited its turn, and that the TV then left out, was never on the screen.
+  tv.emit('card.skipped', { id: await show('Late'), reason: 'dnd' });
+  for (const reason of Object.keys(reasons)) tv.end(await show(reason), reason);
+  const id = await show('button', { button_1: 'OK' });
+  tv.press('button_1');
+  tv.emit('card.ended', { id: 'ha_card', reason: 'dismissed' });
+  const wall = await run(fake.sceneAction('show_cameras', { camera_1: 'rtsp://cam/1' }));
+  tv.end(wall.outputs.card_id);
+  await until(() => closed().length === 9, 'the triggers');
+  assert.deepEqual(
+    closed().map(({ data }) => [data.title, data.reason]),
+    [...Object.entries(reasons), ['button', 'button'], ['', 'dismissed']],
+  );
+  const data = { tv: deviceId(tv), tv_name: 'TV 1', title: 'button', card_id: id };
+  assert.deepEqual(closed()[7].data, { ...data, reason: 'button' });
+  // A card the TV did not show has nothing to close.
+  tv.screenOn = false;
+  await show('Hidden');
+  assert.equal(stream(tv).cards.size, 0);
+  assert.equal(closed().length, 9);
 });
 
 test('asks a question and returns the answer', async (t) => {
