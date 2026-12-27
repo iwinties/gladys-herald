@@ -138,9 +138,44 @@ test('shows a web page', async (t) => {
     stacking: 'stack',
   });
   assert.match((await page({})).error, /Enter the address of a page/);
-  assert.match((await page({ url: 'rtsp://cam/1' })).error, /must start with http/);
+  // What a TV finds no host in, or refuses, and what it should not hold.
+  for (const [url, error] of [
+    ['rtsp://cam/1', /must start with http.*doit commencer par http/],
+    ['https:example.com', /must start with http/],
+    ['https:///map', /must start with http/],
+    ['https://user:hunter2@example.com', /without a user name.*sans nom d'utilisateur/],
+    ['https://example.com/my map', /%20.*%20/],
+    ['https://example.com/a\nb', /%20/],
+  ]) {
+    const refusal = (await page({ url })).error;
+    assert.match(refusal, error, url);
+    assert.doesNotMatch(refusal, /hunter2/);
+  }
   tv.pro = false;
   assert.match((await page({ url: 'https://example.com' })).error, /needs Herald Pro/);
+});
+
+test('a number a TV would refuse names its field, before any TV is asked', async (t) => {
+  const { fake, tv } = await added(t, 'android');
+  await run(fake.action('save_camera', { name: 'Gate', address: 'rtsp://192.0.2.1/1' }));
+  const page = { url: 'https://example.com' };
+  tv.requests.length = 0;
+  for (const [action, fields, label] of [
+    ['show_camera', { camera: 'Gate', duration: 5.5 }, /^Duration \(s\) is 5\.5.*Durée \(s\)/],
+    ['show_many_cameras', { per_page: 2.5 }, /^Cameras per page is 2\.5.*nombre entier/],
+    ['show_many_cameras', { mode: 'rotate', interval: 7.25 }, /^Interval/],
+    ['show_web_page', { ...page, height: 300.5 }, /^Height/],
+    ['show_web_page', { ...page, zoom: 99.9 }, /^Zoom/],
+    ['speak_notification', { title: 'Hi', volume: 33.3 }, /^Volume/],
+    ['speak', { text: 'Hi', volume: 33.3 }, /^Volume/],
+    ['ask', { question: 'Q', answer_1: 'A', wait: 7.5 }, /^Wait/],
+  ]) {
+    assert.match((await fake.sceneAction(action, fields)).error, label, action);
+  }
+  assert.equal(tv.requests.filter(({ route }) => !route.startsWith('events')).length, 0);
+  // Minutes become seconds.
+  await run(fake.sceneAction('set_status', { name: 'a', text: 'b', expires: 0.5 }));
+  assert.equal([...tv.chips.values()][0].expires, 30);
 });
 
 test('leaves out only the TVs that cannot show a web page', async (t) => {

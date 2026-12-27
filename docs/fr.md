@@ -87,7 +87,7 @@ ce numéro.
 
 **Afficher et dire une notification sur la TV** dit le titre et le message, ou **Texte à
 dire** si vous le remplissez. La notification reste jusqu'à la fin de la voix. Si la TV ne doit
-pas parler à ce moment, par exemple en mode d'affichage Cinéma, elle affiche quand même la
+pas parler à ce moment, par exemple en mode de visionnage Cinéma, elle affiche quand même la
 notification, et **Nombre de TV qui ont accepté de la dire** est le plus petit des deux nombres.
 Ne pas déranger masque aussi la notification, sauf si sa priorité est critique.
 

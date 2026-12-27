@@ -124,7 +124,9 @@ export function readTile(fields) {
 /** Which of these are to be removed: one by its name, or all those of Gladys of this kind. */
 export function toRemove(chips, { name, kind }) {
   const tiles = kind === 'tile';
-  const wanted = text(name) && idOf(tiles ? TILE_PREFIX : STATUS_PREFIX, text(name));
+  // As they were named: only the name of a tile is on the screen, on one line.
+  const wanted =
+    text(name) && (tiles ? idOf(TILE_PREFIX, line(name)) : idOf(STATUS_PREFIX, text(name)));
   return chips.filter(({ id }) =>
     wanted ? id === wanted : id.startsWith(STATUS_PREFIX) && id.startsWith(TILE_PREFIX) === tiles,
   );

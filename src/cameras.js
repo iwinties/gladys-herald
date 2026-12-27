@@ -9,6 +9,8 @@ const MAX_NAME = 40;
 const MAX_PICTURE_BYTES = 1024 * 1024;
 const PICTURE = /^(?:data:)?image\/[\w.+-]+;base64,/i;
 const WEB = ['http:', 'https:'];
+// "https:example.com" passes in a browser, but a TV finds no host in it.
+const HOST = /^[a-z]+:\/\/[^/\\]/i;
 const PROTOCOLS = { url: ['rtsp:', 'rtsps:', ...WEB], whep: WEB, mjpeg: WEB, snapshot: WEB };
 
 export const text = (value) => String(value ?? '').trim();
@@ -16,12 +18,34 @@ export const text = (value) => String(value ?? '').trim();
 export function readUrl(value, protocols = WEB) {
   const url = text(value);
   if (!url) return undefined;
-  if (!URL.canParse(url) || !protocols.includes(new URL(url).protocol)) {
+  if (!HOST.test(url) || !URL.canParse(url) || !protocols.includes(new URL(url).protocol)) {
     // The address can hold a password: it is not repeated in the error.
     const list = protocols.map((protocol) => `${protocol}//`).join(', ');
     throw new UserError(
       `This address is not valid. It must start with ${list}.`,
       `Cette adresse n'est pas valide. Elle doit commencer par ${list}.`,
+    );
+  }
+  return url;
+}
+
+/** The address of a web page, for the browser of a TV. */
+export function readPage(value) {
+  const url = readUrl(value);
+  if (!url) {
+    throw new UserError('Enter the address of a page.', "Saisissez l'adresse d'une page.");
+  }
+  const { username, password } = new URL(url);
+  if (username || password) {
+    throw new UserError(
+      'Use the address of a page without a user name or a password: the TV would keep them.',
+      "Utilisez l'adresse d'une page sans nom d'utilisateur ni mot de passe : la TV les garderait.",
+    );
+  }
+  if (/[\s\p{Cc}]/u.test(url)) {
+    throw new UserError(
+      'The address of a page has no spaces. Write each of them as %20.',
+      "L'adresse d'une page ne contient pas d'espaces. Écrivez %20 à la place de chacun.",
     );
   }
   return url;

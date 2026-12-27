@@ -51,8 +51,8 @@ export function createApp(gladys, { dataDirectory = '/data', lookUpTheme, times 
   for (const [key, run] of Object.entries(actions)) {
     gladys.onAction(key, (fields) => answer(() => run(fields ?? {})));
   }
-  for (const [key, run] of Object.entries(scenes.actions)) {
-    gladys.onSceneAction(key, (fields) => run(fields ?? {}));
+  for (const key of Object.keys(scenes.actions)) {
+    gladys.onSceneAction(key, (fields) => scenes.run(key, fields ?? {}));
   }
   gladys.onWidgetGet(WIDGET, (request) => widget.content(request));
   gladys.onWidgetAction(WIDGET, (key, params, { values }) => widget.run(key, params, values));

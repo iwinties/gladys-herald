@@ -2,9 +2,10 @@
 
 import { randomBytes, randomUUID } from 'node:crypto';
 import { createLogger } from '@gladysassistant/integration-sdk';
-import { readImage, readUrl, text } from './cameras.js';
+import { readImage, readPage, readUrl, text } from './cameras.js';
 import { readStatus, readTile } from './statuses.js';
 import { explain } from './herald.js';
+import { wholeNumbers } from './manifest.js';
 import { UserError, clean, compact, cut, pick } from './text.js';
 
 const logger = createLogger({ name: 'scenes' });
@@ -58,6 +59,19 @@ function readButtons(...labels) {
     });
 }
 
+/** A person or a variable can bring 2.5: the TV would refuse it without saying which field. */
+function checkNumbers(action, fields) {
+  for (const { key, label } of wholeNumbers(action)) {
+    const value = fields[key];
+    if (typeof value === 'number' && !Number.isInteger(value)) {
+      throw new UserError(
+        `${label.en} is ${value}. Enter a whole number.`,
+        `${label.fr} vaut ${value}. Saisissez un nombre entier.`,
+      );
+    }
+  }
+}
+
 export class Scenes {
   constructor(gladys, tvs, cameras) {
     this.gladys = gladys;
@@ -82,6 +96,12 @@ export class Scenes {
       control_tv: (fields) => this.controlTv(fields),
       dismiss: (fields) => this.dismiss(fields),
     };
+  }
+
+  /** Run an action of a scene with the fields someone filled in. */
+  async run(action, fields = {}) {
+    checkNumbers(action, fields);
+    return this.actions[action](fields);
   }
 
   /** Run on each chosen TV. One TV that is off must not fail the others. */
@@ -168,10 +188,7 @@ export class Scenes {
   }
 
   async showWebPage(fields) {
-    const url = readUrl(fields.url);
-    if (!url) {
-      throw new UserError('Enter the address of a page.', "Saisissez l'adresse d'une page.");
-    }
+    const url = readPage(fields.url);
     const content = {
       category: fields.category,
       web: compact({ url, height: fields.height, zoom: fields.zoom }),

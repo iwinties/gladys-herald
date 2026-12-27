@@ -265,15 +265,19 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room', ma
     for (const wake of tv.waiting) wake();
   };
   // What a TV answers to the sound of a card: it shows the card, whatever it says of the sound.
-  tv.cardRefusal = ({ buttons = [], web, announce }) => {
+  tv.cardRefusal = ({ buttons = [], web, announce, style = {} }) => {
+    if (style.duration !== undefined && !whole(3600)(style.duration)) return [400, 'bad style'];
     if (web) {
       const { url, height = 120, zoom = 50, ...unknown } = web;
-      const sizes = height >= 120 && height <= 900 && zoom >= 50 && zoom <= 200;
-      if (!/^https?:/.test(url) || !sizes || Object.keys(unknown).length) return [400, 'bad web'];
+      const sizes = whole(900)(height) && height >= 120 && whole(200)(zoom) && zoom >= 50;
+      if (!/^https?:\/\/[^/\s]+\S*$/.test(url) || !sizes || Object.keys(unknown).length) {
+        return [400, 'bad web'];
+      }
       if (!tv.pro) return [402, 'Herald Pro required for web cards'];
     }
     const known = ['text', 'volume', 'chime'];
-    if (announce && !Object.keys(announce).every((key) => known.includes(key))) {
+    const { volume = 0, ...others } = announce ?? {};
+    if (!percent(volume) || !Object.keys(others).every((key) => known.includes(key))) {
       return [400, 'bad announce'];
     }
     if (!tv.pro && buttons.length > 2)
@@ -295,7 +299,7 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room', ma
   tv.monitorRefusal = ({ mode = 'single', interval, max, streams, style = {} }) => {
     const seconds = Number.isInteger(interval) && interval >= 5 && interval <= 600;
     if (interval !== undefined && (mode === 'single' || !seconds)) return [400, 'bad monitor'];
-    if (max !== undefined && (mode !== 'wall' || !(max >= 1 && max <= 9))) {
+    if (max !== undefined && (mode !== 'wall' || !(whole(9)(max) && max >= 1))) {
       return [400, 'bad monitor'];
     }
     if (streams.length < 1 || streams.length > 16) return [400, 'bad streams'];

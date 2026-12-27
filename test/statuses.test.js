@@ -138,6 +138,14 @@ test('removes the statuses and the tiles separately', async (t) => {
   assert.equal(await clear({}), 2);
   assert.equal(await clear({ kind: 'tile' }), 1);
   assert.deepEqual([...tv.chips.keys()], ['ha_chip']);
+
+  // The name of a tile is on the screen, on one line. The name of a status never was, and is
+  // taken as it is since version 0.2.0.
+  await run(tile({ name: 'Living  room\nlamp' }));
+  assert.equal(await clear({ name: 'Living  room\nlamp', kind: 'tile' }), 1);
+  await run(status({ name: 'Living  room', text: 'On' }));
+  assert.equal(await clear({ name: 'Living room' }), 0);
+  assert.equal(await clear({ name: 'Living  room' }), 1);
 });
 
 test('says what Herald Free and an older Herald do not show', async (t) => {
