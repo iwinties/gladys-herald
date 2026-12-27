@@ -151,6 +151,69 @@ test('a TV that may not see its player says nothing about it', async (t) => {
   assert.equal(state('playback_state'), undefined);
 });
 
+test('a TV that may not see its player any more shows nothing of it', async (t) => {
+  const { app, fake, tv, device, state, shown } = await added(t, 'android', (it) => {
+    it.media = { ...SONG };
+  });
+  await shown('title', SONG.title);
+  await until(() => app.store.tvs.get(tv.id).sees, 'what the TV may see');
+  // No event told it. Herald restarted meanwhile: Gladys still has the title.
+  tv.make.tv.notification_listener_connected = false;
+  tv.media = null;
+  await fake.poll(device);
+  assert.deepEqual([state('playback_state'), state('title')], [2, '']);
+  assert.equal(app.store.tvs.get(tv.id).sees, false);
+});
+
+test('the answer to a command does not cover what the TV told since', async (t) => {
+  const { tv, set, state, shown, commands } = await added(t, 'android', (it) => {
+    it.media = { ...SONG, state: 'paused' };
+  });
+  await shown('playback_state', 0);
+  /** Do `meanwhile` before the TV answers to a command. */
+  const late = async (key, value, meanwhile) => {
+    const answered = Promise.withResolvers();
+    tv.hold['tv/media'] = answered.promise;
+    const { length } = commands();
+    const command = set(key, value);
+    await until(() => commands().length > length, 'the command');
+    await meanwhile();
+    answered.resolve();
+    await run(command);
+  };
+  await late('playback_state', 1, async () => {
+    tv.play({ ...SONG, title: 'Next', state: 'paused' });
+    await shown('title', 'Next');
+  });
+  assert.equal(state('playback_state'), 0);
+  // The screen went off and on again.
+  await late('playback_state', 1, async () => {
+    tv.turn(false);
+    await shown('title', '');
+    tv.turn(true);
+    await shown('title', 'Next');
+  });
+  assert.equal(state('playback_state'), 0);
+  for (const [key, value, shows] of [
+    ['playback_state', 1, 2],
+    ['position', 42, 0],
+  ]) {
+    tv.turn(true);
+    await shown('title', 'Next');
+    await late(key, value, async () => {
+      tv.turn(false);
+      await shown('title', '');
+    });
+    assert.equal(state(key), shows);
+    // The screen was off before this one.
+    await run(set(key, value));
+    assert.equal(state(key), shows);
+    // What the TV says in the millisecond of a command counts as said before it.
+    const done = Date.now();
+    await until(() => Date.now() > done, 'the next millisecond');
+  }
+});
+
 test('the Music box of Gladys controls the player', async (t) => {
   const { tv, set, commands, heard, state, shown } = await added(t, 'android', (it) => {
     it.media = { ...SONG, duration_ms: 200_000 };

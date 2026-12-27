@@ -64,6 +64,8 @@ export class Television {
     // When each TV last took a playback command, and any command.
     this.commandedAt = new Map();
     this.changedAt = new Map();
+    // How often each TV told by itself what its player does.
+    this.news = new Map();
     // The TV and the picture behind each artwork key given to Gladys.
     this.artworks = new Map();
     // Two changes of the sound of one TV must not cross.
@@ -83,7 +85,13 @@ export class Television {
     const old =
       status.edition === 'webos' &&
       Date.now() - (this.commandedAt.get(tv.id) ?? -Infinity) < LG_MEMORY;
-    if (canSeePlayer(status) && !old && !over) await this.showMedia(tv, status.tv?.media);
+    const sees = canSeePlayer(status);
+    if (sees && !old && !over) await this.showMedia(tv, status.tv?.media);
+    if (sees !== Boolean(tv.sees) && !over) {
+      // It may not see its player any more: what Gladys still shows is over.
+      if (!sees) await this.showMedia(tv, null);
+      await this.tvs.store.update(tv.id, { sees });
+    }
     const { volume_level: volume, muted: mute } = (!over && status.tv) || {};
     await this.publish(tv, {
       ...(typeof volume === 'number' && { volume }),
@@ -100,10 +108,16 @@ export class Television {
   async turn(tv, on) {
     if (on) this.off.delete(tv.id);
     else this.off.add(tv.id);
-    if (!on) await this.showMedia(tv, null);
+    if (!on) await this.hear(tv, null);
   }
 
-  /** What the TV plays, from its status or from an event. Without `media`, it plays nothing. */
+  /** What the TV tells by itself. The answer to a command that is on its way is older. */
+  async hear(tv, media) {
+    this.news.set(tv.id, (this.news.get(tv.id) ?? 0) + 1);
+    await this.showMedia(tv, media);
+  }
+
+  /** What the TV plays. Without `media`, it plays nothing. */
   async showMedia(tv, media) {
     if (!this.tvs.can(tv, 'playback')) return;
     // An app can go on in the background.
@@ -190,11 +204,12 @@ export class Television {
   }
 
   async play(tv, state) {
+    const news = this.news.get(tv.id);
     const { confirmed } = await this.command(tv, COMMANDS[state]);
     this.commandedAt.set(tv.id, Date.now());
     // Not confirmed: Android sent a key, and nobody said that they took it. A TV that sees its
     // player will tell. The others never do: Gladys then does not know what plays.
-    if (confirmed) await this.confirm(tv, 'playback_state', state);
+    if (confirmed) await this.confirmPlayer(tv, news, 'playback_state', state);
   }
 
   async setVolume(tv, value) {
@@ -254,8 +269,15 @@ export class Television {
 
   async seek(tv, seconds) {
     const position = Math.min(DAY_MS / 1000, Math.max(0, Math.round(seconds)));
+    const news = this.news.get(tv.id);
     await this.command(tv, 'seek', { position_ms: position * 1000 });
-    await this.confirm(tv, 'position', position);
+    await this.confirmPlayer(tv, news, 'position', position);
+  }
+
+  /** As confirm(), unless the screen is off or the TV told something since that `news`. */
+  async confirmPlayer(tv, news, key, value) {
+    if (this.off.has(tv.id) || this.news.get(tv.id) !== news) return;
+    await this.confirm(tv, key, value);
   }
 
   // --- Artwork ----------------------------------------------------------------

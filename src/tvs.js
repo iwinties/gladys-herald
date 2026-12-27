@@ -470,7 +470,7 @@ export class Tvs {
       await this.publishStates(tv, { screen: event.on });
       await this.television.turn(tv, event.on);
     }
-    if (event.type === 'tv.media') await this.television.showMedia(tv, event);
+    if (event.type === 'tv.media') await this.television.hear(tv, event);
     if (event.type === 'tv.app' && this.created(tv) && this.can(tv, 'apps')) {
       await this.television.showApp(tv, event.package);
     }
