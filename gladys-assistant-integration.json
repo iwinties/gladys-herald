@@ -281,6 +281,637 @@
           }
         }
       ]
+    },
+    {
+      "key": "import_theme",
+      "label": {
+        "en": "Import a theme from Design Studio",
+        "fr": "Importer un thème depuis Design Studio"
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "tv",
+          "type": "select",
+          "label": {
+            "en": "TV",
+            "fr": "TV"
+          },
+          "source": "devices",
+          "description": {
+            "en": "Can stay empty with a single TV. Add a TV from the Discovery tab to see it here.",
+            "fr": "Peut rester vide avec une seule TV. Ajoutez une TV depuis l'onglet Découverte pour la voir ici."
+          }
+        },
+        {
+          "key": "code",
+          "type": "string",
+          "label": {
+            "en": "Code",
+            "fr": "Code"
+          },
+          "description": {
+            "en": "The short code of a theme from the gallery, or the design code that Design Studio copies (Apply or share, then Copy design code). Gladys asks herald.tbrkr.co for a short code, and sends nothing else.",
+            "fr": "Le code court d'un thème de la galerie, ou le code du modèle que copie Design Studio (Appliquer ou partager, puis Copier le code du modèle). Gladys demande un code court à herald.tbrkr.co, et n'envoie rien d'autre."
+          },
+          "placeholder": {
+            "en": "HT-N7KA-4QPW",
+            "fr": "HT-N7KA-4QPW"
+          }
+        },
+        {
+          "key": "use",
+          "type": "boolean",
+          "default": true,
+          "label": {
+            "en": "Use it for every message of this TV",
+            "fr": "L'utiliser pour tous les messages de cette TV"
+          }
+        }
+      ]
+    },
+    {
+      "key": "edit_category",
+      "label": {
+        "en": "Edit a category",
+        "fr": "Modifier une catégorie"
+      },
+      "description": {
+        "en": "What the cards of a category look like on the TV. A field left empty keeps what the TV has. With every field empty, the button tells what the TV has.",
+        "fr": "Ce à quoi ressemblent les cartes d'une catégorie sur la TV. Un champ laissé vide garde ce que la TV a déjà. Avec tous les champs vides, le bouton indique ce que la TV a."
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "tv",
+          "type": "select",
+          "label": {
+            "en": "TV",
+            "fr": "TV"
+          },
+          "source": "devices",
+          "description": {
+            "en": "Leave empty for every TV. Add a TV from the Discovery tab to see it here.",
+            "fr": "Laissez vide pour toutes les TV. Ajoutez une TV depuis l'onglet Découverte pour la voir ici."
+          }
+        },
+        {
+          "key": "category",
+          "type": "select",
+          "label": {
+            "en": "Category",
+            "fr": "Catégorie"
+          },
+          "options": [
+            {
+              "value": "general",
+              "label": {
+                "en": "General",
+                "fr": "Général"
+              }
+            },
+            {
+              "value": "doorbell",
+              "label": {
+                "en": "Doorbell",
+                "fr": "Sonnette"
+              }
+            },
+            {
+              "value": "camera",
+              "label": {
+                "en": "Camera",
+                "fr": "Caméra"
+              }
+            },
+            {
+              "value": "alarm",
+              "label": {
+                "en": "Alarm",
+                "fr": "Alarme"
+              }
+            },
+            {
+              "value": "media",
+              "label": {
+                "en": "Media",
+                "fr": "Média"
+              }
+            },
+            {
+              "value": "announcement",
+              "label": {
+                "en": "Announcement",
+                "fr": "Annonce"
+              }
+            },
+            {
+              "value": "reminder",
+              "label": {
+                "en": "Reminder",
+                "fr": "Rappel"
+              }
+            },
+            {
+              "value": "system",
+              "label": {
+                "en": "System",
+                "fr": "Système"
+              }
+            }
+          ]
+        },
+        {
+          "key": "icon",
+          "type": "select",
+          "label": {
+            "en": "Icon",
+            "fr": "Icône"
+          },
+          "options": [
+            {
+              "value": "none",
+              "label": {
+                "en": "None",
+                "fr": "Aucune"
+              }
+            },
+            {
+              "value": "info",
+              "label": {
+                "en": "Info",
+                "fr": "Info"
+              }
+            },
+            {
+              "value": "bell",
+              "label": {
+                "en": "Bell",
+                "fr": "Cloche"
+              }
+            },
+            {
+              "value": "door",
+              "label": {
+                "en": "Door",
+                "fr": "Porte"
+              }
+            },
+            {
+              "value": "camera",
+              "label": {
+                "en": "Camera",
+                "fr": "Caméra"
+              }
+            },
+            {
+              "value": "alarm",
+              "label": {
+                "en": "Alarm",
+                "fr": "Alarme"
+              }
+            },
+            {
+              "value": "warning",
+              "label": {
+                "en": "Warning",
+                "fr": "Avertissement"
+              }
+            },
+            {
+              "value": "home",
+              "label": {
+                "en": "Home",
+                "fr": "Maison"
+              }
+            },
+            {
+              "value": "media",
+              "label": {
+                "en": "Media",
+                "fr": "Média"
+              }
+            },
+            {
+              "value": "megaphone",
+              "label": {
+                "en": "Megaphone",
+                "fr": "Mégaphone"
+              }
+            },
+            {
+              "value": "person",
+              "label": {
+                "en": "Person",
+                "fr": "Personne"
+              }
+            },
+            {
+              "value": "package",
+              "label": {
+                "en": "Package",
+                "fr": "Colis"
+              }
+            },
+            {
+              "value": "tv",
+              "label": {
+                "en": "TV",
+                "fr": "TV"
+              }
+            },
+            {
+              "value": "timer",
+              "label": {
+                "en": "Timer",
+                "fr": "Minuteur"
+              }
+            },
+            {
+              "value": "check",
+              "label": {
+                "en": "Check mark",
+                "fr": "Coche"
+              }
+            }
+          ]
+        },
+        {
+          "key": "color",
+          "type": "select",
+          "label": {
+            "en": "Color",
+            "fr": "Couleur"
+          },
+          "options": [
+            {
+              "value": "#4FC3F7",
+              "label": {
+                "en": "Blue",
+                "fr": "Bleu"
+              }
+            },
+            {
+              "value": "#4DB6AC",
+              "label": {
+                "en": "Teal",
+                "fr": "Turquoise"
+              }
+            },
+            {
+              "value": "#81C784",
+              "label": {
+                "en": "Green",
+                "fr": "Vert"
+              }
+            },
+            {
+              "value": "#FFF176",
+              "label": {
+                "en": "Yellow",
+                "fr": "Jaune"
+              }
+            },
+            {
+              "value": "#FFB74D",
+              "label": {
+                "en": "Orange",
+                "fr": "Orange"
+              }
+            },
+            {
+              "value": "#E57373",
+              "label": {
+                "en": "Red",
+                "fr": "Rouge"
+              }
+            },
+            {
+              "value": "#F06292",
+              "label": {
+                "en": "Pink",
+                "fr": "Rose"
+              }
+            },
+            {
+              "value": "#BA68C8",
+              "label": {
+                "en": "Purple",
+                "fr": "Violet"
+              }
+            },
+            {
+              "value": "#B0BEC5",
+              "label": {
+                "en": "Grey",
+                "fr": "Gris"
+              }
+            },
+            {
+              "value": "#FFFFFF",
+              "label": {
+                "en": "White",
+                "fr": "Blanc"
+              }
+            }
+          ]
+        },
+        {
+          "key": "duration",
+          "type": "select",
+          "label": {
+            "en": "Duration",
+            "fr": "Durée"
+          },
+          "options": [
+            {
+              "value": "5",
+              "label": {
+                "en": "5 seconds",
+                "fr": "5 secondes"
+              }
+            },
+            {
+              "value": "10",
+              "label": {
+                "en": "10 seconds",
+                "fr": "10 secondes"
+              }
+            },
+            {
+              "value": "15",
+              "label": {
+                "en": "15 seconds",
+                "fr": "15 secondes"
+              }
+            },
+            {
+              "value": "20",
+              "label": {
+                "en": "20 seconds",
+                "fr": "20 secondes"
+              }
+            },
+            {
+              "value": "30",
+              "label": {
+                "en": "30 seconds",
+                "fr": "30 secondes"
+              }
+            },
+            {
+              "value": "60",
+              "label": {
+                "en": "1 minute",
+                "fr": "1 minute"
+              }
+            },
+            {
+              "value": "120",
+              "label": {
+                "en": "2 minutes",
+                "fr": "2 minutes"
+              }
+            },
+            {
+              "value": "300",
+              "label": {
+                "en": "5 minutes",
+                "fr": "5 minutes"
+              }
+            },
+            {
+              "value": "0",
+              "label": {
+                "en": "Until it is dismissed",
+                "fr": "Jusqu'à sa fermeture"
+              }
+            }
+          ]
+        },
+        {
+          "key": "position",
+          "type": "select",
+          "label": {
+            "en": "Position",
+            "fr": "Position"
+          },
+          "options": [
+            {
+              "value": "top_left",
+              "label": {
+                "en": "Top left",
+                "fr": "En haut à gauche"
+              }
+            },
+            {
+              "value": "top",
+              "label": {
+                "en": "Top",
+                "fr": "En haut"
+              }
+            },
+            {
+              "value": "top_right",
+              "label": {
+                "en": "Top right",
+                "fr": "En haut à droite"
+              }
+            },
+            {
+              "value": "left",
+              "label": {
+                "en": "Left",
+                "fr": "À gauche"
+              }
+            },
+            {
+              "value": "center",
+              "label": {
+                "en": "Center",
+                "fr": "Au centre"
+              }
+            },
+            {
+              "value": "right",
+              "label": {
+                "en": "Right",
+                "fr": "À droite"
+              }
+            },
+            {
+              "value": "bottom_left",
+              "label": {
+                "en": "Bottom left",
+                "fr": "En bas à gauche"
+              }
+            },
+            {
+              "value": "bottom",
+              "label": {
+                "en": "Bottom",
+                "fr": "En bas"
+              }
+            },
+            {
+              "value": "bottom_right",
+              "label": {
+                "en": "Bottom right",
+                "fr": "En bas à droite"
+              }
+            },
+            {
+              "value": "fullscreen",
+              "label": {
+                "en": "Full screen",
+                "fr": "Plein écran"
+              }
+            }
+          ]
+        },
+        {
+          "key": "size",
+          "type": "select",
+          "label": {
+            "en": "Size",
+            "fr": "Taille"
+          },
+          "options": [
+            {
+              "value": "small",
+              "label": {
+                "en": "Small",
+                "fr": "Petite"
+              }
+            },
+            {
+              "value": "medium",
+              "label": {
+                "en": "Medium",
+                "fr": "Moyenne"
+              }
+            },
+            {
+              "value": "large",
+              "label": {
+                "en": "Large",
+                "fr": "Grande"
+              }
+            },
+            {
+              "value": "full",
+              "label": {
+                "en": "Full width",
+                "fr": "Pleine largeur"
+              }
+            }
+          ]
+        },
+        {
+          "key": "sound",
+          "type": "select",
+          "label": {
+            "en": "Sound",
+            "fr": "Son"
+          },
+          "options": [
+            {
+              "value": "none",
+              "label": {
+                "en": "None",
+                "fr": "Aucun"
+              }
+            },
+            {
+              "value": "chime",
+              "label": {
+                "en": "Chime",
+                "fr": "Carillon"
+              }
+            }
+          ]
+        },
+        {
+          "key": "reset",
+          "type": "boolean",
+          "label": {
+            "en": "Start again from the settings of Herald",
+            "fr": "Repartir des réglages de Herald"
+          }
+        }
+      ]
+    },
+    {
+      "key": "activate_pro",
+      "label": {
+        "en": "Activate Herald Pro",
+        "fr": "Activer Herald Pro"
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "pro",
+          "type": "section",
+          "label": {
+            "en": "Herald Pro",
+            "fr": "Herald Pro"
+          },
+          "description": {
+            "en": "One household key turns Herald Pro on for every TV of the home. The page below gives it after the purchase: paste it here. With every field empty, the button tells which TVs have Herald Pro.",
+            "fr": "Une clé de foyer active Herald Pro sur toutes les TV de la maison. La page ci-dessous la donne après l'achat : collez-la ici. Avec tous les champs vides, le bouton indique quelles TV ont Herald Pro."
+          },
+          "links": [
+            {
+              "url": "https://herald.tbrkr.co/activate?mode=gladys&ref=gladys",
+              "label": {
+                "en": "Get Herald Pro",
+                "fr": "Obtenir Herald Pro"
+              }
+            }
+          ]
+        },
+        {
+          "key": "tv",
+          "type": "select",
+          "label": {
+            "en": "TV",
+            "fr": "TV"
+          },
+          "source": "devices",
+          "description": {
+            "en": "Leave empty for every TV. Add a TV from the Discovery tab to see it here.",
+            "fr": "Laissez vide pour toutes les TV. Ajoutez une TV depuis l'onglet Découverte pour la voir ici."
+          }
+        },
+        {
+          "key": "key",
+          "type": "secret",
+          "label": {
+            "en": "Household key",
+            "fr": "Clé de foyer"
+          },
+          "description": {
+            "en": "Gladys keeps it for the TVs you pair later. Leave empty to send the kept key again.",
+            "fr": "Gladys la conserve pour les TV que vous appairerez ensuite. Laissez vide pour renvoyer la clé conservée."
+          },
+          "placeholder": {
+            "en": "HRLD1.…",
+            "fr": "HRLD1.…"
+          }
+        },
+        {
+          "key": "forget",
+          "type": "boolean",
+          "label": {
+            "en": "Forget the kept key",
+            "fr": "Oublier la clé conservée"
+          },
+          "description": {
+            "en": "The TVs keep Herald Pro. To turn it off, use Herald on the TV.",
+            "fr": "Les TV gardent Herald Pro. Pour le désactiver, utilisez Herald sur la TV."
+          }
+        }
+      ]
     }
   ],
   "widgets": [
@@ -731,18 +1362,74 @@
           ]
         },
         {
-          "key": "duration",
-          "type": "number",
+          "key": "category",
+          "type": "select",
           "label": {
-            "en": "Duration (s)",
-            "fr": "Durée (s)"
+            "en": "Category",
+            "fr": "Catégorie"
           },
           "description": {
-            "en": "0 keeps it until it is dismissed.",
-            "fr": "0 la garde jusqu'à ce qu'elle soit fermée."
+            "en": "The notification takes the theme, the color and the duration this category has on the TV: General stays 10 seconds, Alarm until it is dismissed. Empty: General.",
+            "fr": "La notification prend le thème, la couleur et la durée de cette catégorie sur la TV : Général reste 10 secondes, Alarme jusqu'à sa fermeture. Vide : Général."
           },
-          "min": 0,
-          "max": 3600
+          "options": [
+            {
+              "value": "general",
+              "label": {
+                "en": "General",
+                "fr": "Général"
+              }
+            },
+            {
+              "value": "doorbell",
+              "label": {
+                "en": "Doorbell",
+                "fr": "Sonnette"
+              }
+            },
+            {
+              "value": "camera",
+              "label": {
+                "en": "Camera",
+                "fr": "Caméra"
+              }
+            },
+            {
+              "value": "alarm",
+              "label": {
+                "en": "Alarm",
+                "fr": "Alarme"
+              }
+            },
+            {
+              "value": "media",
+              "label": {
+                "en": "Media",
+                "fr": "Média"
+              }
+            },
+            {
+              "value": "announcement",
+              "label": {
+                "en": "Announcement",
+                "fr": "Annonce"
+              }
+            },
+            {
+              "value": "reminder",
+              "label": {
+                "en": "Reminder",
+                "fr": "Rappel"
+              }
+            },
+            {
+              "value": "system",
+              "label": {
+                "en": "System",
+                "fr": "Système"
+              }
+            }
+          ]
         },
         {
           "key": "priority",
@@ -1103,6 +1790,76 @@
               }
             }
           ]
+        },
+        {
+          "key": "category",
+          "type": "select",
+          "label": {
+            "en": "Category",
+            "fr": "Catégorie"
+          },
+          "description": {
+            "en": "The card takes the theme, the color and the duration this category has on the TV. Empty: General.",
+            "fr": "La carte prend le thème, la couleur et la durée de cette catégorie sur la TV. Vide : Général."
+          },
+          "options": [
+            {
+              "value": "general",
+              "label": {
+                "en": "General",
+                "fr": "Général"
+              }
+            },
+            {
+              "value": "doorbell",
+              "label": {
+                "en": "Doorbell",
+                "fr": "Sonnette"
+              }
+            },
+            {
+              "value": "camera",
+              "label": {
+                "en": "Camera",
+                "fr": "Caméra"
+              }
+            },
+            {
+              "value": "alarm",
+              "label": {
+                "en": "Alarm",
+                "fr": "Alarme"
+              }
+            },
+            {
+              "value": "media",
+              "label": {
+                "en": "Media",
+                "fr": "Média"
+              }
+            },
+            {
+              "value": "announcement",
+              "label": {
+                "en": "Announcement",
+                "fr": "Annonce"
+              }
+            },
+            {
+              "value": "reminder",
+              "label": {
+                "en": "Reminder",
+                "fr": "Rappel"
+              }
+            },
+            {
+              "value": "system",
+              "label": {
+                "en": "System",
+                "fr": "Système"
+              }
+            }
+          ]
         }
       ],
       "outputs": [
@@ -1377,6 +2134,76 @@
             "en": "Button 2",
             "fr": "Bouton 2"
           }
+        },
+        {
+          "key": "category",
+          "type": "select",
+          "label": {
+            "en": "Category",
+            "fr": "Catégorie"
+          },
+          "description": {
+            "en": "The card takes the theme, the color and the duration this category has on the TV. Empty: General.",
+            "fr": "La carte prend le thème, la couleur et la durée de cette catégorie sur la TV. Vide : Général."
+          },
+          "options": [
+            {
+              "value": "general",
+              "label": {
+                "en": "General",
+                "fr": "Général"
+              }
+            },
+            {
+              "value": "doorbell",
+              "label": {
+                "en": "Doorbell",
+                "fr": "Sonnette"
+              }
+            },
+            {
+              "value": "camera",
+              "label": {
+                "en": "Camera",
+                "fr": "Caméra"
+              }
+            },
+            {
+              "value": "alarm",
+              "label": {
+                "en": "Alarm",
+                "fr": "Alarme"
+              }
+            },
+            {
+              "value": "media",
+              "label": {
+                "en": "Media",
+                "fr": "Média"
+              }
+            },
+            {
+              "value": "announcement",
+              "label": {
+                "en": "Announcement",
+                "fr": "Annonce"
+              }
+            },
+            {
+              "value": "reminder",
+              "label": {
+                "en": "Reminder",
+                "fr": "Rappel"
+              }
+            },
+            {
+              "value": "system",
+              "label": {
+                "en": "System",
+                "fr": "Système"
+              }
+            }
+          ]
         }
       ],
       "outputs": [
@@ -1525,6 +2352,76 @@
               "label": {
                 "en": "Bottom right",
                 "fr": "En bas à droite"
+              }
+            }
+          ]
+        },
+        {
+          "key": "category",
+          "type": "select",
+          "label": {
+            "en": "Category",
+            "fr": "Catégorie"
+          },
+          "description": {
+            "en": "The card takes the theme, the color and the duration this category has on the TV. Empty: General.",
+            "fr": "La carte prend le thème, la couleur et la durée de cette catégorie sur la TV. Vide : Général."
+          },
+          "options": [
+            {
+              "value": "general",
+              "label": {
+                "en": "General",
+                "fr": "Général"
+              }
+            },
+            {
+              "value": "doorbell",
+              "label": {
+                "en": "Doorbell",
+                "fr": "Sonnette"
+              }
+            },
+            {
+              "value": "camera",
+              "label": {
+                "en": "Camera",
+                "fr": "Caméra"
+              }
+            },
+            {
+              "value": "alarm",
+              "label": {
+                "en": "Alarm",
+                "fr": "Alarme"
+              }
+            },
+            {
+              "value": "media",
+              "label": {
+                "en": "Media",
+                "fr": "Média"
+              }
+            },
+            {
+              "value": "announcement",
+              "label": {
+                "en": "Announcement",
+                "fr": "Annonce"
+              }
+            },
+            {
+              "value": "reminder",
+              "label": {
+                "en": "Reminder",
+                "fr": "Rappel"
+              }
+            },
+            {
+              "value": "system",
+              "label": {
+                "en": "System",
+                "fr": "Système"
               }
             }
           ]

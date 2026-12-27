@@ -1,6 +1,6 @@
-// The paired TVs and the saved cameras, kept in /data (the only writable place of
-// the container). The file holds access tokens and camera passwords: it is
-// readable by the integration only, and they never go to Gladys or to the logs.
+// The paired TVs, the saved cameras, the imported themes and the Herald Pro key, kept in /data
+// (the only writable place of the container). The file holds access tokens, camera passwords
+// and that key: it is readable by the integration only, and they never go to Gladys or to the logs.
 
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -11,13 +11,19 @@ export class Store {
     this.file = join(directory, 'herald.json');
     this.tvs = new Map();
     this.cameras = [];
+    // What Herald Free already let in from Design Studio: { target, last, until }.
+    this.imports = [];
+    // The household key of Herald Pro, once a TV accepted it.
+    this.license = undefined;
   }
 
   async load() {
     try {
-      const { tvs, cameras } = JSON.parse(await readFile(this.file, 'utf8'));
+      const { tvs, cameras, imports = [], license } = JSON.parse(await readFile(this.file, 'utf8'));
       this.tvs = new Map(tvs.map((tv) => [tv.id, tv]));
       this.cameras = cameras;
+      this.imports = imports;
+      this.license = license;
     } catch (error) {
       if (error.code !== 'ENOENT') throw error;
     }
@@ -38,6 +44,16 @@ export class Store {
     await this.save();
   }
 
+  async setImports(imports) {
+    this.imports = imports;
+    await this.save();
+  }
+
+  async setLicense(license) {
+    this.license = license;
+    await this.save();
+  }
+
   // One write at a time, each through a temporary file: a container stopped in
   // the middle of a write keeps the previous list.
   save() {
@@ -46,7 +62,12 @@ export class Store {
       .then(async () => {
         await mkdir(this.directory, { recursive: true });
         const temporary = `${this.file}.tmp`;
-        const content = { tvs: [...this.tvs.values()], cameras: this.cameras };
+        const content = {
+          tvs: [...this.tvs.values()],
+          cameras: this.cameras,
+          imports: this.imports,
+          license: this.license,
+        };
         await writeFile(temporary, JSON.stringify(content), { mode: 0o600 });
         await rename(temporary, this.file);
       });

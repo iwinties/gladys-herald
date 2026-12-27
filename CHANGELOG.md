@@ -2,6 +2,27 @@
 
 ## [Unreleased]
 
+### Added
+
+- **Theme** on each TV device: a list of the themes that TV has, to choose from a dashboard
+  or a scene. Add it to a TV you already have with **Update** in the Discovery tab.
+- **Change the theme** in the widget, for all the messages of a TV or for one category.
+- **Category** on the notification, question and camera scene actions: the card takes the
+  theme and the color of that category on the TV.
+- **Import a theme from Design Studio** in the Configuration tab, with its design code or
+  the short code of the gallery.
+- **Edit a category** in the Configuration tab: the icon, the color, the duration, the
+  position, the size and the sound of a category, on one TV or on all of them.
+- **Activate Herald Pro** in the Configuration tab: one household key for every TV. The
+  integration keeps it for the TVs paired later.
+
+### Changed
+
+- **Show a notification on TV** has **Category** in place of **Duration**, because Gladys
+  allows ten fields. A notification now stays as long as its category says: 10 seconds in
+  General, until dismissed in Alarm. A scene that set a duration keeps working without it.
+- A refusal for Herald Pro now says where to activate it.
+
 ## [0.2.0] - 2026-12-26
 
 ### Added

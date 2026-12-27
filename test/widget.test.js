@@ -115,3 +115,63 @@ test('stays useful when a TV is off, and when none is paired', async (t) => {
   const { content } = await open(empty.fake);
   assert.match(content.components[0].text.fr, /Appairez d'abord une TV/);
 });
+
+test('changes the theme of the only TV, starting from the one it has', async (t) => {
+  const { fake, tv } = await setup(t);
+  tv.theme = 'banner';
+  const widget = await open(fake);
+  const [category, choice, ...others] = widget.buttons.theme.action.fields;
+  assert.deepEqual(others, []);
+  assert.equal(category.default, 'general');
+  assert.equal(category.options.length, 8);
+  assert.equal(choice.default, 'banner');
+  const names = choice.options.map(({ label }) => label.fr);
+  assert.deepEqual(names.slice(0, 2).concat(names.at(-1)), ['Classic', 'Glass', 'Cinema PiP']);
+
+  const { message } = await run(widget.press('theme', { look: 'paper-note' }));
+  assert.equal(message.fr, 'TV 1 : le thème est maintenant Paper Note.');
+  assert.equal(tv.theme, 'paper-note');
+
+  // With Herald Pro the TV has more of them.
+  tv.pro = true;
+  const pro = await open(fake);
+  assert.equal(pro.buttons.theme.action.fields[1].options.at(-1).value, 'terminal');
+});
+
+test('gives one category its own theme, and leaves the others', async (t) => {
+  const { fake, tv } = await setup(t);
+  const widget = await open(fake);
+  await run(widget.press('theme', { category: 'doorbell', look: 'alert' }));
+  assert.deepEqual(tv.categoryThemes, { general: 'glass', doorbell: 'alert' });
+  const { error } = await widget.press('theme', { category: 'attic', look: 'alert' });
+  assert.ok(error);
+  assert.equal(tv.categoryThemes.attic, undefined);
+});
+
+test('with several TVs, offers the themes they all have', async (t) => {
+  const { fake, tvs } = await setup(t, 2);
+  tvs[0].saveLook('web_1', { name: 'Dusk', style: { corner: 'large' } });
+  const widget = await open(fake);
+  const [tv, category, choice] = widget.buttons.theme.action.fields;
+  assert.deepEqual([tv.key, category.key], ['tv', 'category']);
+  assert.equal(choice.default, undefined);
+  assert.equal(
+    choice.options.some(({ value }) => value === 'web_1'),
+    false,
+  );
+  await run(widget.press('theme', { tv: 'all', look: 'alert' }));
+  assert.deepEqual(
+    tvs.map((it) => it.theme),
+    ['alert', 'alert'],
+  );
+});
+
+test('a Herald that knows no themes keeps its messages', async (t) => {
+  const { fake, tv } = await setup(t);
+  tv.refuse.looks = [404, 'unknown path'];
+  const widget = await open(fake);
+  assert.equal(widget.buttons.theme, undefined);
+  assert.equal(widget.states[0].value.fr, 'Allumée');
+  await run(widget.press('send', { message: 'Still here' }));
+  assert.deepEqual(messages(tv), ['Still here']);
+});

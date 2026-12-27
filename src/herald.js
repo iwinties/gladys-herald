@@ -55,6 +55,11 @@ const REFUSALS = {
     'Herald on this TV cannot do this. Update it, or use another TV.',
     'Herald ne peut pas faire cela sur cette TV. Mettez-le à jour, ou utilisez une autre TV.',
   ],
+  'bad settings': [
+    'Herald on this TV does not know this setting. Update Herald on the TV.',
+    'Herald sur cette TV ne connaît pas ce réglage. Mettez Herald à jour sur la TV.',
+  ],
+  'bad look': ['The TV does not have this theme.', "La TV n'a pas ce thème."],
   'quiet hours': ['Herald is in quiet hours.', 'Herald est en heures calmes.'],
   dnd: [
     'The TV stays silent: Do Not Disturb is on.',
@@ -91,10 +96,11 @@ const offline = () =>
 function refusal(status, body) {
   const code = typeof body?.error === 'string' ? body.error.slice(0, 80) : '';
   if (status === 402) {
-    return new HeraldError('This needs Herald Pro.', 'Cette option nécessite Herald Pro.', {
-      status,
-      code,
-    });
+    return new HeraldError(
+      'This needs Herald Pro. Activate it in the configuration of the Herald integration, or in Herald on the TV.',
+      "Cette option nécessite Herald Pro. Activez-le dans la configuration de l'intégration Herald, ou dans Herald sur la TV.",
+      { status, code },
+    );
   }
   if (status === 401) {
     return new HeraldError(

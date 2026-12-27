@@ -21,7 +21,7 @@ const SCAN_SECONDS = 4;
 const SCAN_AGE_COMMAND = 30_000;
 const SCAN_AGE_BACKGROUND = 10 * 60_000;
 
-const { TELEVISION, SWITCH, MUSIC } = DEVICE_FEATURE_CATEGORIES;
+const { TELEVISION, SWITCH, MUSIC, TEXT } = DEVICE_FEATURE_CATEGORIES;
 const FEATURES = [
   {
     key: 'screen',
@@ -36,6 +36,15 @@ const FEATURES = [
     category: SWITCH,
     type: DEVICE_FEATURE_TYPES.SWITCH.BINARY,
     read_only: false,
+  },
+  // A list of the themes this TV has: Gladys learns them with each publication.
+  {
+    key: 'theme',
+    name: 'Theme',
+    category: TEXT,
+    type: DEVICE_FEATURE_TYPES.TEXT.SELECT,
+    read_only: false,
+    max: 0,
   },
   {
     key: 'speaker',
@@ -65,6 +74,12 @@ export class Tvs {
     this.pairing = null;
     this.transports = new Map();
     this.settings = new Map();
+    // The themes of each TV as Gladys last got them, and who reads them (set by the app).
+    this.themeLists = new Map();
+    this.pro = new Map();
+    this.themes = null;
+    // Who holds the Herald Pro key (set by the app).
+    this.license = null;
     // Who waits for the picture of a camera, by card.
     this.media = new Map();
     this.streams = new Streams((id, route, options) => this.request(id, route, options), {
@@ -243,6 +258,8 @@ export class Tvs {
           min: 0,
           max: 1,
           ...feature,
+          ...(key === 'theme' &&
+            this.themeLists.has(tv.id) && { supported_options: this.themeLists.get(tv.id) }),
         })),
       })),
     );
@@ -282,27 +299,56 @@ export class Tvs {
   /** Show in Gladys what a TV just said. */
   async show(tvId, status) {
     const tv = this.store.tvs.get(tvId);
-    const device = tv && this.created(tv);
+    if (!tv) return;
+    await this.license.offer(tv, status);
+    const device = this.created(tv);
     if (!device) return;
     await this.publishTransport(device, {
       transport: 'local',
       ...(status.overlay_allowed === false && { degraded: true, message: OVERLAY_NOT_ALLOWED }),
     });
     await this.publishStates(tv, { screen: status.screen_on });
+    // Herald Pro brings more themes, without any change of the settings.
+    const proChanged = this.pro.get(tvId) !== status.pro;
+    this.pro.set(tvId, status.pro);
     if (this.settings.get(tvId) !== status.settings_revision) await this.readSettings(tv);
+    else if (proChanged) await this.readThemes(tv);
   }
 
   async readSettings(tv) {
     const { display, revision } = await this.request(tv.id, 'settings');
     await this.publishStates(tv, { do_not_disturb: display?.dnd });
     this.settings.set(tv.id, revision);
+    await this.readThemes(tv);
+  }
+
+  /** The themes of a TV and the one it uses, for the list of its device. */
+  async readThemes(tv) {
+    let found;
+    try {
+      found = await this.themes.list(tv, { current: true, background: true });
+    } catch (error) {
+      // An older Herald has no themes to list.
+      if (!(error instanceof UserError)) throw error;
+      return;
+    }
+    const options = found.themes.map(({ id, name }, index) => ({
+      value: id,
+      label: name,
+      sort_order: index,
+    }));
+    if (JSON.stringify(options) !== JSON.stringify(this.themeLists.get(tv.id))) {
+      this.themeLists.set(tv.id, options);
+      await this.publish();
+    }
+    await this.publishStates(tv, { theme: found.current });
   }
 
   /** An event that does not concern a card of Gladys. */
   async receive(tvId, event) {
     const tv = this.store.tvs.get(tvId);
     if (!tv) return;
-    if (['screen', 'settings.changed'].includes(event.type)) {
+    if (['screen', 'settings.changed', 'license.changed'].includes(event.type)) {
       this.gladys.requestWidgetRefresh(WIDGET);
     }
     if (event.type === 'card.media' && event.kind === 'video') {
@@ -313,6 +359,10 @@ export class Tvs {
     }
     if (event.type === 'screen') await this.publishStates(tv, { screen: event.on });
     if (event.type === 'settings.changed' && this.created(tv)) await this.readSettings(tv);
+    if (event.type === 'license.changed' && this.created(tv)) {
+      this.pro.set(tvId, event.pro);
+      await this.readThemes(tv);
+    }
     if (event.type === 'remote.key' && GESTURES[event.gesture]) {
       await this.gladys.publishSceneEvent('remote_key', {
         tv: this.ids(tv).device,
@@ -344,7 +394,7 @@ export class Tvs {
     await this.gladys.publishChangedStates(
       known.map(([key, value]) => ({
         device_feature_external_id: this.ids(tv).feature(key),
-        state: Number(value),
+        ...(typeof value === 'string' ? { text: value } : { state: Number(value) }),
       })),
     );
   }
@@ -357,6 +407,10 @@ export class Tvs {
     }
     if (feature.external_id === this.ids(tv).feature('do_not_disturb')) {
       await this.setDnd(tv, Boolean(value));
+    }
+    if (feature.external_id === this.ids(tv).feature('theme')) {
+      await this.themes.apply(tv, value);
+      await this.publishStates(tv, { theme: value });
     }
     // "Play a spoken message": Gladys made the voice, and gives its address.
     if (feature.external_id === this.ids(tv).feature('speaker')) {

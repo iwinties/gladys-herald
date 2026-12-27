@@ -8,6 +8,14 @@ import https from 'node:https';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+// What Herald gives the cards of a category, before its owner changes anything.
+const CATEGORY_BASE = { placement: 'top_right', size: 'medium', sound: 'none' };
+const CATEGORY_DEFAULTS = {
+  general: { icon: 'info', accent: '#4FC3F7', duration: 10 },
+  doorbell: { icon: 'door', accent: '#FFB74D', duration: 30 },
+};
+const ICONS = ['none', 'info', 'bell', 'door', 'camera', 'alarm'];
+
 function createCertificate() {
   const directory = mkdtempSync(join(tmpdir(), 'fake-tv-'));
   const [key, cert] = [join(directory, 'key.pem'), join(directory, 'cert.pem')];
@@ -49,6 +57,15 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room' } =
     events: [],
     stream: randomUUID(),
     screenOn: true,
+    pro: false,
+    proDeactivated: false,
+    // The only key this TV accepts.
+    validKey: 'HRLD1.household.signature',
+    categoryStyles: {},
+    categoryThemes: { general: 'glass', doorbell: 'classic' },
+    looks: ['classic', 'glass', 'minimal', 'banner', 'alert', 'pill', 'paper-note']
+      .concat(['night-shift', 'on-air', 'viewport', 'terminal'])
+      .map((lookId) => ({ id: lookId, name: lookId, builtin: true, style: {} })),
     refuse: {},
     fingerprint: createHash('sha256').update(x509.raw).digest('hex'),
     waiting: new Set(),
@@ -84,6 +101,60 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room' } =
     for (const wake of tv.waiting) wake();
   };
   tv.sent = (route) => tv.requests.filter((request) => request.route === route);
+  // Herald Free has the first ten themes, and room for three of its owner.
+  tv.lookRefusal = (lookId) => {
+    const index = tv.looks.findIndex((look) => look.id === lookId);
+    if (index === -1) return [400, 'bad look'];
+    return index >= 10 && tv.looks[index].builtin && !tv.pro ? [402, 'pro required'] : undefined;
+  };
+  tv.changed = () => {
+    tv.revision += 1;
+    tv.emit('settings.changed', { revision: tv.revision });
+  };
+  tv.category = (id) => {
+    const style = tv.categoryStyles[id] ?? {};
+    const effective = { ...CATEGORY_BASE, ...CATEGORY_DEFAULTS[id], ...style };
+    return { id, look: tv.categoryThemes[id], style, effective };
+  };
+  // Like Herald: each key of `style` replaces one setting, and null gives back its own.
+  tv.putCategory = (id, { look, style = {} }) => {
+    if (look !== undefined) {
+      const refusal = tv.lookRefusal(look);
+      if (refusal) return refusal;
+      tv.categoryThemes[id] = look;
+    }
+    if ('icon' in style && style.icon !== null && !ICONS.includes(style.icon)) {
+      return [400, 'bad settings'];
+    }
+    if ('duration' in style && style.duration !== null && !Number.isInteger(style.duration)) {
+      return [400, 'bad settings'];
+    }
+    const merged = { ...tv.categoryStyles[id], ...style };
+    tv.categoryStyles[id] = Object.fromEntries(
+      Object.entries(merged).filter(([, value]) => value !== null),
+    );
+    tv.changed();
+    // Herald on Android answers without `effective`.
+    return { category: { id, look: tv.categoryThemes[id], style: tv.categoryStyles[id] } };
+  };
+  tv.activate = (token) => {
+    if (typeof token !== 'string') return [400, 'bad token'];
+    if (token !== tv.validKey) return [400, 'invalid license'];
+    tv.pro = true;
+    tv.proDeactivated = false;
+    tv.emit('license.changed', { pro: true });
+    return { pro: true, pro_source: 'license' };
+  };
+  tv.saveLook = (lookId, { name, style }) => {
+    const kept = tv.looks.filter((look) => look.id !== lookId);
+    if (!tv.pro && (style.background_effect || kept.filter((look) => !look.builtin).length >= 3)) {
+      return [402, 'pro required'];
+    }
+    if ('unknown' in style) return [400, 'bad settings'];
+    tv.looks = [...kept, { id: lookId, name, builtin: false, style }];
+    tv.changed();
+    return { look: tv.looks.at(-1) };
+  };
 
   const routes = {
     'GET info': () => ({
@@ -114,6 +185,13 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room' } =
       screen_on: tv.screenOn,
       overlay_allowed: tv.overlay,
       settings_revision: tv.revision,
+      pro: tv.pro,
+      pro_deactivated: tv.proDeactivated,
+    }),
+    'POST license': ({ body }) => tv.activate(body.token),
+    'GET looks': () => ({ looks: tv.looks }),
+    'GET categories': () => ({
+      categories: Object.keys(tv.categoryThemes).map(tv.category),
     }),
     'GET settings': () => ({ revision: tv.revision, display: { dnd: tv.dnd } }),
     'PUT settings': ({ body }) => {
@@ -144,6 +222,7 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room' } =
       };
     },
     'POST cards': ({ body }) => {
+      if (body.look && tv.lookRefusal(body.look)) return tv.lookRefusal(body.look);
       if (!tv.screenOn) return { id: body.id, state: 'skipped', reason: 'screen_off' };
       if (tv.dnd && body.priority !== 'critical') {
         return { id: body.id, state: 'skipped', reason: 'dnd' };
@@ -185,6 +264,10 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room' } =
       const found = tv.cards.has(cardId);
       if (found) tv.end(cardId, 'cleared');
       answer = { found };
+    } else if (request.method === 'PUT' && route.startsWith('looks/')) {
+      answer = tv.saveLook(route.slice(6), body);
+    } else if (request.method === 'PUT' && route.startsWith('categories/')) {
+      answer = tv.putCategory(route.slice(11), body);
     } else if (route.startsWith('chips/')) {
       const chipId = route.slice(6);
       if (request.method === 'PUT') tv.chips.set(chipId, body);
@@ -224,6 +307,12 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room' } =
     server.closeAllConnections();
     await once(server, 'close');
   };
+  Object.defineProperty(tv, 'theme', {
+    get: () => tv.categoryThemes.general,
+    set: (look) => {
+      tv.categoryThemes.general = look;
+    },
+  });
   await tv.listen();
   return tv;
 }

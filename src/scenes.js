@@ -115,10 +115,12 @@ export class Scenes {
   displayNotification(fields) {
     return this.display(fields, {
       message: text(fields.message),
+      category: fields.category,
       priority: fields.priority,
       icon: fields.icon,
       image: readImage(fields.image),
-      style: compact({ placement: fields.position, duration: fields.duration }),
+      // How long it stays is a matter of its category on the TV.
+      style: compact({ placement: fields.position }),
     });
   }
 
@@ -127,6 +129,7 @@ export class Scenes {
     const card = await this.display(
       { ...fields, title: text(fields.title) || name },
       {
+        category: fields.category,
         icon: 'camera',
         ...media,
         style: compact({
@@ -158,6 +161,7 @@ export class Scenes {
     const body = compact({
       id: newCardId(),
       title: text(fields.title),
+      category: fields.category,
       icon: 'camera',
       mode: 'wall',
       start: fields.fullscreen ? 'expanded' : 'minimized',
@@ -230,6 +234,7 @@ export class Scenes {
       id: newCardId(),
       title: text(fields.question),
       message: text(fields.message),
+      category: fields.category,
       icon: fields.icon,
       priority: 'high',
       buttons,

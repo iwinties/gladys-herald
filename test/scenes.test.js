@@ -18,7 +18,7 @@ test('shows a notification with only what the scene filled in', async (t) => {
       icon: 'check',
       image: 'https://example.com/a.png',
       position: 'top',
-      duration: 0,
+      category: 'alarm',
       priority: 'high',
       button_1: '',
     }),
@@ -29,8 +29,9 @@ test('shows a notification with only what the scene filled in', async (t) => {
     message: 'Done',
     icon: 'check',
     image: { url: 'https://example.com/a.png' },
+    category: 'alarm',
     priority: 'high',
-    style: { placement: 'top', duration: 0 },
+    style: { placement: 'top' },
   });
   assert.equal(outputs.tv_count, 1);
 });

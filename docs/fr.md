@@ -2,7 +2,8 @@
 
 [Herald](https://github.com/iwinties/herald) affiche des notifications, des
 questions et des caméras par-dessus ce que votre TV diffuse. Cette intégration
-permet à vos scènes Gladys de l'utiliser. Tout reste sur votre réseau local.
+permet à vos scènes Gladys de l'utiliser. Tout reste sur votre réseau local, sauf
+la recherche d'un [code de thème](#thèmes) quand vous en demandez un.
 
 Il vous faut Herald sur chaque TV, et un Gladys qui peut joindre la TV sur le
 port 7979. Pour les TV Samsung et LG,
@@ -38,6 +39,9 @@ seule TV, il n'y a rien à choisir.
 Un message s'affiche à l'écran, il n'est pas prononcé. Quand Ne pas déranger est activé, le
 formulaire propose une case de plus pour afficher le message malgré tout.
 
+**Changer le thème** liste les [thèmes](#thèmes) que la TV possède, et en donne un à tous
+ses messages ou à une catégorie. Avec plusieurs TV, il liste les thèmes qu'elles ont toutes.
+
 ## Dans vos scènes
 
 | Action                                     | Effet                                                            |
@@ -58,8 +62,8 @@ formulaire propose une case de plus pour afficher le message malgré tout.
 Laissez **TV** vide pour utiliser toutes les TV appairées. Si une TV est éteinte,
 les autres reçoivent quand même la notification.
 
-Les actions marquées Pro nécessitent [Herald Pro](https://herald.tbrkr.co/#pro) sur la
-TV. Sans lui, une TV affiche aussi 3 statuts au maximum.
+Les actions marquées Pro nécessitent [Herald Pro](#herald-pro) sur la TV. Sans lui, une TV
+affiche aussi 3 statuts au maximum.
 
 ### Utiliser une réponse
 
@@ -124,6 +128,96 @@ Si l'image arrive tard ou s'arrête sur une TV LG, réglez l'intervalle entre im
 (aussi appelé I-frame ou GOP) sur 1 ou 2 secondes dans les réglages de la caméra. Avec 10
 secondes, la vue en direct échoue.
 
+## Thèmes
+
+Un thème règle les couleurs, la forme et la place de ce que Herald affiche. Herald les
+appelle des Looks. Herald Free en fournit dix, et vous pouvez
+[importer](#importer-un-thème-depuis-design-studio) les vôtres.
+
+Chaque TV a dans Gladys une liste **Theme**, avec les thèmes que cette TV possède vraiment.
+Choisissez-y :
+
+- sur un tableau de bord, dans le widget **Appareils** ;
+- dans le bouton **Changer le thème** du widget **Message sur la TV** ;
+- dans une scène, avec l'action Gladys **Contrôler un appareil**, par exemple un thème plus
+  sombre la nuit.
+
+Un thème choisi sur la TV elle-même apparaît aussi dans Gladys.
+
+### Catégories
+
+Herald range ce qu'il affiche dans huit catégories : Général, Sonnette, Caméra, Alarme,
+Média, Annonce, Rappel et Système. Sur la TV, chaque catégorie a son thème, son icône, sa
+couleur, sa durée, sa position, sa taille et son son.
+
+- Les actions de scène qui affichent une notification, une question ou des caméras ont une
+  liste **Catégorie**. Laissée vide, la carte va dans Général.
+- **Changer le thème** dans le widget donne son thème à une catégorie : choisissez la
+  catégorie sous **Pour**.
+- Une notification reste aussi longtemps que sa catégorie le dit : 10 secondes dans Général,
+  30 pour Sonnette, et jusqu'à sa fermeture pour Alarme, sauf si vous l'avez changé. Une
+  question et une caméra gardent leur propre durée.
+- Une **Icône** ou une **Position** choisie dans une scène l'emporte sur celles de la
+  catégorie.
+
+**Modifier une catégorie**, dans l'onglet **Configuration**, change l'icône, la couleur, la
+durée, la position, la taille et le son d'une catégorie. Laissez **TV** vide pour la changer
+sur toutes les TV : une catégorie veut alors dire la même chose dans chaque pièce.
+
+- Un champ laissé vide garde ce que la TV a déjà.
+- Avec tous les champs vides, le bouton indique ce que la TV a actuellement.
+- **Repartir des réglages de Herald** rend à la catégorie ce que Herald fournit, avant
+  d'appliquer les champs que vous avez remplis.
+
+Herald sur la TV offre plus de choix, comme n'importe quelle couleur ou un emoji en guise
+d'icône. Le bouton les affiche tels que la TV les nomme.
+
+### Importer un thème depuis Design Studio
+
+[Design Studio](https://herald.tbrkr.co/editor) dessine votre propre thème dans un
+navigateur, et la [galerie](https://herald.tbrkr.co/themes) propose les thèmes des autres.
+
+1. Dans Design Studio, choisissez **Appliquer ou partager**, puis **Copier le code du
+   modèle**. Dans la galerie, choisissez **Copy theme code**, qui donne un code court comme
+   `HT-N7KA-4QPW`.
+2. Dans l'onglet **Configuration**, collez-le dans **Importer un thème depuis Design
+   Studio**.
+
+Le thème est enregistré sur la TV sous son nom, et rejoint la liste **Theme** de la TV. La
+TV l'utilise aussitôt sauf si vous décochez la case.
+
+Avec un code court, Gladys demande à `herald.tbrkr.co` le thème correspondant. Cette demande
+contient le code et rien sur votre maison. Un code de modèle n'est envoyé nulle part.
+
+Herald Free laisse entrer un seul modèle pour tout votre Gladys. Pendant 24 heures, vous
+pouvez l'importer à nouveau sur la même TV après l'avoir modifié, tant qu'il garde son nom.
+La TV a aussi ses propres limites, et refuse un thème qui nécessite Herald Pro. Avec Herald
+Pro sur la TV, il n'y a pas de limite.
+
+## Herald Pro
+
+Herald Pro débloque les actions marquées Pro, plus de thèmes et plus de modèles à vous. Voir
+[ce qu'il apporte](https://herald.tbrkr.co/#pro). Une clé de foyer l'active sur toutes les
+TV de la maison :
+
+1. Dans l'onglet **Configuration**, ouvrez **Activer Herald Pro** et suivez **Obtenir
+   Herald Pro**. Après l'achat, la page affiche votre clé de foyer, qui commence par
+   `HRLD1.`.
+2. Collez la clé dans **Clé de foyer** et lancez le bouton. Laissez **TV** vide pour toutes
+   les TV.
+
+Gladys répond avec les TV qui ont maintenant Herald Pro. Chaque TV vérifie elle-même la
+clé, et garde Herald Pro sans Gladys.
+
+- L'intégration conserve la clé dans ses propres données, pas dans Gladys, et la donne à
+  une TV que vous appairez ensuite.
+- Avec tous les champs vides, le bouton indique quelles TV ont Herald Pro.
+- **Oublier la clé conservée** retire la clé de l'intégration. Les TV gardent Herald Pro.
+- Une TV sur laquelle vous avez désactivé Herald Pro dans Herald est laissée tranquille,
+  jusqu'à ce que vous relanciez le bouton pour elle.
+
+Vous pouvez aussi activer Herald Pro depuis Herald, sur la TV elle-même.
+
 ## L'appareil TV
 
 Chaque TV a :
@@ -132,6 +226,8 @@ Chaque TV a :
   éteinte.
 - **Do Not Disturb** (Ne pas déranger) : à activer ou désactiver depuis Gladys. Seules les
   notifications critiques sont alors affichées.
+- **Theme** (thème) : le [thème](#thèmes) de ses messages, dans une liste des thèmes que la
+  TV possède.
 - **Speaker** (haut-parleur) : permet de choisir la TV dans l'action Gladys **Parler sur
   une enceinte**, qui utilise la voix de Gladys. Elle nécessite Gladys Plus ou une
   intégration de synthèse vocale. Le volume de cette action n'est pas utilisé.
@@ -142,8 +238,11 @@ donne à Herald que le son, pas le texte. Pour afficher un texte, utilisez le wi
 pas déranger est activé, la TV refuse l'annonce, et Gladys indique que l'appareil est
 peut-être injoignable.
 
-Gladys donne à ces trois commandes un seul nom pour toutes les langues, en anglais. Vous
-pouvez les renommer là où se modifie le widget **Appareils**.
+Gladys donne à ces commandes un seul nom pour toutes les langues, en anglais. Vous pouvez
+les renommer là où se modifie le widget **Appareils**.
+
+Une TV ajoutée avant la version 0.3 n'a pas encore de **Theme** : dans l'onglet
+**Découverte**, cliquez sur **Mettre à jour** sur la TV.
 
 ## En cas de problème
 
@@ -158,6 +257,9 @@ pouvez les renommer là où se modifie le widget **Appareils**.
 - **Une caméra s'affiche un instant, puis « Live view unavailable »** : mettez Herald à jour
   sur la TV, puis utilisez **Tester une caméra** pour lire la raison.
 - **La caméra est vide** : la variable doit se terminer par `last_value_string`.
+- **Cette option nécessite Herald Pro** : voir [Herald Pro](#herald-pro).
+- **La TV n'accepte pas cette clé** : copiez à nouveau la clé de foyer, depuis la page ou
+  l'e-mail de votre achat. Elle commence par `HRLD1.` et contient deux points.
 - **Rien ne s'affiche** : Herald ignore les notifications quand l'écran est éteint,
   et en mode Ne pas déranger sauf si la priorité est critique. Une nouvelle
   notification peut aussi attendre que la précédente quitte l'écran.

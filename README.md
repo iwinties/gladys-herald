@@ -11,8 +11,13 @@ Show notifications, questions and live cameras on your TV from your
 - **Statuses** that stay in a corner of the screen, with a countdown
 - **Speech and sounds** through the TV, also with the voice of Gladys
 - **Triggers** for TV buttons and remote keys
-- **Dashboard widget** to send a message to a TV, or silence it
-- **TV device** with the state of the screen and Do Not Disturb
+- **Themes**: choose how each TV shows its messages, per category if you like, or bring
+  your own from Herald Design Studio
+- **Categories**: set the icon, the color, the duration and the place of a doorbell, an
+  alarm or a reminder once, for every TV
+- **Herald Pro**: one household key turns it on for every TV
+- **Dashboard widget** to send a message to a TV, silence it, or change its theme
+- **TV device** with the state of the screen, Do Not Disturb and the theme
 
 Requires Gladys 5.3 or newer and Herald on the TV. Setup and usage:
 [English](docs/en.md) · [Français](docs/fr.md). To put Herald on a Samsung or LG TV from
@@ -25,6 +30,9 @@ fingerprint on both screens, and the integration then checks the TV's public key
 on every connection before sending anything. Access tokens stay in the
 integration's `/data` volume, readable by the integration only, and are never
 logged or sent to Gladys. The addresses of saved cameras are kept the same way.
+
+The integration talks to your TVs only. The one exception is the import of a theme by its
+short code: it asks `herald.tbrkr.co` for that code, and sends nothing else.
 
 ## Development
 
@@ -46,9 +54,13 @@ Check manifest changes with the
 | `src/stream.js`      | Follows each TV: button presses, screen, settings  |
 | `src/cameras.js`     | Saved cameras, addresses and pictures              |
 | `src/scenes.js`      | Scene actions and the button trigger               |
-| `src/widget.js`      | Dashboard widget: messages and Do Not Disturb      |
+| `src/widget.js`      | Dashboard widget: messages, Do Not Disturb, themes |
+| `src/themes.js`      | Themes of a TV, and their import from Studio       |
+| `src/categories.js`  | What each category gives its cards on a TV         |
+| `src/license.js`     | Gives the TVs the Herald Pro key                   |
+| `src/manifest.js`    | Reads the words of the forms from the manifest     |
 | `src/camera-test.js` | Shows a camera on a TV and explains a failure      |
-| `src/store.js`       | Saves the paired TVs and the cameras               |
+| `src/store.js`       | Saves the TVs, the cameras, the imports, the key   |
 
 Releases run from the **Release** workflow, which updates the version, the
 changelog and the image tag. The first one is a `minor` release, 0.1.0.

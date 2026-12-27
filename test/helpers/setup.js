@@ -6,11 +6,11 @@ import { createFakeGladys } from '@gladysassistant/integration-sdk/testing';
 import { createApp } from '../../src/app.js';
 import { createFakeTv } from './fake-tv.js';
 
-/** A started integration, with `count` TVs already paired. */
-export async function setup(t, count = 1) {
+/** A started integration, with `count` TVs already paired. `options` go to the app. */
+export async function setup(t, count = 1, options = {}) {
   const dataDirectory = await mkdtemp(join(tmpdir(), 'gladys-herald-'));
   const gladys = createFakeGladys({ scanResults: { mdns: [] } });
-  const app = createApp(gladys, { dataDirectory });
+  const app = createApp(gladys, { dataDirectory, ...options });
   const tvs = [];
   for (let index = 0; index < count; index += 1) {
     tvs.push(await createFakeTv({ name: `TV ${index + 1}` }));

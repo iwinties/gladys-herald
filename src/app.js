@@ -3,21 +3,29 @@
 import { createLogger } from '@gladysassistant/integration-sdk';
 import { CameraTest } from './camera-test.js';
 import { Cameras } from './cameras.js';
+import { Categories } from './categories.js';
+import { License } from './license.js';
 import { Scenes } from './scenes.js';
 import { Store } from './store.js';
 import { answer } from './text.js';
+import { Themes } from './themes.js';
 import { Tvs } from './tvs.js';
 import { WIDGET, Widget } from './widget.js';
 
 const logger = createLogger({ name: 'herald' });
 
-export function createApp(gladys, { dataDirectory = '/data' } = {}) {
+export function createApp(gladys, { dataDirectory = '/data', lookUpTheme } = {}) {
   const store = new Store(dataDirectory);
   const tvs = new Tvs(gladys, store);
   const cameras = new Cameras(store);
+  const themes = new Themes(tvs, store, lookUpTheme);
+  tvs.themes = themes;
+  const categories = new Categories(tvs);
+  const license = new License(tvs, store);
+  tvs.license = license;
   const scenes = new Scenes(gladys, tvs, cameras);
   const cameraTest = new CameraTest(tvs, scenes, cameras);
-  const widget = new Widget(tvs, scenes);
+  const widget = new Widget(tvs, scenes, themes);
 
   const actions = {
     start_pairing: ({ address }) => tvs.startPairing(address),
@@ -30,6 +38,9 @@ export function createApp(gladys, { dataDirectory = '/data' } = {}) {
     save_camera: (fields) => cameras.save(fields),
     test_camera: (fields) => cameraTest.run(fields),
     remove_camera: (fields) => cameras.remove(fields),
+    import_theme: (fields) => themes.import(fields),
+    edit_category: (fields) => categories.edit(fields),
+    activate_pro: (fields) => license.activate(fields),
   };
   for (const [key, run] of Object.entries(actions)) {
     gladys.onAction(key, (fields) => answer(() => run(fields ?? {})));
@@ -48,5 +59,5 @@ export function createApp(gladys, { dataDirectory = '/data' } = {}) {
   );
   gladys.handleShutdown(() => tvs.streams.close());
 
-  return { store, tvs, scenes, cameraTest, actions, start: () => store.load() };
+  return { store, tvs, scenes, themes, license, cameraTest, actions, start: () => store.load() };
 }

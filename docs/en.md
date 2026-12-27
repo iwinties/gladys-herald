@@ -2,7 +2,8 @@
 
 [Herald](https://github.com/iwinties/herald) shows notifications, questions and
 cameras on top of what your TV is playing. This integration lets your Gladys
-scenes use it. Everything stays on your local network.
+scenes use it. Everything stays on your local network, except the lookup of a
+[theme code](#themes) when you ask for one.
 
 You need Herald on each TV, and a Gladys that can reach the TV on port 7979. For
 Samsung and LG TVs, the
@@ -35,6 +36,9 @@ pick.
 A message is shown on the screen, not spoken. While Do Not Disturb is on, the form has one
 more box to show the message anyway.
 
+**Change the theme** lists the [themes](#themes) the TV has, and gives one to all its
+messages or to one category. With several TVs, it lists the themes they all have.
+
 ## In your scenes
 
 | Action                             | What it does                                                 |
@@ -55,8 +59,8 @@ more box to show the message anyway.
 Leave **TVs** empty to use every paired TV. If one TV is off, the others still
 get the notification.
 
-Actions marked Pro need [Herald Pro](https://herald.tbrkr.co/#pro) on the TV. Without
-it, a TV also shows 3 statuses at most.
+Actions marked Pro need [Herald Pro](#herald-pro) on the TV. Without it, a TV also shows 3
+statuses at most.
 
 ### Use an answer
 
@@ -118,6 +122,90 @@ If the picture comes late or stops on an LG TV, set the key frame interval (also
 I-frame or GOP) to 1 or 2 seconds in the settings of the camera. With 10 seconds, the live
 view fails.
 
+## Themes
+
+A theme sets the colors, the shape and the place of what Herald shows. Herald calls them
+Looks. Herald Free comes with ten, and you can [import](#import-a-theme-from-design-studio)
+your own.
+
+Each TV has a **Theme** list in Gladys, with the themes that TV really has. Choose in it:
+
+- on a dashboard, in the **Devices** widget;
+- in the **Change the theme** button of the **Message on TV** widget;
+- in a scene, with the Gladys action **Set device value**, for example a darker theme at
+  night.
+
+A theme chosen on the TV itself shows in Gladys too.
+
+### Categories
+
+Herald sorts what it shows into eight categories: General, Doorbell, Camera, Alarm, Media,
+Announcement, Reminder and System. On the TV, each category has its own theme, icon, color,
+duration, position, size and sound.
+
+- The scene actions that show a notification, a question or cameras have a **Category**
+  list. Left empty, the card goes in General.
+- **Change the theme** in the widget gives a category its theme: pick the category under
+  **For**.
+- A notification stays as long as its category says: 10 seconds in General, 30 for Doorbell,
+  and until it is dismissed for Alarm, unless you changed it. A question and a camera keep
+  their own duration.
+- An **Icon** or a **Position** chosen in a scene wins over those of the category.
+
+**Edit a category** in the **Configuration** tab changes the icon, the color, the duration,
+the position, the size and the sound of a category. Leave **TV** empty to change it on every
+TV, so that a category means the same in every room.
+
+- A field left empty keeps what the TV has.
+- With every field empty, the button tells what the TV has now.
+- **Start again from the settings of Herald** gives the category back what Herald ships,
+  before the fields you filled are applied.
+
+Herald on the TV offers more choices, such as any color or an emoji as icon. The button
+shows them as the TV names them.
+
+### Import a theme from Design Studio
+
+[Design Studio](https://herald.tbrkr.co/editor) draws your own theme in a browser, and the
+[gallery](https://herald.tbrkr.co/themes) has themes made by others.
+
+1. In Design Studio, choose **Apply or share**, then **Copy design code**. In the gallery,
+   choose **Copy theme code**, which gives a short code such as `HT-N7KA-4QPW`.
+2. In the **Configuration** tab, paste it in **Import a theme from Design Studio**.
+
+The theme is saved on the TV under its name, and joins the **Theme** list of the TV. The TV
+uses it at once unless you untick the box.
+
+With a short code, Gladys asks `herald.tbrkr.co` for the theme behind it. This request
+holds the code and nothing about your home. A design code is not sent anywhere.
+
+Herald Free lets one design in for your whole Gladys. For 24 hours you can import it again
+on the same TV after changing it, as long as it keeps its name. The TV has its own limits as
+well, and refuses a theme that needs Herald Pro. With Herald Pro on the TV, there is no
+limit.
+
+## Herald Pro
+
+Herald Pro unlocks the actions marked Pro, more themes and more designs of your own. See
+[what it brings](https://herald.tbrkr.co/#pro). One household key turns it on for every TV
+of your home:
+
+1. In the **Configuration** tab, open **Activate Herald Pro** and follow **Get Herald
+   Pro**. After the purchase, the page shows your household key, which starts with `HRLD1.`.
+2. Paste the key in **Household key** and run the button. Leave **TV** empty for every TV.
+
+Gladys answers with the TVs that now have Herald Pro. Each TV checks the key itself, and
+keeps Herald Pro without Gladys.
+
+- The integration keeps the key in its own data, not in Gladys, and gives it to a TV you
+  pair later.
+- With every field empty, the button tells which TVs have Herald Pro.
+- **Forget the kept key** removes the key from the integration. The TVs keep Herald Pro.
+- A TV where you turned Herald Pro off in Herald is left alone, until you run the button
+  for it again.
+
+You can also activate Herald Pro from Herald on the TV itself.
+
 ## The TV device
 
 Each TV has:
@@ -125,6 +213,7 @@ Each TV has:
 - **Screen**: on or off. A TV that does not answer is shown as off.
 - **Do Not Disturb**: turn it on or off from Gladys. Only critical notifications are then
   shown.
+- **Theme**: the [theme](#themes) of its messages, in a list of the themes the TV has.
 - **Speaker**: lets the TV be chosen in the Gladys action **Talk on a speaker**, which uses
   the voice of Gladys. It needs Gladys Plus or a text-to-speech integration. The volume of
   this action is not used.
@@ -134,8 +223,11 @@ gives Herald the sound, not the text. To show a text, use the **Message on TV** 
 the scene action **Show a notification on TV**. While Do Not Disturb is on, the TV refuses
 the announcement, and Gladys says that the device may be unreachable.
 
-Gladys gives these three controls one name for all languages, in English. You can rename
-them where the **Devices** widget is edited.
+Gladys gives these controls one name for all languages, in English. You can rename them
+where the **Devices** widget is edited.
+
+A TV added before version 0.3 has no **Theme** yet: in the **Discovery** tab, click
+**Update** on the TV.
 
 ## Problems
 
@@ -148,6 +240,9 @@ them where the **Devices** widget is edited.
 - **A camera shows for a moment, then "Live view unavailable"**: update Herald on the TV,
   then use **Test a camera** to read the reason.
 - **The camera is empty**: the variable must end with `last_value_string`.
+- **This needs Herald Pro**: see [Herald Pro](#herald-pro).
+- **The TV does not accept this key**: copy the household key again, from the page or the
+  e-mail of your purchase. It starts with `HRLD1.` and has two dots.
 - **Nothing appears**: Herald skips notifications when the screen is off, and in
   Do Not Disturb unless the priority is critical. A new notification can also wait
   for the previous one to leave the screen.
