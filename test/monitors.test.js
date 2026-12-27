@@ -100,8 +100,7 @@ test('runs a camera tour saved on the TV', async (t) => {
   tv.tours = [{ id: 'outside', name: 'Outside' }];
   assert.equal(await count({}), 1);
   assert.deepEqual(sent(), { id: 'outside', action: 'start' });
-  // A mark that would turn the text around.
-  tv.tours.push({ id: 'inside', name: 'Inside\u202e' });
+  tv.tours.push({ id: 'inside', name: 'Inside' });
   assert.match((await tour({})).error, /name of a tour of TV 1: Outside, Inside/);
   assert.match((await tour({ tour: 'Garden' })).error, /Outside, Inside/);
   assert.equal(await count({ tour: 'INSIDE' }), 1);
@@ -113,6 +112,26 @@ test('runs a camera tour saved on the TV', async (t) => {
   assert.equal(await count({ command: 'stop' }), 0);
   assert.match((await tour({ command: 'next' })).error, /No camera tour is running on TV 1/);
 
+  // Other names: a tour is found by its own, letter by letter, and only shown on one line.
+  tv.tours = ['Front  door', 'Front door', 'FRONT DOOR', 'Twin', 'Twin', 'Gar\u202eden'].map(
+    (name, index) => ({ id: `tour-${index}`, name }),
+  );
+  for (const [name, id] of [
+    ['Front door', 'tour-1'],
+    ['Front  door', 'tour-0'],
+    ['front  door', 'tour-0'],
+  ]) {
+    assert.equal(await count({ tour: name }), 1);
+    assert.equal(sent().id, id);
+  }
+  const before = tv.sent('tours/run').length;
+  for (const name of ['front door', 'Twin']) {
+    assert.match((await tour({ tour: name })).error, /Several camera tours.*Plusieurs rondes/);
+  }
+  assert.match((await tour({ tour: 'Gar den' })).error, /TV 1: Front door, .*, Gar den\. \//);
+  assert.equal(tv.sent('tours/run').length, before);
+
+  tv.tours = [{ id: 'outside', name: 'Outside' }];
   tv.viewing.selection = 'guest';
   assert.match((await tour({ tour: 'outside' })).error, /guest mode of TV 1.*mode invité/);
   tv.viewing.selection = 'normal';

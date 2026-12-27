@@ -171,6 +171,28 @@ test('fires the trigger of a remote key', async (t) => {
   ]);
 });
 
+test('the name of a remote key is the one a scene looks for, or nothing', async (t) => {
+  const { fake, tv } = await setup(t);
+  const names = ['Porch  light', 'Porch light', ' Porch light', 'Porte d’entrée 🚪'];
+  // Without its line break or its mark, a key would pass for another one.
+  const unsafe = [
+    'Porch\nlight',
+    'Porch light\u202e',
+    'Porch light\ud83d',
+    'x'.repeat(201),
+    ' ',
+    7,
+  ];
+  for (const name of [...unsafe, ...names]) {
+    tv.emit('remote.key', { key: 'red', name, gesture: 'single_press', count: 1 });
+  }
+  await until(() => fake.sceneEvents.length >= names.length, 'the triggers');
+  assert.deepEqual(
+    fake.sceneEvents.map(({ data }) => data.key),
+    names,
+  );
+});
+
 test('says when Herald may not draw over other apps', async (t) => {
   const { fake, tv, device } = await added(t);
   tv.overlay = false;

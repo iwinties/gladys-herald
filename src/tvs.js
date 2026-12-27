@@ -11,7 +11,7 @@ import { CLIENT_NAME, call, formatFingerprint, identify, parseAddress } from './
 import { Queue } from './queue.js';
 import { Streams } from './stream.js';
 import { Television } from './television.js';
-import { UserError, clean, cut, notPaired, pick } from './text.js';
+import { UserError, clean, cut, isPlain, notPaired, pick } from './text.js';
 import { WIDGET } from './widget.js';
 
 const logger = createLogger({ name: 'tvs' });
@@ -450,7 +450,9 @@ export class Tvs {
     }
     const gesture = pick(GESTURES, event.gesture);
     if (event.type === 'remote.key' && gesture) {
-      await this.fire('remote_key', tv, { key: clean(event.name), gesture });
+      // Another name could be the one of another key.
+      if (isPlain(event.name)) await this.fire('remote_key', tv, { key: event.name, gesture });
+      else logger.warn(`${tv.name}: a remote key did nothing. Give it a plain name in Herald.`);
     }
   }
 

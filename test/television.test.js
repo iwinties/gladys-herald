@@ -450,14 +450,10 @@ test('what a TV sends reaches Gladys as one short line', async (t) => {
     ['a'.repeat(199), 'Ba nd', ''],
   );
   tv.show({ package: 'com.example.new\n', label: `New\r\n${'x'.repeat(2000)}` });
-  tv.emit('remote.key', { key: 'red', name: 'Red\tkey', gesture: 'single_press', count: 1 });
   tv.emit('remote.key', { key: 'red', name: 'Red', gesture: 'constructor', count: 1 });
-  await until(() => fake.sceneEvents.length === 2, 'the triggers');
-  const [app, key] = ['app_changed', 'remote_key'].map(
-    (it) => fake.sceneEvents.find((event) => event.key === it).data,
-  );
+  await until(() => fake.sceneEvents.length === 1, 'the trigger');
+  const [{ data: app }] = fake.sceneEvents;
   assert.deepEqual([app.app, app.package], [`New ${'x'.repeat(196)}`, 'com.example.new']);
-  assert.equal(key.key, 'Red key');
 });
 
 test('fires a trigger when another app is on the screen', async (t) => {

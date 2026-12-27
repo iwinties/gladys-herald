@@ -30,6 +30,14 @@ export const clean = (value, max = 200) =>
     ? cut(value.toWellFormed().replace(CONTROLS, ' ').replace(/\s+/g, ' ').trim(), max)
     : '';
 
+/** Whether a name can be passed on as it is. One that scenes look for is never rewritten. */
+export const isPlain = (value) =>
+  typeof value === 'string' &&
+  value.trim() !== '' &&
+  value.length <= 200 &&
+  value.isWellFormed() &&
+  value.search(CONTROLS) === -1;
+
 /** Drop the fields left empty in the scene: the TV then applies its own style. */
 export const compact = (object) =>
   Object.fromEntries(

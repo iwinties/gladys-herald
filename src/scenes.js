@@ -303,8 +303,7 @@ export class Scenes {
 
   /** The id of a tour: by its name, or the one that runs, or the only one there is. */
   async findTour(tv, wanted, action) {
-    const { items: tours, active, reason } = await this.tvs.request(tv.id, 'tours');
-    const items = tours.map(({ id, name }) => ({ id, name: clean(name) }));
+    const { items, active, reason } = await this.tvs.request(tv.id, 'tours');
     if (reason === 'privacy') {
       throw new UserError(
         `The guest mode of ${tv.name} is on: its tours are hidden.`,
@@ -319,10 +318,19 @@ export class Scenes {
         `Aucune ronde de caméras n'est en cours sur ${tv.name}.`,
       );
     }
-    const tour = items.find(({ name }) => name.toLowerCase() === wanted.toLowerCase());
+    // The same letters in another case will do, when only one tour has them.
+    const alike = items.filter(({ name }) => name.toLowerCase() === wanted.toLowerCase());
+    const exact = alike.filter(({ name }) => name === wanted);
+    const [tour, another] = exact.length ? exact : alike;
+    if (another) {
+      throw new UserError(
+        `Several camera tours of ${tv.name} have this name. Rename one in Herald on the TV.`,
+        `Plusieurs rondes de caméras de ${tv.name} ont ce nom. Renommez-en une dans Herald sur la TV.`,
+      );
+    }
     if (tour) return tour.id;
     if (!wanted && items.length === 1) return items[0].id;
-    const names = items.map(({ name }) => name).join(', ');
+    const names = items.map(({ name }) => clean(name)).join(', ');
     throw names
       ? new UserError(
           `Enter the name of a tour of ${tv.name}: ${names}.`,
