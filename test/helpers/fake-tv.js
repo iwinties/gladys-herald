@@ -151,6 +151,8 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room', ma
     cards: new Map(),
     // Those that wait for their speech, by job. They are in no list.
     unsaid: new Map(),
+    // The categories it reads aloud, unless a card says otherwise.
+    reads: [],
     // Those that left the screen: Herald still knows them for ten minutes.
     past: new Set(),
     chips: new Map(),
@@ -591,13 +593,14 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room', ma
       const hidden = tv.hides(body);
       if (hidden) return hidden;
       const answer = { id: body.id, state: 'showing', reason: null };
-      if (body.announce && !tv.silence) {
+      const announce = body.announce ?? tv.reads.includes(body.category ?? 'general');
+      if (announce && !tv.silence) {
         const job = randomUUID();
         tv.unsaid.set(job, body);
         return { ...answer, state: 'pending_voice', announce: { ok: true, job } };
       }
       tv.cards.set(body.id, body);
-      return body.announce ? { ...answer, announce: tv.silence } : answer;
+      return announce ? { ...answer, announce: tv.silence } : answer;
     },
     'GET cards': () => ({ cards: [...tv.cards.values()].map((card) => ({ id: card.id })) }),
     'POST monitors': ({ body }) => {

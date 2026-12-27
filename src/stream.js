@@ -8,6 +8,8 @@
 const WAIT_SECONDS = 25;
 const MAX_SILENCE = 60_000;
 const MAX_BACKOFF = 60_000;
+// How often a TV that is too busy to answer is asked whether it still has a card.
+const MAX_LOOKS = 5;
 
 class Stream {
   constructor(request, { onStatus, onEvent }) {
@@ -74,6 +76,7 @@ class Stream {
     }
     this.heardAt = performance.now();
     this.cursor = batch.seq;
+    for (const [id, card] of this.cards) if (card.looks > 0) this.look(id, card);
     for (const event of batch.events) {
       if (event.type === 'card.button') this.end(event.id, event.button);
       else if (event.type === 'card.ended') this.end(event.id, undefined, event.reason);
@@ -97,13 +100,21 @@ class Stream {
     for (const [id, card] of this.cards) {
       // The answer that names the job may still be on its way.
       if (!card.job || (await card.job) !== job) continue;
-      const gone = await this.request(`cards/${id}`, { background: true }).then(
-        () => false,
-        ({ code }) => code === 'unknown card',
-      );
-      if (gone) this.cards.delete(id);
+      card.looks = MAX_LOOKS;
+      await this.look(id, card);
       return;
     }
+  }
+
+  /** Forget a card the TV does not have. Without an answer, it is asked again at the next events. */
+  async look(id, card) {
+    card.looks -= 1;
+    const there = await this.request(`cards/${id}`, { background: true }).then(
+      () => true,
+      ({ code }) => (code === 'unknown card' ? false : undefined),
+    );
+    if (there !== undefined) card.looks = 0;
+    if (there === false) this.end(id);
   }
 
   lose() {
@@ -176,7 +187,7 @@ export class Streams {
     stream?.cards.set(cardId, { onEnd });
   }
 
-  /** The TV will say this watched card: `answer` is what it answers to the card. */
+  /** The TV may say this watched card: `answer` is what it answers to the card. */
   speaks(tvId, cardId, answer) {
     const card = this.streams.get(tvId)?.cards.get(cardId);
     if (!card) return;

@@ -252,6 +252,8 @@ export class Widget {
       tvs: this.chosen(params, values),
       message: values.message,
       priority: values.anyway ? 'critical' : undefined,
+      // Never read aloud, whatever the category does with the messages of a scene.
+      announce: false,
     });
     return { en: `Sent to ${names}.`, fr: `Envoyé à ${names}.` };
   }

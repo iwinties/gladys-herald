@@ -33,6 +33,16 @@ test('sends a message to the only TV without asking which one', async (t) => {
   assert.deepEqual(messages(tv), ['À table !']);
 });
 
+test('a message is never read aloud, whatever its category does', async (t) => {
+  const { fake, tv } = await setup(t);
+  tv.reads = ['general'];
+  const widget = await open(fake);
+  for (const anyway of [false, true]) {
+    await run(widget.press('send', { message: 'Your present is here', anyway }));
+  }
+  assert.deepEqual([tv.cards.size, tv.unsaid.size], [2, 0]);
+});
+
 test('lets the user choose a TV, or all of them', async (t) => {
   const { fake, tvs, deviceId } = await setup(t, 2);
   const widget = await open(fake);

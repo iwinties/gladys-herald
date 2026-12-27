@@ -94,6 +94,57 @@ test('forgets a card whose speech was stopped before it showed', async (t) => {
   assert.equal(stream(tv).cards.size, 0);
 });
 
+test('forgets a card that its category had the TV say, and that never showed', async (t) => {
+  const { fake, tv, stream } = await added(t, 'android', (it) => {
+    it.reads = ['reminder'];
+  });
+  const show = async () => {
+    const fields = { title: 'Bins', category: 'reminder', button_1: 'OK' };
+    return (await run(fake.sceneAction('show_notification', fields))).outputs.card_id;
+  };
+  await show();
+  await run(fake.sceneAction('stop_sound', {}));
+  await until(() => stream(tv).cards.size === 0, 'the card to be forgotten');
+
+  // Nobody will answer a question that never showed.
+  const question = { question: 'Lock?', answer_1: 'Yes', category: 'reminder', wait: 3600 };
+  const asked = run(fake.sceneAction('ask', question));
+  await until(() => tv.unsaid.size, 'the question');
+  await run(fake.sceneAction('stop_sound', {}));
+  assert.equal((await asked).outputs.answer_number, 0);
+
+  // A TV that is too busy to say whether it has the card is asked again, but not for ever.
+  let hud = 0;
+  const happens = async () => {
+    tv.openHud((hud += 1) % 2 === 1);
+    await until(() => stream(tv).cursor === tv.events.length, 'the event');
+  };
+  for (const answers of [true, false]) {
+    const id = await show();
+    const looks = () => tv.sent(`cards/${id}`).length;
+    tv.refuse[`cards/${id}`] = [503, 'busy'];
+    tv.hush();
+    await until(looks, 'the first question');
+    assert.equal(stream(tv).cards.size, 1);
+    if (answers) {
+      delete tv.refuse[`cards/${id}`];
+      await happens();
+      await until(() => stream(tv).cards.size === 0, 'the card to be forgotten');
+    } else {
+      for (let events = 0; events < 20; events += 1) await happens();
+      assert.ok(looks() < 20);
+    }
+  }
+  // This one showed: once the TV said so, it is only waited for.
+  const id = await show();
+  tv.say();
+  tv.hush('played');
+  await until(() => stream(tv).cards.get(id).looks === 0, 'the answer of the TV');
+  await happens();
+  assert.equal(tv.sent(`cards/${id}`).length, 1);
+  assert.equal(fake.sceneEvents.length, 0);
+});
+
 test('a long title is the same on the TV and in the triggers', async (t) => {
   const { fake, tv } = await added(t, 'android');
   // Gladys drops the whole event for one text of more than 1000 characters.

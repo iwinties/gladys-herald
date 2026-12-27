@@ -124,7 +124,8 @@ export class Scenes {
     await this.tvs.streams.watch(tv.id, card.id, onEnd);
     try {
       const answer = this.tvs.request(tv.id, route, { body: card });
-      if (card.announce) this.tvs.streams.speaks(tv.id, card.id, answer);
+      // Its category may have the TV say it, also when nobody asked for that here.
+      this.tvs.streams.speaks(tv.id, card.id, answer);
       const { state, reason, announce } = await answer;
       if (state === 'skipped' || state === 'ended') {
         this.tvs.streams.forget(tv.id, card.id);
@@ -162,6 +163,7 @@ export class Scenes {
       priority: wake ? 'critical' : fields.priority,
       icon: fields.icon,
       image: readImage(fields.image),
+      announce: fields.announce,
       // How long it stays is a matter of its category on the TV.
       style: compact({ placement: fields.position }),
     };
