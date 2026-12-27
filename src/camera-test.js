@@ -94,13 +94,21 @@ export class CameraTest {
       if (state === 'playing') timer = setTimeout(outcome.resolve, this.hold, {});
       else outcome.resolve({ failure: failure || 'unknown', late });
     };
-    let card;
+    let id;
+    let shown = false;
     try {
-      card = await this.scenes.display(
+      const card = await this.scenes.display(
         { tvs: externalId, title: name },
         { icon: 'camera', video, style: { duration: 60, stacking: 'stack' } },
-        { onCard: (id) => this.tvs.media.set(id, onMedia) },
+        {
+          test: true,
+          onCard: (cardId) => {
+            id = cardId;
+            this.tvs.media.set(id, onMedia);
+          },
+        },
       );
+      shown = true;
       this.scenes.checkShown(card);
       const { failure, late } = await outcome.promise;
       const facts = describe(
@@ -129,10 +137,8 @@ export class CameraTest {
           );
     } finally {
       clearTimeout(timer);
-      if (card) {
-        this.tvs.media.delete(card.id);
-        await this.ask(tv, `cards/${card.id}`, { method: 'DELETE' });
-      }
+      this.tvs.media.delete(id);
+      if (shown) await this.ask(tv, `cards/${id}`, { method: 'DELETE' });
     }
   }
 

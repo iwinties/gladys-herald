@@ -36,7 +36,8 @@ export function createApp(gladys, { dataDirectory = '/data', lookUpTheme, times 
     start_pairing: ({ address }) => tvs.startPairing(address),
     finish_pairing: ({ code }) => tvs.finishPairing(code),
     test_notification: async ({ tv }) => {
-      await scenes.notify({ tvs: tv, title: 'Gladys', message: 'Herald 👋', icon: 'home' });
+      const card = { tvs: tv, title: 'Gladys', message: 'Herald 👋', icon: 'home' };
+      await scenes.notify(card, { test: true });
       return { en: 'Sent. Look at the TV.', fr: 'Envoyé. Regardez la TV.' };
     },
     unpair_tv: ({ tv }) => tvs.unpair(tv),

@@ -5,13 +5,15 @@ import { createLogger } from '@gladysassistant/integration-sdk';
 import { readImage, readUrl, text } from './cameras.js';
 import { readStatus, readTile } from './statuses.js';
 import { explain } from './herald.js';
-import { UserError, clean, compact, pick } from './text.js';
+import { UserError, clean, compact, cut, pick } from './text.js';
 
 const logger = createLogger({ name: 'scenes' });
 
 // Every card of Gladys starts with this: the others are left alone.
 const CARD_PREFIX = 'gladys_';
 const MAX_LABEL = 24;
+// Where a TV cuts a title: the triggers then tell the title that was on the screen.
+const MAX_TITLE = 120;
 // For one view with several cameras.
 const MAX_CAMERAS = 16;
 
@@ -36,6 +38,10 @@ const REASONS = {
 const sum = (counts) => counts.reduce((total, count) => total + count, 0);
 
 const newCardId = () => CARD_PREFIX + randomBytes(8).toString('hex');
+
+const nothing = () => {};
+
+const readTitle = (value) => cut(text(value), MAX_TITLE);
 
 function readButtons(...labels) {
   return labels
@@ -97,7 +103,9 @@ export class Scenes {
   async post(tv, card, onEnd, route = 'cards') {
     await this.tvs.streams.watch(tv.id, card.id, onEnd);
     try {
-      const { state, reason, announce } = await this.tvs.request(tv.id, route, { body: card });
+      const answer = this.tvs.request(tv.id, route, { body: card });
+      if (card.announce) this.tvs.streams.speaks(tv.id, card.id, answer);
+      const { state, reason, announce } = await answer;
       if (state === 'skipped' || state === 'ended') {
         this.tvs.streams.forget(tv.id, card.id);
         return { skipped: reason ?? state, spoken: false };
@@ -117,8 +125,8 @@ export class Scenes {
   }
 
   /** The same, for a button: the names of the TVs, or an error when none shows it. */
-  async notify(fields) {
-    const card = await this.displayNotification(fields);
+  async notify(fields, options) {
+    const card = await this.displayNotification(fields, options);
     this.checkShown(card);
     return card.answers
       .filter(({ skipped }) => !skipped)
@@ -126,7 +134,7 @@ export class Scenes {
       .join(', ');
   }
 
-  displayNotification(fields) {
+  displayNotification(fields, options) {
     const wake = fields.priority === 'critical_on';
     const content = {
       message: text(fields.message),
@@ -137,7 +145,7 @@ export class Scenes {
       // How long it stays is a matter of its category on the TV.
       style: compact({ placement: fields.position }),
     };
-    return this.display(fields, content, { wake });
+    return this.display(fields, content, { ...options, wake });
   }
 
   /** A notification that the TV also says, with its own voice. */
@@ -185,7 +193,7 @@ export class Scenes {
   async showCamera(fields) {
     const { name, ...media } = this.cameras.read(fields.camera, fields.source || undefined);
     const card = await this.display(
-      { ...fields, title: text(fields.title) || name },
+      { ...fields, title: readTitle(fields.title) || name },
       {
         category: fields.category,
         icon: 'camera',
@@ -248,7 +256,7 @@ export class Scenes {
     });
     const body = compact({
       id: newCardId(),
-      title: text(fields.title),
+      title: readTitle(fields.title),
       category: fields.category,
       icon: 'camera',
       ...options,
@@ -256,9 +264,8 @@ export class Scenes {
       streams,
       style: compact({ placement: fields.position, duration: fields.duration }),
     });
-    const closed = (tv) => (_button, reason) => reason && this.closed(tv, body, reason);
     const answers = await this.each(fields.tvs, (tv) =>
-      this.post(tv, body, closed(tv), 'monitors'),
+      this.post(tv, body, this.follow(tv, body), 'monitors'),
     );
     return this.count({ id: body.id, answers });
   }
@@ -309,10 +316,11 @@ export class Scenes {
 
   /**
    * `onCard` gets the id of the card before any TV shows it. `needs` is what a TV must be able
-   * to do: see Tvs.need(). `wake` turns on the TVs that are off.
+   * to do: see Tvs.need(). `wake` turns on the TVs that are off. A `test` from the
+   * Configuration tab starts no scene.
    */
-  async display(fields, content, { onCard, needs, wake } = {}) {
-    const title = text(fields.title);
+  async display(fields, content, { onCard, needs, wake, test } = {}) {
+    const title = readTitle(fields.title);
     const buttons = readButtons(fields.button_1, fields.button_2);
     const card = compact({ id: newCardId(), title, ...content });
     if (buttons.length) card.buttons = buttons;
@@ -323,10 +331,8 @@ export class Scenes {
     const answers = await this.each(fields.tvs, async (tv) => {
       if (needs) await this.tvs.need(tv, ...needs);
       const asks = wake && (await this.tvs.power.forCard(tv));
-      const answer = await this.post(tv, asks ? { ...card, wake } : card, (button, reason) => {
-        if (button) this.pressed(tv, card, buttons, button);
-        if (button || reason) this.closed(tv, card, button ? 'button' : reason);
-      });
+      const onEnd = test ? nothing : this.follow(tv, card, buttons);
+      const answer = await this.post(tv, asks ? { ...card, wake } : card, onEnd);
       return { tv, ...answer };
     });
     return { id: card.id, answers };
@@ -345,6 +351,14 @@ export class Scenes {
     ];
     const name = this.tvs.name(tv);
     throw new UserError(`${name} did not show it: ${en}.`, `${name} ne l'a pas affiché : ${fr}.`);
+  }
+
+  /** Fire the triggers of a card. It may stay for hours: its picture is not kept with it. */
+  follow(tv, { id, title }, buttons = []) {
+    return (button, reason) => {
+      if (button) this.pressed(tv, { id, title }, buttons, button);
+      if (button || reason) this.closed(tv, { id, title }, button ? 'button' : reason);
+    };
   }
 
   pressed(tv, card, buttons, buttonId) {
@@ -372,7 +386,7 @@ export class Scenes {
     if (buttons.length === 0) throw new UserError('Enter an answer.', 'Saisissez une réponse.');
     const card = compact({
       id: newCardId(),
-      title: text(fields.question),
+      title: readTitle(fields.question),
       message: text(fields.message),
       category: fields.category,
       icon: fields.icon,

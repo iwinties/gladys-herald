@@ -59,6 +59,64 @@ test('shows a notification while the TV says it', async (t) => {
   assert.match(error, /Enter a title or a message/);
 });
 
+test('forgets a card whose speech was stopped before it showed', async (t) => {
+  const { app, fake, tv, stream } = await added(t, 'android');
+  const speak = async (title) =>
+    (await run(fake.sceneAction('speak_notification', { title, button_1: 'OK' }))).outputs.card_id;
+  await speak('Stopped');
+  assert.equal(stream(tv).cards.size, 1);
+  await run(fake.sceneAction('stop_sound', {}));
+  await until(() => stream(tv).cards.size === 0, 'the card to be forgotten');
+  assert.equal(fake.sceneEvents.length, 0, 'it never showed: it did not close');
+
+  // The speech is over, the card is still there and can be pressed: also when the TV is too
+  // busy to say so.
+  for (const refusal of [undefined, [503, 'busy']]) {
+    const before = fake.sceneEvents.length;
+    const id = await speak('Said');
+    tv.refuse[`cards/${id}`] = refusal;
+    tv.say();
+    tv.hush('played');
+    await until(() => tv.sent(`cards/${id}`).length, 'the question about the card');
+    tv.press('button_1');
+    await until(() => fake.sceneEvents.length === before + 2, 'the triggers');
+    assert.equal(stream(tv).cards.size, 0);
+  }
+
+  // The end of a speech can overtake the answer that names it.
+  const { streams } = app.tvs;
+  const answer = Promise.withResolvers();
+  await streams.watch(tv.id, 'gladys_early', () => {});
+  streams.speaks(tv.id, 'gladys_early', answer.promise);
+  const over = stream(tv).silence('job-1');
+  answer.resolve({ announce: { job: 'job-1' } });
+  await over;
+  assert.equal(stream(tv).cards.size, 0);
+});
+
+test('a long title is the same on the TV and in the triggers', async (t) => {
+  const { fake, tv } = await added(t, 'android');
+  // Gladys drops the whole event for one text of more than 1000 characters.
+  const title = `${'a'.repeat(119)}🎵${'b'.repeat(2000)}`;
+  await run(fake.sceneAction('show_notification', { title, button_1: 'OK' }));
+  tv.press('button_1');
+  await run(fake.sceneAction('show_cameras', { title, camera_1: 'rtsp://cam/1' }));
+  tv.end();
+  await until(() => fake.sceneEvents.length === 3, 'the triggers');
+  const titles = [last(tv), tv.sent('monitors')[0].body].concat(
+    fake.sceneEvents.map(({ data }) => data),
+  );
+  assert.deepEqual(
+    titles.map((it) => it.title),
+    Array(5).fill('a'.repeat(119)),
+  );
+  const asked = run(fake.sceneAction('ask', { question: title, answer_1: 'OK' }));
+  await until(() => tv.cards.size, 'the question');
+  assert.equal(last(tv).title, 'a'.repeat(119));
+  tv.press('button_1');
+  await asked;
+});
+
 test('shows a web page', async (t) => {
   const { fake, tv } = await added(t, 'webos');
   const page = (fields) => fake.sceneAction('show_web_page', fields);

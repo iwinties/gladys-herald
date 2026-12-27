@@ -149,6 +149,10 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room', ma
     tokens: new Set(),
     requests: [],
     cards: new Map(),
+    // Those that wait for their speech, by job. They are in no list.
+    unsaid: new Map(),
+    // Those that left the screen: Herald still knows them for ten minutes.
+    past: new Set(),
     chips: new Map(),
     revision: 1,
     // An old Herald knows fewer settings than one of today.
@@ -203,13 +207,26 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room', ma
     for (const wake of tv.waiting) wake();
   };
   tv.press = (button, cardId = [...tv.cards.keys()].at(-1)) => {
-    tv.cards.delete(cardId);
     tv.emit('card.button', { id: cardId, button });
-    tv.emit('card.ended', { id: cardId, reason: 'button' });
+    tv.end(cardId, 'button');
   };
   tv.end = (cardId = [...tv.cards.keys()].at(-1), reason = 'dismissed') => {
     tv.cards.delete(cardId);
+    tv.past.add(cardId);
     tv.emit('card.ended', { id: cardId, reason });
+  };
+  // The first word of a speech shows its card.
+  tv.say = () => {
+    for (const card of tv.unsaid.values()) tv.cards.set(card.id, card);
+  };
+  // Stopped before its first word, a card never shows, and the TV only tells of the speech.
+  tv.hush = (result = 'stopped') => {
+    for (const [job, { id: cardId }] of tv.unsaid) {
+      tv.emit('announce.ended', { job, result, voice_at: null });
+      if (result === 'stopped' && tv.cards.has(cardId)) tv.end(cardId, 'stopped');
+    }
+    tv.unsaid.clear();
+    return {};
   };
   tv.turn = (on) => {
     tv.screenOn = on;
@@ -532,12 +549,14 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room', ma
       if (tv.dnd && body.priority !== 'critical') {
         return { id: body.id, state: 'skipped', reason: 'dnd' };
       }
-      tv.cards.set(body.id, body);
       const answer = { id: body.id, state: 'showing', reason: null };
-      if (!body.announce) return answer;
-      return tv.silence
-        ? { ...answer, announce: tv.silence }
-        : { ...answer, state: 'pending_voice', announce: { ok: true, job: randomUUID() } };
+      if (body.announce && !tv.silence) {
+        const job = randomUUID();
+        tv.unsaid.set(job, body);
+        return { ...answer, state: 'pending_voice', announce: { ok: true, job } };
+      }
+      tv.cards.set(body.id, body);
+      return body.announce ? { ...answer, announce: tv.silence } : answer;
     },
     'GET cards': () => ({ cards: [...tv.cards.values()].map((card) => ({ id: card.id })) }),
     'POST monitors': ({ body }) => {
@@ -567,7 +586,7 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room', ma
     'GET chips': () => ({ chips: [...tv.chips.keys()].map((chipId) => ({ id: chipId })) }),
     'POST announce': () => (tv.dnd ? [409, 'dnd'] : { job: randomUUID() }),
     'GET diagnostics': () => tv.diagnostics,
-    'POST stop': () => ({}),
+    'POST stop': () => tv.hush(),
     'GET tv/apps': () => ({ apps: tv.apps }),
     'GET tv/artwork': () => (make !== 'webos' && tv.artwork) || [404, 'no artwork'],
     'POST tv/launch': ({ body }) => {
@@ -598,6 +617,10 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room', ma
       const found = tv.cards.has(cardId);
       if (found) tv.end(cardId, 'cleared');
       answer = { found };
+    } else if (request.method === 'GET' && route.startsWith('cards/')) {
+      const cardId = route.slice(6);
+      const found = tv.cards.has(cardId) || tv.past.has(cardId);
+      answer = found ? { id: cardId } : [404, 'unknown card'];
     } else if (request.method === 'PUT' && route.startsWith('looks/')) {
       answer = tv.saveLook(route.slice(6), body);
     } else if (request.method === 'DELETE' && route.startsWith('looks/')) {

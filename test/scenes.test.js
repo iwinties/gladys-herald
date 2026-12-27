@@ -309,6 +309,17 @@ test('sends a test notification', async (t) => {
   assert.match(fr, /TV 1 ne l'a pas affiché : Ne pas déranger est activé/);
 });
 
+test('a test notification starts no scene, even with the title of another', async (t) => {
+  const { fake, tv } = await setup(t);
+  await run(fake.action('test_notification', {}));
+  tv.end();
+  await run(fake.sceneAction('show_notification', { title: 'Gladys' }));
+  tv.end();
+  await until(() => fake.sceneEvents.length, 'the trigger');
+  assert.equal(fake.sceneEvents.length, 1);
+  assert.equal(fake.sceneEvents[0].data.card_id, lastCard(tv).id);
+});
+
 const JPEG = '/9j/4AAQSkZJRg==';
 
 test('shows the picture of a Gladys camera', async (t) => {

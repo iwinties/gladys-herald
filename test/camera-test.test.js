@@ -53,6 +53,23 @@ test('says why a camera does not play, or stops after its first picture', async 
   assert.doesNotMatch(JSON.stringify([login, stopped]), /hunter2|cam\/1/);
 });
 
+test('leaves nothing behind, and starts no scene', async (t) => {
+  const { app, fake, tv, begin } = await started(t);
+  tv.refuse.cards = [409, 'overlay not allowed'];
+  await refused(fake.action('test_camera', {}));
+  assert.equal(app.tvs.media.size, 0);
+  delete tv.refuse.cards;
+  const { result, media } = await begin();
+  media({ state: 'playing' });
+  await run(result);
+  assert.equal(app.tvs.media.size, 0);
+  // After the end of the test card in the events of the TV.
+  const { outputs } = await run(fake.sceneAction('show_notification', { title: 'Gate' }));
+  tv.end();
+  await until(() => fake.sceneEvents.length, 'the trigger');
+  assert.equal(fake.sceneEvents[0].data.card_id, outputs.card_id);
+});
+
 test('an answer only repeats words Gladys knows', async (t) => {
   const { tv, begin } = await started(t);
   const errors = t.mock.method(console, 'error', () => {});

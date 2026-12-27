@@ -78,14 +78,32 @@ class Stream {
       if (event.type === 'card.button') this.end(event.id, event.button);
       else if (event.type === 'card.ended') this.end(event.id, undefined, event.reason);
       else if (event.type === 'card.skipped') this.end(event.id);
+      else if (event.type === 'announce.ended') this.silence(event.job);
       else this.onEvent(event);
     }
   }
 
   // A card is over at its first press, or when it left the screen without one.
   end(id, button, reason) {
-    const onEnd = this.cards.get(id);
-    if (this.cards.delete(id)) onEnd(button, reason);
+    const card = this.cards.get(id);
+    if (this.cards.delete(id)) card.onEnd(button, reason);
+  }
+
+  /**
+   * The TV is done with a speech. A card shows with the first word of its speech: stopped
+   * before that, it never shows, and the TV tells nothing more about it.
+   */
+  async silence(job) {
+    for (const [id, card] of this.cards) {
+      // The answer that names the job may still be on its way.
+      if (!card.job || (await card.job) !== job) continue;
+      const gone = await this.request(`cards/${id}`, { background: true }).then(
+        () => false,
+        ({ code }) => code === 'unknown card',
+      );
+      if (gone) this.cards.delete(id);
+      return;
+    }
   }
 
   lose() {
@@ -155,7 +173,17 @@ export class Streams {
     const stream = this.streams.get(tvId);
     // Known BEFORE the card is posted: no press is missed.
     await stream?.sync();
-    stream?.cards.set(cardId, onEnd);
+    stream?.cards.set(cardId, { onEnd });
+  }
+
+  /** The TV will say this watched card: `answer` is what it answers to the card. */
+  speaks(tvId, cardId, answer) {
+    const card = this.streams.get(tvId)?.cards.get(cardId);
+    if (!card) return;
+    card.job = answer.then(
+      ({ announce }) => announce?.job,
+      () => undefined,
+    );
   }
 
   /** Stop watching a card, without calling its `onEnd`. */
