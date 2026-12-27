@@ -183,6 +183,8 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room', ma
     looks: ['classic', 'glass', 'minimal', 'banner', 'alert', 'pill', 'paper-note']
       .concat(['night-shift', 'on-air', 'viewport', 'terminal'])
       .map((lookId) => ({ id: lookId, name: lookId, builtin: true, style: {} })),
+    // How many themes of its owner it shows without Herald Pro. It keeps the others.
+    freeLooks: 3,
     refuse: {},
     // Routes that answer late: what each waits for.
     hold: {},
@@ -422,6 +424,7 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room', ma
       web_cards_v2: true,
       webview_available: tv.browser,
       viewing_selection: tv.viewing.selection,
+      allowances_v1: { custom_looks: tv.pro ? 32 : tv.freeLooks },
       tv: { ...tv.make.tv, ...sound, app, media },
     };
   };
@@ -519,11 +522,19 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room', ma
       ...tv.about(),
     }),
     'POST license': ({ body }) => tv.activate(body.token),
-    'GET looks': () => ({ looks: tv.looks }),
+    // Those of the owner in the order of their ids. The settings have them as they were saved.
+    'GET looks': () => {
+      const [builtin, own] = [true, false].map((it) => tv.looks.filter((l) => l.builtin === it));
+      return { looks: [...builtin, ...own.sort((a, b) => (a.id < b.id ? -1 : 1))] };
+    },
     'GET categories': () => ({
       categories: Object.keys(tv.categoryThemes).map(tv.category),
     }),
-    'GET settings': () => ({ revision: tv.revision, ...tv.settings }),
+    'GET settings': () => ({
+      revision: tv.revision,
+      ...tv.settings,
+      looks: tv.looks.filter(({ builtin }) => !builtin),
+    }),
     'PUT settings': ({ body }) => tv.putSettings(body),
     'PUT hud': ({ body }) => {
       if (!tv.make) return undefined;

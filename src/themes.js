@@ -16,6 +16,8 @@ const MAX_GALLERY_BYTES = 16 * 1024;
 const MAX_DESIGN_LENGTH = 8192;
 // The category of every card that names none, and the one the gallery of the TV changes.
 const GENERAL = 'general';
+// What a TV shows in place of a theme it may not show.
+const CLASSIC = 'classic';
 const TIMEOUT = 3000;
 // Herald Free: one design from Design Studio for a whole Gladys, and a day to adjust it.
 const FREE_IMPORTS = 1;
@@ -164,36 +166,57 @@ export class Themes {
 
   /**
    * The themes a TV can show now, `{ id, name, own }`, and with `current` the id of the one its
-   * cards use. Its owner can delete an `own` one. A theme of Herald Pro is left out of a TV without it: the TV would refuse it.
-   * `status` is the status of the TV when the caller just read it.
+   * cards use. Its owner can delete an `own` one. A theme of Herald Pro is left out of a TV
+   * without it: the TV would refuse it. `locked` has those of the owner that the TV keeps, but
+   * shows as Classic. `status` is the status of the TV when the caller just read it.
    */
   async list(tv, { status, current = false, ...options } = {}) {
     const ask = (route) => this.tvs.request(tv.id, route, { timeout: TIMEOUT, ...options });
-    const [{ looks }, { pro }, { categories = [] }] = await Promise.all([
+    const [{ looks }, { pro, allowances_v1: allowed }, { categories = [] }] = await Promise.all([
       ask('looks'),
       status ?? ask('status'),
       current ? ask('categories') : {},
     ]);
-    return {
-      themes: looks
-        .filter(({ id, builtin }) => !builtin || pro === true || FREE_NAMES.has(id))
-        .map(({ id, name, builtin }) => ({
-          id,
-          name: FREE_NAMES.get(id) ?? (clean(name, 40) || clean(id, 40)),
-          own: builtin === false,
-        })),
-      current: categories.find(({ id }) => id === GENERAL)?.look,
-    };
+    const known = looks
+      .filter(({ id, builtin }) => !builtin || pro === true || FREE_NAMES.has(id))
+      .map(({ id, name, builtin }) => ({
+        id,
+        name: FREE_NAMES.get(id) ?? (clean(name, 40) || clean(id, 40)),
+        own: builtin === false,
+      }));
+    const own = known.filter((it) => it.own);
+    // An older Herald tells no number: it keeps showing all of them.
+    const room = pro === true ? undefined : allowed?.custom_looks;
+    let locked = [];
+    if (own.length > room) {
+      // Those saved first stay. This list is in the order of the ids, the settings are not.
+      const { looks: saved = [] } = await ask('settings');
+      const kept = saved.slice(0, room).map(({ id }) => id);
+      locked = own.filter(({ id }) => !kept.includes(id));
+    }
+    const themes = known.filter((it) => !locked.includes(it));
+    const used = categories.find(({ id }) => id === GENERAL)?.look;
+    // What a TV without Herald Pro may not show, it shows as Classic.
+    const shown = pro === true || themes.some(({ id }) => id === used) ? used : CLASSIC;
+    return { themes, locked, room, current: used && shown };
   }
 
-  /** A theme the TV can show, by its id. */
-  async find(tv, id) {
+  /** A theme the TV can show, by its id. With `any`, also one it only keeps. */
+  async find(tv, id, { any = false } = {}) {
     // Every TV has the themes of Herald Free: no need to ask.
-    const theme =
-      FREE_THEMES.find((it) => it.id === id) ??
-      (await this.list(tv)).themes.find((it) => it.id === id);
+    const free = FREE_THEMES.find((it) => it.id === id);
+    if (free) return free;
+    const { themes, locked, room } = await this.list(tv);
+    const same = (it) => it.id === id;
+    const theme = themes.find(same) ?? (any ? locked.find(same) : undefined);
     if (theme) return theme;
     const tvName = this.tvs.name(tv);
+    if (locked.some(same)) {
+      throw new UserError(
+        `Without Herald Pro, ${tvName} only shows the first ${room} of your own themes. Delete one of them, or use Herald Pro.`,
+        `Sans Herald Pro, ${tvName} n'affiche que les ${room} premiers de vos propres thèmes. Supprimez-en un, ou utilisez Herald Pro.`,
+      );
+    }
     throw new UserError(
       `${tvName} no longer has this theme. Choose another.`,
       `${tvName} n'a plus ce thème. Choisissez-en un autre.`,
@@ -218,7 +241,7 @@ export class Themes {
    * it: Herald gives them Glass. The free import it came with stays used.
    */
   async remove(tv, id) {
-    const theme = await this.find(tv, id);
+    const theme = await this.find(tv, id, { any: true });
     const { categories = [] } = await this.tvs.request(tv.id, 'categories');
     await this.tvs.request(tv.id, `looks/${encodeURIComponent(id)}`, { method: 'DELETE' });
     const used = categories.filter(({ look }) => look === id).map((it) => it.id);

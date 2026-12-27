@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { createFakeGladys } from '@gladysassistant/integration-sdk/testing';
 import { createApp } from '../src/app.js';
 import { fetchTheme, themeCode } from '../src/themes.js';
-import { refused, run, setup, until } from './helpers/setup.js';
+import { added as addedTv, refused, run, setup, until } from './helpers/setup.js';
 
 const DUSK = {
   v: 1,
@@ -106,6 +106,63 @@ test('choosing in the list of the device changes the theme of the TV', async (t)
   const { error } = await fake.setValue(device, feature(), 'gone');
   assert.match(error, /no longer has this theme.*n'a plus ce thème/);
   assert.equal(tv.theme, 'paper-note');
+});
+
+test('after Herald Pro, offers the themes the TV still shows', async (t) => {
+  const { fake, tv, device, names, state, set, shown } = await addedTv(t, 'android', (it) => {
+    for (const id of ['web_4', 'web_3', 'web_2', 'web_1']) {
+      it.saveLook(id, { name: `Mine ${id.at(-1)}`, style: { corner: 'large' } });
+    }
+    it.theme = 'web_1';
+  });
+  const mine = () => names('theme').filter((name) => name.startsWith('Mine'));
+  const end = async () => {
+    tv.pro = false;
+    await run(fake.poll(device));
+  };
+  await shown('theme', 'web_1');
+  assert.equal(mine().length, 4);
+  // The one saved last, which comes first in the list of the TV.
+  await end();
+  assert.deepEqual(mine(), ['Mine 2', 'Mine 3', 'Mine 4']);
+  assert.equal(state('theme'), 'classic', 'what the TV shows in its place');
+  const { error } = await set('theme', 'web_1');
+  assert.match(error, /only shows the first 3 of your own.*que les 3 premiers de vos propres/);
+
+  const { content } = await run(fake.widgetGet('message', { settings: {}, language: 'en' }));
+  const [choice, own] = ['theme', 'delete_theme'].map((key) =>
+    content.components
+      .find(({ action }) => action?.key === key)
+      .action.fields.at(-1)
+      .options.map(({ label }) => label.en)
+      .filter((name) => name.startsWith('Mine')),
+  );
+  assert.deepEqual(choice, mine());
+  assert.deepEqual(own.sort(), ['Mine 1', ...mine()], 'any of them can be deleted');
+  const press = (value) =>
+    fake.widgetAction(
+      'message',
+      'delete_theme',
+      { language: 'en' },
+      {
+        settings: {},
+        values: { look: value },
+      },
+    );
+  await run(press(`${tv.id}/web_1`));
+  assert.equal(tv.looks.filter(({ builtin }) => !builtin).length, 3);
+
+  // A TV that had Herald before Herald Free had limits shows more, an old Herald shows them all.
+  tv.pro = true;
+  tv.saveLook('web_1', { name: 'Mine 1', style: { corner: 'large' } });
+  tv.freeLooks = 32;
+  await end();
+  assert.equal(mine().length, 4);
+  tv.pro = true;
+  await run(fake.poll(device));
+  tv.freeLooks = undefined;
+  await end();
+  assert.equal(mine().length, 4);
 });
 
 test('a code of Design Studio puts its theme on the TV, and the messages use it', async (t) => {

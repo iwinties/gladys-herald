@@ -186,7 +186,7 @@ export class Widget {
   /** The themes that do not come with Herald, each with the TV that has it. */
   ownThemes(states) {
     return states.flatMap(({ tv, look }) =>
-      (look?.themes ?? [])
+      [...(look?.themes ?? []), ...(look?.locked ?? [])]
         .filter(({ own }) => own)
         .map(({ id, name }) => {
           const suffix = states.length > 1 ? ` (${this.label(tv).slice(0, MAX_SUFFIX)})` : '';
