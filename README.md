@@ -31,6 +31,12 @@ Show notifications, questions and live cameras on your TV from your
 - **Recipes** in the guide: nine scenes to build, field by field, from the doorbell to a light
   on the TV's Quick Controls
 
+Most of this works with Herald Free. Herald Pro on the TV is needed for web pages, starting a
+camera tour, the remote key trigger, opening apps and controlling the TV, and lifts the limits
+of Herald Free: 3 statuses, 2 Quick Controls, 2 answers, 4 cameras on a page and 3 themes of
+your own per TV. A TV that has had Herald since before version 0.11.0 (0.4.0 on Samsung, 0.2.0
+on LG) keeps its older, higher limits.
+
 Requires Gladys 5.3 or newer and Herald on the TV. Setup and usage:
 [English](docs/en.md) · [Français](docs/fr.md). To put Herald on a Samsung or LG TV from
 Gladys, see [Herald Installer](https://github.com/iwinties/gladys-herald-installer).
@@ -45,6 +51,17 @@ logged or sent to Gladys. The addresses of saved cameras are kept the same way.
 
 The integration talks to your TVs only. The one exception is the import of a theme by its
 short code: it asks `herald.tbrkr.co` for that code, and sends nothing else.
+
+Gladys searches the network and sends the Wake-on-LAN packets, because the integration has no
+access to the network of the house from its container. To turn on a Samsung or LG TV, the
+integration learns its hardware address from an SSDP search, and only takes the one found at
+the IPv4 address where the paired TV just answered with its pinned key. Neither SSDP nor the
+address table behind it proves who is there: at worst, a device that takes over the address of
+the TV at that moment is woken in its place. A Wake-on-LAN packet is a broadcast on the local
+network, holds nothing but that hardware address, and gives no access to the TV.
+
+Texts sent by a TV, such as the name of an app, are cut and cleaned before they reach a scene.
+An error or a log only repeats messages of Herald that the integration knows.
 
 ## Development
 
@@ -70,6 +87,7 @@ Check manifest changes with the
 | `src/cameras.js`     | Saved cameras, addresses and pictures              |
 | `src/scenes.js`      | Scene actions and the button trigger               |
 | `src/statuses.js`    | Statuses and Quick Controls                        |
+| `src/queue.js`       | Keeps the work on one TV in order                  |
 | `src/widget.js`      | Dashboard widget: messages, Do Not Disturb, themes |
 | `src/themes.js`      | Themes of a TV, and their import from Studio       |
 | `src/categories.js`  | What each category gives its cards on a TV         |

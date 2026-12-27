@@ -69,13 +69,22 @@ liste que ceux-là. Voir [plus bas](#supprimer-un-thème).
 
 Les [recettes](#recettes) montrent des scènes complètes, champ par champ.
 
+Une notification reste aussi longtemps que sa [catégorie](#catégories) le dit : 10 secondes
+dans Général. Jusqu'à la version 0.2.0, l'action avait sa propre **Durée**. Une scène qui
+l'utilisait fonctionne toujours, mais sa durée n'est plus envoyée. Pour la retrouver, choisissez
+une **Catégorie** dans l'action et donnez cette durée à la catégorie avec **Modifier une
+catégorie**, dans l'onglet **Configuration**. Elle va jusqu'à 5 minutes, ou **Jusqu'à sa
+fermeture**.
+
+La **Priorité** nommée **Critique** est réservée à ce qui doit être vu. Elle passe outre Ne pas
+déranger et les règles de nuit de la TV, s'affiche par-dessus toute application et tout film, et
+aussi quand cette TV masque la catégorie. Le mode invité de Herald s'y applique toujours.
+
 Laissez **TV** vide pour utiliser toutes les TV appairées. Si une TV est éteinte,
 les autres reçoivent quand même la notification.
 
-Les actions marquées Pro nécessitent [Herald Pro](#herald-pro) sur la TV. Sans lui, une TV
-affiche aussi 3 statuts et 2 tuiles Quick Controls au maximum, ceux de Home Assistant
-compris si vous l'utilisez aussi. Une TV qui avait Herald avant la version 0.11.0 garde ses
-anciennes limites, plus hautes.
+Les actions marquées Pro nécessitent [Herald Pro](#herald-pro) sur la TV. Sans lui, les autres
+actions ont [quelques limites](#ce-que-permet-herald-free).
 
 ### Utiliser une réponse
 
@@ -133,7 +142,7 @@ Pour les presser, ouvrez le HUD, choisissez avec les flèches et appuyez sur OK 
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | Android TV, Fire TV | Maintenez Retour, une fois [autorisé dans Herald](https://github.com/iwinties/herald/blob/main/docs/QUICK_CONTROLS.md#quick-start) |
 | LG                  | Maintenez un chiffre de la télécommande, de 1 à 8, attribué à Herald dans l'accès rapide                                           |
-| Samsung             | Une touche de la télécommande apprise dans Herald (Pro)                                                                            |
+| Samsung             | Une touche de la télécommande apprise dans Herald. Une touche est gratuite                                                         |
 | Toutes les TV       | L'interrupteur **HUD** de [l'appareil TV](#lappareil-tv), depuis une scène ou un tableau de bord                                   |
 
 ### Réagir à la télécommande
@@ -197,7 +206,8 @@ Laissé vide, ce champ les affiche toutes. Une TV en accepte 16 au maximum.
 | **Une à la fois, à changer avec la télécommande** | Une caméra. Les flèches gauche et droite la changent                                         |
 
 Herald Pro change aussi les pages d'un mur tout seul, avec **Intervalle**, et affiche jusqu'à
-9 caméras par page. Le nombre de caméras fluides dépend de la TV et de la taille de leur
+9 caméras par page. Une TV qui a [les anciennes limites](#ce-que-permet-herald-free) fait les
+deux sans lui. Le nombre de caméras fluides dépend de la TV et de la taille de leur
 vidéo : utilisez le petit flux de chaque caméra, si elle en a un.
 
 Les caméras restent jusqu'à ce que quelqu'un les ferme, qu'une scène le fasse avec **Fermer les
@@ -261,7 +271,7 @@ couleur, sa durée, sa position, sa taille et son son.
   catégorie sous **Pour**.
 - Une notification reste aussi longtemps que sa catégorie le dit : 10 secondes dans Général,
   30 pour Sonnette, et jusqu'à sa fermeture pour Alarme, sauf si vous l'avez changé. Une
-  question et une caméra gardent leur propre durée.
+  question, une caméra, plusieurs caméras et une page web ont leur propre durée.
 - Une **Icône** ou une **Position** choisie dans une scène l'emporte sur celles de la
   catégorie.
 
@@ -269,10 +279,12 @@ couleur, sa durée, sa position, sa taille et son son.
 durée, la position, la taille et le son d'une catégorie. Laissez **TV** vide pour la changer
 sur toutes les TV : une catégorie veut alors dire la même chose dans chaque pièce.
 
-- Un champ laissé vide garde ce que la TV a déjà.
-- Avec tous les champs vides, le bouton indique ce que la TV a actuellement.
-- **Repartir des réglages de Herald** rend à la catégorie ce que Herald fournit, avant
-  d'appliquer les champs que vous avez remplis.
+- Choisissez d'abord la **Catégorie**. Un champ laissé vide garde ce que la TV a déjà.
+- Si tous les champs situés sous la catégorie sont vides, le bouton indique ce que la TV a
+  actuellement.
+- **Repartir des réglages de Herald** rend à ces six réglages ce que Herald fournit, avant
+  d'appliquer les champs que vous avez remplis. Le thème de la catégorie reste, comme les autres
+  réglages que vous avez changés sur la TV.
 
 Herald sur la TV offre plus de choix, comme n'importe quelle couleur ou un emoji en guise
 d'icône. Le bouton les affiche tels que la TV les nomme.
@@ -297,7 +309,8 @@ contient le code et rien sur votre maison. Un code de modèle n'est envoyé null
 Herald Free laisse entrer un seul modèle pour tout votre Gladys. Pendant 24 heures, vous
 pouvez l'importer à nouveau sur la même TV après l'avoir modifié, tant qu'il garde son nom.
 La TV a aussi ses propres limites, et refuse un thème qui nécessite Herald Pro. Avec Herald
-Pro sur la TV, il n'y a pas de limite.
+Pro sur la TV, vous pouvez en importer autant que vous voulez, et la TV garde jusqu'à 32 thèmes
+à vous.
 
 ### Supprimer un thème
 
@@ -335,6 +348,21 @@ clé, et garde Herald Pro sans Gladys.
 - **Oublier la clé conservée** retire la clé de l'intégration. Les TV gardent Herald Pro.
 
 Vous pouvez aussi activer Herald Pro depuis Herald, sur la TV elle-même.
+
+### Ce que permet Herald Free
+
+Sans Herald Pro, une TV affiche jusqu'à 3 statuts, 2 tuiles Quick Controls, 2 réponses à une
+question, 4 caméras par page et 3 thèmes à vous. Les statuts et les tuiles comptent avec ceux de
+Home Assistant, si vous l'utilisez aussi.
+
+- **Anciennes limites** : une TV qui a Herald depuis une version antérieure à la 0.11.0 (0.4.0
+  sur Samsung, 0.2.0 sur LG) et a gardé ses données affiche 12 statuts, 3 tuiles Quick Controls,
+  3 réponses, 9 caméras par page et 32 thèmes à vous. Ses caméras et ses pages changent aussi
+  toutes seules.
+- **Rondes de caméras** : seul leur lancement nécessite Herald Pro. Vous pouvez toujours en
+  arrêter une, ou faire défiler celle qui attend la télécommande.
+- **Après Herald Pro**, une TV garde vos thèmes, mais n'affiche que ceux qu'elle a enregistrés
+  en premier. Gladys ne propose que ceux-là. **Supprimer un thème** les liste tous.
 
 ## L'appareil TV
 
@@ -403,7 +431,7 @@ quand l'application ou le titre change.
 ### Ce que Herald affiche et dit
 
 Les réglages de Herald sur la TV qu'il est utile de changer depuis un tableau de bord ou une
-scène. Seul **Viewing mode** nécessite Herald Pro.
+scène. Seul **Viewing mode** nécessite Herald Pro, sauf pour revenir à **Normal**.
 
 | Commande                                      | Ce qu'elle fait                                                        |
 | --------------------------------------------- | ---------------------------------------------------------------------- |
@@ -450,7 +478,8 @@ commencer à regarder.
 **Pour une notification**, choisissez la priorité **Critique, et allumer l'écran** dans
 **Afficher une notification sur la TV**. Pro n'est pas nécessaire. Une TV déjà allumée
 l'affiche simplement. Une Android TV ou une Fire TV reste éteinte si Herald devait masquer la
-notification. Un écran peut mettre quelques secondes à afficher une image : choisissez une
+notification. Une TV LG ou Samsung est d'abord réveillée : Herald ne peut décider qu'ensuite, par
+exemple en mode invité. Un écran peut mettre quelques secondes à afficher une image : choisissez une
 catégorie qui reste plus longtemps. Avant une caméra, une question ou une notification parlée,
 ajoutez plutôt **Contrôler la TV** avec **Allumer**.
 
@@ -626,6 +655,9 @@ Laissez l'arrêt automatique de la TV s'en charger.
 - **Une caméra s'affiche un instant, puis « Live view unavailable »** : mettez Herald à jour
   sur la TV, puis utilisez **Tester une caméra** pour lire la raison.
 - **La caméra est vide** : la variable doit se terminer par `last_value_string`.
+- **Ma notification disparaît plus tôt depuis la mise à jour** : sa scène avait une **Durée**, que
+  l'action n'a plus. Sa [catégorie](#catégories) en décide maintenant. Choisissez-en une qui
+  reste plus longtemps, comme **Alarme**, ou changez sa durée avec **Modifier une catégorie**.
 - **Cette option nécessite Herald Pro** : voir [Herald Pro](#herald-pro).
 - **La TV n'accepte pas cette clé** : copiez à nouveau la clé de foyer, depuis la page ou
   l'e-mail de votre achat. Elle commence par `HRLD1.` et contient deux points.

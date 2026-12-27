@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+### Before you update: how long a notification stays
+
+**Show a notification on TV** no longer has a **Duration**. Gladys allows ten fields, and
+**Category** took its place. Your scenes keep running, but **the duration they had is not sent
+any more**:
+
+- The notification stays as long as its category says on the TV: 10 seconds in General, which is
+  the category of a scene that names none.
+- One that was set to stay until it is dismissed (duration 0) now leaves by itself.
+
+To get the old behavior back, choose a **Category** in the action, then give that category the
+duration with **Edit a category** in the Configuration tab: from 5 seconds to 5 minutes, or
+**Until it is dismissed**. The category **Alarm** already stays until it is dismissed. Cameras
+and questions keep their own duration.
+
 ### Added
 
 - **Theme** on each TV device: a list of the themes that TV has, to choose from a dashboard
@@ -30,23 +45,25 @@
 - The **Status or Quick Control pressed on TV** trigger.
 - **Show and say a notification on TV**: shown while the TV says it.
 - **Show a web page on TV** (Pro).
-- **Answer 3** in **Ask a question on TV** (Pro).
+- **Answer 3** in **Ask a question on TV** (Pro, except on older installs).
 - **Show many cameras on TV**: up to 16 saved cameras on a wall with pages, one after the other
-  (Pro), or one at a time with the remote.
-- **Run a camera tour on TV** (Pro): starts, stops, pauses or steps through a tour saved on the
+  (Pro, except on older installs), or one at a time with the remote.
+- **Run a camera tour on TV**: starts (Pro), stops, pauses or steps through a tour saved on the
   TV.
 - The **TV notification closed** trigger, with the reason, and **App opened on TV**.
-
 - **Recipes** in both guides: nine scenes to build in Gladys, field by field.
 
 ### Changed
 
 - **Control playback on TV** is now named **Control the TV**.
 - **Remove a status from TV** also removes Quick Controls, and is named after both.
-- **Show a notification on TV** has **Category** in place of **Duration**, because Gladys
-  allows ten fields. A notification now stays as long as its category says: 10 seconds in
-  General, until dismissed in Alarm. A scene that set a duration keeps working without it.
 - A refusal for Herald Pro now says where to activate it.
+- A number with decimals, where a TV takes none, is refused with the name of its field.
+- A title of more than 120 characters is cut in the triggers as it is on the TV.
+- Errors and logs only repeat the messages of Herald that the integration knows.
+
+The limits named in the forms and the guides are those of Herald Free today. A TV that has had
+Herald since before version 0.11.0 (0.4.0 on Samsung, 0.2.0 on LG) keeps its older, higher ones.
 
 ## [0.2.0] - 2026-12-26
 

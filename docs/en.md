@@ -66,12 +66,21 @@ those only. See [below](#delete-a-theme).
 
 The [recipes](#recipes) show complete scenes, field by field.
 
+A notification stays as long as its [category](#categories) says: 10 seconds in General. Until
+version 0.2.0, the action had a **Duration** of its own. A scene that used it still works, but
+its duration is not sent any more. To get it back, choose a **Category** in the action and give
+that category the duration with **Edit a category** in the **Configuration** tab. It goes up to
+5 minutes, or **Until it is dismissed**.
+
+The **Priority** called **Critical** is for what must be seen. It passes Do Not Disturb and the
+night rules of the TV, shows over any app and film, and also when this TV hides the category.
+The guest mode of Herald still applies to it.
+
 Leave **TVs** empty to use every paired TV. If one TV is off, the others still
 get the notification.
 
-Actions marked Pro need [Herald Pro](#herald-pro) on the TV. Without it, a TV also shows 3
-statuses and 2 Quick Controls at most, with those of Home Assistant if you use it too. A TV
-that had Herald before version 0.11.0 keeps its older, higher limits.
+Actions marked Pro need [Herald Pro](#herald-pro) on the TV. Without it, the other actions have
+[a few limits](#what-herald-free-allows).
 
 ### Use an answer
 
@@ -123,7 +132,7 @@ To press them, open the HUD, choose with the arrows and press OK:
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | Android TV, Fire TV | Hold Back, once you [allowed it in Herald](https://github.com/iwinties/herald/blob/main/docs/QUICK_CONTROLS.md#quick-start) |
 | LG                  | Hold a number of the remote, from 1 to 8, that you gave to Herald in Quick Access                                           |
-| Samsung             | A key of the remote learned in Herald (Pro)                                                                                 |
+| Samsung             | A key of the remote learned in Herald. One key is free                                                                      |
 | Every TV            | The **HUD** switch of the [TV device](#the-tv-device), from a scene or a dashboard                                          |
 
 ### React to the remote
@@ -182,7 +191,7 @@ more, use **Show many cameras on TV** and type the names of your saved cameras i
 | **One at a time, changed with the remote** | One camera. The left and right arrows change it                                    |
 
 Herald Pro also turns the pages of a wall by itself, with **Interval**, and shows up to 9
-cameras per page. How many cameras play smoothly depends on the TV and on the size of their
+cameras per page. A TV with [older limits](#what-herald-free-allows) does both without it. How many cameras play smoothly depends on the TV and on the size of their
 video: use the small stream of each camera, if it has one.
 
 The cameras stay until someone dismisses them, a scene does it with **Dismiss TV
@@ -243,18 +252,19 @@ duration, position, size and sound.
 - **Change the theme** in the widget gives a category its theme: pick the category under
   **For**.
 - A notification stays as long as its category says: 10 seconds in General, 30 for Doorbell,
-  and until it is dismissed for Alarm, unless you changed it. A question and a camera keep
-  their own duration.
+  and until it is dismissed for Alarm, unless you changed it. A question, a camera, several
+  cameras and a web page have a duration of their own.
 - An **Icon** or a **Position** chosen in a scene wins over those of the category.
 
 **Edit a category** in the **Configuration** tab changes the icon, the color, the duration,
 the position, the size and the sound of a category. Leave **TV** empty to change it on every
 TV, so that a category means the same in every room.
 
-- A field left empty keeps what the TV has.
-- With every field empty, the button tells what the TV has now.
-- **Start again from the settings of Herald** gives the category back what Herald ships,
-  before the fields you filled are applied.
+- Choose the **Category** first. A field left empty keeps what the TV has.
+- With all the fields below the category empty, the button tells what the TV has now.
+- **Start again from the settings of Herald** gives these six settings back what Herald ships,
+  before the fields you filled are applied. The theme of the category stays, and so does what
+  else you changed on the TV.
 
 Herald on the TV offers more choices, such as any color or an emoji as icon. The button
 shows them as the TV names them.
@@ -276,8 +286,8 @@ holds the code and nothing about your home. A design code is not sent anywhere.
 
 Herald Free lets one design in for your whole Gladys. For 24 hours you can import it again
 on the same TV after changing it, as long as it keeps its name. The TV has its own limits as
-well, and refuses a theme that needs Herald Pro. With Herald Pro on the TV, there is no
-limit.
+well, and refuses a theme that needs Herald Pro. With Herald Pro on the TV, you can import as
+many as you like, and the TV keeps up to 32 themes of your own.
 
 ### Delete a theme
 
@@ -312,6 +322,20 @@ keeps Herald Pro without Gladys.
 - **Forget the kept key** removes the key from the integration. The TVs keep Herald Pro.
 
 You can also activate Herald Pro from Herald on the TV itself.
+
+### What Herald Free allows
+
+Without Herald Pro, a TV shows up to 3 statuses, 2 Quick Controls, 2 answers to a question, 4
+cameras on a page and 3 themes of your own. Statuses and Quick Controls count together with
+those of Home Assistant, if you use it too.
+
+- **Older limits**: a TV that has had Herald since before version 0.11.0 (0.4.0 on Samsung,
+  0.2.0 on LG) and kept its data shows 12 statuses, 3 Quick Controls, 3 answers, 9 cameras on a
+  page and 32 themes of your own. Its cameras and pages also change by themselves.
+- **Camera tours**: only starting one needs Herald Pro. You can always stop it, or step through
+  one that waits for the remote.
+- **After Herald Pro**, a TV keeps your themes, but only shows those it saved first. Gladys only
+  offers these. **Delete a theme** lists them all.
 
 ## The TV device
 
@@ -373,7 +397,7 @@ and the trigger **Device state change** starts a scene when the app or the title
 ### What Herald shows and says
 
 The settings of Herald on the TV that are worth changing from a dashboard or a scene. Only
-**Viewing mode** needs Herald Pro.
+**Viewing mode** needs Herald Pro, and going back to **Normal** does not.
 
 | Control                 | What it does                                                             |
 | ----------------------- | ------------------------------------------------------------------------ |
@@ -417,7 +441,8 @@ counted. Do not turn a TV off because of this number: someone may have started t
 
 **For a notification**, choose the priority **Critical, and turn the screen on** in **Show a
 notification on TV**. This needs no Pro. A TV that is on just shows it. An Android TV or a
-Fire TV stays off if Herald would hide the notification. A screen can take a few seconds to
+Fire TV stays off if Herald would hide the notification. An LG or Samsung TV is woken first:
+only then can Herald decide, for example in guest mode. A screen can take a few seconds to
 show a picture: choose a category that stays longer than that. Before a camera, a question or a
 spoken notification, add **Control the TV** with **Turn on** instead.
 
@@ -585,6 +610,9 @@ the sleep timer of the TV.
 - **A camera shows for a moment, then "Live view unavailable"**: update Herald on the TV,
   then use **Test a camera** to read the reason.
 - **The camera is empty**: the variable must end with `last_value_string`.
+- **My notification disappears sooner since the update**: its scene had a **Duration**, which
+  the action no longer has. Its [category](#categories) now decides. Choose one that stays
+  longer, such as **Alarm**, or change its duration with **Edit a category**.
 - **This needs Herald Pro**: see [Herald Pro](#herald-pro).
 - **The TV does not accept this key**: copy the household key again, from the page or the
   e-mail of your purchase. It starts with `HRLD1.` and has two dots.

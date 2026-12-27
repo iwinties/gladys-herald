@@ -343,8 +343,8 @@
         "fr": "Modifier une catégorie"
       },
       "description": {
-        "en": "What the cards of a category look like on the TV. A field left empty keeps what the TV has. With every field empty, the button tells what the TV has.",
-        "fr": "Ce à quoi ressemblent les cartes d'une catégorie sur la TV. Un champ laissé vide garde ce que la TV a déjà. Avec tous les champs vides, le bouton indique ce que la TV a."
+        "en": "What the cards of a category look like on the TV. Choose the category first. A field left empty keeps what the TV has, and with all the fields below it empty, the button tells what the TV has.",
+        "fr": "Ce à quoi ressemblent les cartes d'une catégorie sur la TV. Choisissez d'abord la catégorie. Un champ laissé vide garde ce que la TV a déjà et, si tous les champs situés sous elle sont vides, le bouton indique ce que la TV a."
       },
       "timeout_seconds": 30,
       "fields": [
@@ -843,6 +843,10 @@
           "label": {
             "en": "Start again from the settings of Herald",
             "fr": "Repartir des réglages de Herald"
+          },
+          "description": {
+            "en": "For the six settings above. The theme and what else you set on the TV stay.",
+            "fr": "Pour les six réglages ci-dessus. Le thème et les autres réglages faits sur la TV restent."
           }
         }
       ]
@@ -1683,8 +1687,8 @@
           },
           "default": "normal",
           "description": {
-            "en": "Critical is shown even in Do Not Disturb.",
-            "fr": "Critique est affichée même en mode Ne pas déranger."
+            "en": "Critical passes Do Not Disturb, the night rules and what this TV hides of the category. The guest mode still applies.",
+            "fr": "Critique passe outre Ne pas déranger, les règles de nuit et ce que cette TV masque de la catégorie. Le mode invité s'applique toujours."
           },
           "options": [
             {
@@ -2110,8 +2114,8 @@
           },
           "default": "normal",
           "description": {
-            "en": "Critical is shown even in Do Not Disturb.",
-            "fr": "Critique est affichée même en mode Ne pas déranger."
+            "en": "Critical passes Do Not Disturb, the night rules and what this TV hides of the category. The guest mode still applies.",
+            "fr": "Critique passe outre Ne pas déranger, les règles de nuit et ce que cette TV masque de la catégorie. Le mode invité s'applique toujours."
           },
           "options": [
             {
@@ -2251,8 +2255,8 @@
             "fr": "Réponse 3"
           },
           "description": {
-            "en": "Needs Herald Pro.",
-            "fr": "Nécessite Herald Pro."
+            "en": "Needs Herald Pro, except on older installs.",
+            "fr": "Nécessite Herald Pro, sauf sur les installations plus anciennes."
           }
         },
         {
@@ -2469,8 +2473,8 @@
             "fr": "Catégorie"
           },
           "description": {
-            "en": "The card takes the theme, the color and the duration this category has on the TV. Empty: General.",
-            "fr": "La carte prend le thème, la couleur et la durée de cette catégorie sur la TV. Vide : Général."
+            "en": "The card takes the theme and the color this category has on the TV. Empty: General.",
+            "fr": "La carte prend le thème et la couleur de cette catégorie sur la TV. Vide : Général."
           },
           "options": [
             {
@@ -2813,8 +2817,8 @@
             "fr": "Catégorie"
           },
           "description": {
-            "en": "The card takes the theme, the color and the duration this category has on the TV. Empty: General.",
-            "fr": "La carte prend le thème, la couleur et la durée de cette catégorie sur la TV. Vide : Général."
+            "en": "The card takes the theme and the color this category has on the TV. Empty: General.",
+            "fr": "La carte prend le thème et la couleur de cette catégorie sur la TV. Vide : Général."
           },
           "options": [
             {
@@ -3034,8 +3038,8 @@
             "fr": "Catégorie"
           },
           "description": {
-            "en": "The card takes the theme, the color and the duration this category has on the TV. Empty: General.",
-            "fr": "La carte prend le thème, la couleur et la durée de cette catégorie sur la TV. Vide : Général."
+            "en": "The card takes the theme and the color this category has on the TV. Empty: General.",
+            "fr": "La carte prend le thème et la couleur de cette catégorie sur la TV. Vide : Général."
           },
           "options": [
             {
@@ -3199,8 +3203,8 @@
           "min": 5,
           "max": 600,
           "description": {
-            "en": "How long each camera, or each page of a wall, stays. Needs Herald Pro.",
-            "fr": "Le temps de chaque caméra, ou de chaque page d'un mur. Nécessite Herald Pro."
+            "en": "How long each camera, or each page of a wall, stays. Needs Herald Pro, except on older installs.",
+            "fr": "Le temps de chaque caméra, ou de chaque page d'un mur. Nécessite Herald Pro, sauf sur les installations plus anciennes."
           }
         },
         {
@@ -3213,8 +3217,8 @@
           "min": 1,
           "max": 9,
           "description": {
-            "en": "Side by side only. 4 when left empty. More than 4 needs Herald Pro.",
-            "fr": "Côte à côte seulement. 4 si laissé vide. Plus de 4 nécessite Herald Pro."
+            "en": "Side by side only. 4 when left empty. More than 4 needs Herald Pro, except on older installs.",
+            "fr": "Côte à côte seulement. 4 si laissé vide. Plus de 4 nécessite Herald Pro, sauf sur les installations plus anciennes."
           }
         },
         {
@@ -3308,8 +3312,8 @@
             "fr": "Catégorie"
           },
           "description": {
-            "en": "The card takes the theme, the color and the duration this category has on the TV. Empty: General.",
-            "fr": "La carte prend le thème, la couleur et la durée de cette catégorie sur la TV. Vide : Général."
+            "en": "The card takes the theme and the color this category has on the TV. Empty: General.",
+            "fr": "La carte prend le thème et la couleur de cette catégorie sur la TV. Vide : Général."
           },
           "options": [
             {
@@ -3397,8 +3401,8 @@
         "fr": "Lancer une ronde de caméras sur la TV"
       },
       "description": {
-        "en": "A tour made in Herald on the TV. Needs Herald Pro.",
-        "fr": "Une ronde créée dans Herald sur la TV. Nécessite Herald Pro."
+        "en": "A tour made in Herald on the TV. Starting one needs Herald Pro.",
+        "fr": "Une ronde créée dans Herald sur la TV. En lancer une nécessite Herald Pro."
       },
       "timeout_seconds": 30,
       "fields": [
@@ -3711,8 +3715,8 @@
             "fr": "Catégorie"
           },
           "description": {
-            "en": "The card takes the theme, the color and the duration this category has on the TV. Empty: General.",
-            "fr": "La carte prend le thème, la couleur et la durée de cette catégorie sur la TV. Vide : Général."
+            "en": "The card takes the theme and the color this category has on the TV. Empty: General.",
+            "fr": "La carte prend le thème et la couleur de cette catégorie sur la TV. Vide : Général."
           },
           "options": [
             {
