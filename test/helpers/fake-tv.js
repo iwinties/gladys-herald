@@ -161,6 +161,8 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room', ma
     tours: [],
     tour: '',
     overlay: true,
+    // Why this TV does not say a card.
+    silence: null,
     apps: [{ package: 'com.example.video', label: 'Video', leanback: true }],
     events: [],
     stream: randomUUID(),
@@ -180,6 +182,8 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room', ma
     make: MAKES[make] && structuredClone(MAKES[make]),
     app: null,
     media: null,
+    // Whether Herald can use a browser of the TV.
+    browser: true,
     // Whether the player confirms a command: a media key alone is not confirmed.
     confirms: true,
     volume: 20,
@@ -239,6 +243,22 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room', ma
     tv.events = [];
     tv.cards.clear();
     for (const wake of tv.waiting) wake();
+  };
+  // What a TV answers to the sound of a card: it shows the card, whatever it says of the sound.
+  tv.cardRefusal = ({ buttons = [], web, announce }) => {
+    if (web) {
+      const { url, height = 120, zoom = 50, ...unknown } = web;
+      const sizes = height >= 120 && height <= 900 && zoom >= 50 && zoom <= 200;
+      if (!/^https?:/.test(url) || !sizes || Object.keys(unknown).length) return [400, 'bad web'];
+      if (!tv.pro) return [402, 'Herald Pro required for web cards'];
+    }
+    const known = ['text', 'volume', 'chime'];
+    if (announce && !Object.keys(announce).every((key) => known.includes(key))) {
+      return [400, 'bad announce'];
+    }
+    if (!tv.pro && buttons.length > 2)
+      return [402, 'Herald Pro required for more than two buttons'];
+    return undefined;
   };
   // Several cameras in one view. A mode refuses the fields of another one.
   tv.monitorRefusal = ({ mode = 'single', interval, max, streams, style = {} }) => {
@@ -344,6 +364,8 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room', ma
       hud_open: tv.hud,
       viewing_v1: true,
       chip_actions_v1: true,
+      web_cards_v2: true,
+      webview_available: tv.browser,
       viewing_selection: tv.viewing.selection,
       tv: { ...tv.make.tv, ...sound, app, media },
     };
@@ -483,13 +505,18 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room', ma
       };
     },
     'POST cards': ({ body }) => {
-      if (body.look && tv.lookRefusal(body.look)) return tv.lookRefusal(body.look);
+      const refusal = (body.look && tv.lookRefusal(body.look)) || tv.cardRefusal(body);
+      if (refusal) return refusal;
       if (!tv.screenOn) return { id: body.id, state: 'skipped', reason: 'screen_off' };
       if (tv.dnd && body.priority !== 'critical') {
         return { id: body.id, state: 'skipped', reason: 'dnd' };
       }
       tv.cards.set(body.id, body);
-      return { id: body.id, state: 'showing', reason: null };
+      const answer = { id: body.id, state: 'showing', reason: null };
+      if (!body.announce) return answer;
+      return tv.silence
+        ? { ...answer, announce: tv.silence }
+        : { ...answer, state: 'pending_voice', announce: { ok: true, job: randomUUID() } };
     },
     'GET cards': () => ({ cards: [...tv.cards.values()].map((card) => ({ id: card.id })) }),
     'POST monitors': ({ body }) => {

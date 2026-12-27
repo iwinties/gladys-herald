@@ -6,12 +6,14 @@ Show notifications, questions and live cameras on your TV from your
 
 - **Notifications** with an icon or picture and up to two buttons
 - **Questions** your scene waits on, answered with the TV remote
+- **Web pages** from your network or the internet
 - **Cameras**: live (RTSP, HLS, WebRTC, MJPEG or snapshots), up to 16 on a wall or in turn,
   the tours saved on the TV, or the last picture of a Gladys camera
 - **Statuses** that stay in a corner of the screen, with a countdown or a button
 - **Quick Controls**: tiles in the HUD of the TV with the state of your devices, that the
   remote can press
-- **Speech and sounds** through the TV, also with the voice of Gladys
+- **Speech and sounds** through the TV, with a notification or alone, also with the voice of
+  Gladys
 - **Triggers** for TV buttons, statuses, Quick Controls, remote keys, a closed notification
   and the app that opens
 - **Themes**: choose how each TV shows its messages, per category if you like, or bring

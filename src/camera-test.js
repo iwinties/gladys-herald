@@ -71,7 +71,7 @@ export class CameraTest {
       card = await this.scenes.display(
         { tvs: externalId, title: name },
         { icon: 'camera', video, style: { duration: 60, stacking: 'stack' } },
-        (id) => this.tvs.media.set(id, onMedia),
+        { onCard: (id) => this.tvs.media.set(id, onMedia) },
       );
       this.scenes.checkShown(card);
       const { failure, late } = await outcome.promise;

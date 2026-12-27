@@ -1,0 +1,105 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { added, run, setup, until } from './helpers/setup.js';
+
+const last = (tv) =>
+  tv
+    .sent('cards')
+    .filter(({ method }) => method === 'POST')
+    .at(-1)?.body;
+
+test('shows a notification while the TV says it', async (t) => {
+  const { fake, tv } = await added(t, 'android', (it) => {
+    it.pro = false;
+  });
+  const speak = async (fields) =>
+    (await run(fake.sceneAction('speak_notification', fields))).outputs;
+  const { card_id: id, ...counts } = await speak({
+    title: 'Washer',
+    message: 'Finished',
+    speech: 'The washer is done',
+    volume: 40,
+    chime: false,
+    position: 'top',
+    priority: 'high',
+  });
+  assert.deepEqual(counts, { tv_count: 1, spoken_count: 1 });
+  assert.deepEqual(last(tv), {
+    id,
+    title: 'Washer',
+    message: 'Finished',
+    priority: 'high',
+    announce: { text: 'The washer is done', volume: 40, chime: false },
+    style: { placement: 'top' },
+  });
+  await speak({ title: 'Dinner' });
+  assert.deepEqual(last(tv).announce, {}, 'the TV says the title');
+
+  // Shown in silence: the scene can tell.
+  for (const silence of [
+    { ok: true, skipped: 'quiet' },
+    { ok: false, status: 503, error: 'speech engine not ready' },
+  ]) {
+    tv.silence = silence;
+    const { tv_count: shown, spoken_count: spoken } = await speak({ title: 'Dinner' });
+    assert.deepEqual([shown, spoken], [1, 0]);
+  }
+  tv.screenOn = false;
+  const { tv_count: shown, spoken_count: spoken } = await speak({ title: 'Dinner' });
+  assert.deepEqual([shown, spoken], [0, 0]);
+  const { error } = await fake.sceneAction('speak_notification', { speech: 'Hello' });
+  assert.match(error, /Enter a title or a message/);
+});
+
+test('shows a web page', async (t) => {
+  const { fake, tv } = await added(t, 'webos');
+  const page = (fields) => fake.sceneAction('show_web_page', fields);
+  const { outputs } = await run(
+    page({ url: 'http://192.0.2.1/map', title: 'Map', height: 500, zoom: 80, duration: 0 }),
+  );
+  assert.deepEqual(last(tv), {
+    id: outputs.card_id,
+    title: 'Map',
+    web: { url: 'http://192.0.2.1/map', height: 500, zoom: 80 },
+    style: { duration: 0, stacking: 'stack' },
+  });
+  // A page needs no title.
+  await run(page({ url: 'https://example.com', position: 'fullscreen', size: 'full' }));
+  assert.deepEqual(last(tv).web, { url: 'https://example.com' });
+  assert.deepEqual(last(tv).style, {
+    placement: 'fullscreen',
+    size: 'full',
+    stacking: 'stack',
+  });
+  assert.match((await page({})).error, /Enter the address of a page/);
+  assert.match((await page({ url: 'rtsp://cam/1' })).error, /must start with http/);
+  tv.pro = false;
+  assert.match((await page({ url: 'https://example.com' })).error, /needs Herald Pro/);
+});
+
+test('leaves out only the TVs that cannot show a web page', async (t) => {
+  const { fake, tv, pair } = await added(t, 'tizen', (it) => {
+    it.browser = false;
+  });
+  const page = () => fake.sceneAction('show_web_page', { url: 'https://example.com' });
+  assert.match((await page()).error, /cannot show a web page on this TV.*ne peut pas afficher/);
+  const other = await pair((it) => {
+    it.pro = true;
+  });
+  assert.equal((await run(page())).outputs.tv_count, 1);
+  assert.equal(tv.cards.size, 0);
+  assert.equal(other.cards.size, 1);
+});
+
+test('asks a question with three answers', async (t) => {
+  const { fake, tv } = await setup(t);
+  const question = { question: 'Gate?', answer_1: 'Open', answer_2: 'Wait', answer_3: 'Call' };
+  const refusedOnFree = await fake.sceneAction('ask', question);
+  assert.match(refusedOnFree.error, /shows two answers.*affiche deux réponses/);
+  tv.pro = true;
+  const asked = run(fake.sceneAction('ask', question));
+  await until(() => tv.cards.size, 'the question');
+  tv.press('button_3');
+  const { answer_number: number, answer } = (await asked).outputs;
+  assert.deepEqual([number, answer], [3, 'Call']);
+});

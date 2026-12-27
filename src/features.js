@@ -224,6 +224,7 @@ const ABILITIES = {
   hud: ({ hud_open: open }) => typeof open === 'boolean',
   // Not a control of the device: see scenes.js.
   tiles: ({ chip_actions_v1: actions }) => actions === true,
+  web: ({ web_cards_v2: pages, webview_available: browser }) => pages === true && browser !== false,
   clock: known('clock'),
   clock_visibility: known('clock_visibility'),
   status_visibility: known('status_visibility'),

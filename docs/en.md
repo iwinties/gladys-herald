@@ -44,23 +44,25 @@ those only. See [below](#delete-a-theme).
 
 ## In your scenes
 
-| Action                                         | What it does                                                       |
-| ---------------------------------------------- | ------------------------------------------------------------------ |
-| **Show a notification on TV**                  | A title, a message, an icon or picture, and up to 2 buttons        |
-| **Ask a question on TV**                       | Waits up to 110 seconds for an answer                              |
-| **Show a camera on TV**                        | Plays a live camera, or shows a picture                            |
-| **Show several cameras on TV**                 | Up to 4 live cameras side by side                                  |
-| **Show many cameras on TV**                    | Up to 16 live cameras, [in turn or on a wall](#many-cameras)       |
-| **Run a camera tour on TV** (Pro)              | Starts, stops or steps through a tour saved on the TV              |
-| **Show a status on TV**                        | A small line in a corner, with a countdown or a button if you want |
-| **Show a Quick Control on TV**                 | A tile in the HUD of the TV, that the remote can press             |
-| **Remove a status or a Quick Control from TV** | One by its name, or all of them                                    |
-| **Speak on TV**                                | Says a text with the voice of the TV                               |
-| **Play a sound on TV**                         | Plays a sound from its address                                     |
-| **Stop the sound of Herald on TV**             | Stops the voice or the sound                                       |
-| **Dismiss TV notifications**                   | Removes the notifications and cameras that Gladys is showing       |
-| **Open an app on TV** (Pro)                    | By its name on the TV, its package, or a link                      |
-| **Control the TV** (Pro)                       | Play, pause, next, volume, [turn on](#turn-the-tv-on)              |
+| Action                                         | What it does                                                         |
+| ---------------------------------------------- | -------------------------------------------------------------------- |
+| **Show a notification on TV**                  | A title, a message, an icon or picture, and up to 2 buttons          |
+| **Show and say a notification on TV**          | The same without a picture or buttons, said with the voice of the TV |
+| **Ask a question on TV**                       | Waits up to 110 seconds for one of 2 answers, or 3 (Pro)             |
+| **Show a camera on TV**                        | Plays a live camera, or shows a picture                              |
+| **Show several cameras on TV**                 | Up to 4 live cameras side by side                                    |
+| **Show many cameras on TV**                    | Up to 16 live cameras, [in turn or on a wall](#many-cameras)         |
+| **Run a camera tour on TV** (Pro)              | Starts, stops or steps through a tour saved on the TV                |
+| **Show a web page on TV** (Pro)                | [A page](#show-a-web-page) of your network or of the internet        |
+| **Show a status on TV**                        | A small line in a corner, with a countdown or a button if you want   |
+| **Show a Quick Control on TV**                 | A tile in the HUD of the TV, that the remote can press               |
+| **Remove a status or a Quick Control from TV** | One by its name, or all of them                                      |
+| **Speak on TV**                                | Says a text with the voice of the TV                                 |
+| **Play a sound on TV**                         | Plays a sound from its address                                       |
+| **Stop the sound of Herald on TV**             | Stops the voice or the sound                                         |
+| **Dismiss TV notifications**                   | Removes the notifications and cameras that Gladys is showing         |
+| **Open an app on TV** (Pro)                    | By its name on the TV, its package, or a link                        |
+| **Control the TV** (Pro)                       | Play, pause, next, volume, [turn on](#turn-the-tv-on)                |
 
 Leave **TVs** empty to use every paired TV. If one TV is off, the others still
 get the notification.
@@ -71,8 +73,28 @@ that had Herald before version 0.11.0 keeps its older, higher limits.
 
 ### Use an answer
 
-**Ask a question on TV** returns an **answer number**: 1 or 2, and 0 when nobody
+**Ask a question on TV** returns an **answer number**: 1, 2 or 3, and 0 when nobody
 answered. Add **Condition on variables** after it, and compare this number.
+
+### Speak and show
+
+**Show and say a notification on TV** says the title and the message, or **Spoken text** when
+you fill it in. The notification stays until the voice has finished. If the TV may not speak
+now, for example in Do Not Disturb, it still shows the notification, and **Number of TVs that
+say it** is lower than the number of TVs.
+
+The voice is the one of the TV, in the language set there. Some TVs have none: then use
+**Talk on a speaker**, an action of Gladys, with the [speaker](#the-tv-device) of the TV.
+
+### Show a web page
+
+**Show a web page on TV** (Pro) opens any address that starts with `http://` or `https://`.
+
+- The TV opens the page itself, without your sign-ins. The dashboard of Gladys asks for a
+  sign-in, so it does not show there. Never put a password in the address.
+- The page stays 30 seconds. In **Duration**, 0 keeps it until someone dismisses it.
+- A page that fills the window has no height of its own: set **Height**.
+- It needs a recent Herald on the TV, and a TV with a browser that Herald can use.
 
 ### Statuses and Quick Controls
 

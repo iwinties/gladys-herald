@@ -50,11 +50,13 @@ liste que ceux-là. Voir [plus bas](#supprimer-un-thème).
 | Action                                                     | Effet                                                                                |
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | **Afficher une notification sur la TV**                    | Un titre, un message, une icône ou image, et jusqu'à 2 boutons                       |
-| **Poser une question sur la TV**                           | Attend une réponse pendant 110 secondes au maximum                                   |
+| **Afficher et dire une notification sur la TV**            | La même sans image ni bouton, dite avec la voix de la TV                             |
+| **Poser une question sur la TV**                           | Attend jusqu'à 110 secondes l'une de 2 réponses, ou 3 (Pro)                          |
 | **Afficher une caméra sur la TV**                          | Diffuse une caméra en direct, ou affiche une image                                   |
 | **Afficher plusieurs caméras sur la TV**                   | Jusqu'à 4 caméras en direct côte à côte                                              |
 | **Afficher de nombreuses caméras sur la TV**               | Jusqu'à 16 caméras en direct, [à tour de rôle ou sur un mur](#de-nombreuses-caméras) |
 | **Lancer une ronde de caméras sur la TV** (Pro)            | Démarre, arrête ou fait défiler une ronde enregistrée sur la TV                      |
+| **Afficher une page web sur la TV** (Pro)                  | [Une page](#afficher-une-page-web) de votre réseau ou d'internet                     |
 | **Afficher un statut sur la TV**                           | Une petite ligne dans un coin, avec un compte à rebours ou un bouton si voulu        |
 | **Afficher une tuile Quick Controls sur la TV**            | Une tuile dans le HUD de la TV, que la télécommande peut presser                     |
 | **Retirer un statut ou une tuile Quick Controls de la TV** | Un seul par son nom, ou tous                                                         |
@@ -75,9 +77,32 @@ anciennes limites, plus hautes.
 
 ### Utiliser une réponse
 
-**Poser une question sur la TV** renvoie un **numéro de la réponse** : 1 ou 2, et
+**Poser une question sur la TV** renvoie un **numéro de la réponse** : 1, 2 ou 3, et
 0 si personne n'a répondu. Ajoutez ensuite **Condition sur variables**, et comparez
 ce numéro.
+
+### Parler et afficher
+
+**Afficher et dire une notification sur la TV** dit le titre et le message, ou **Texte à
+dire** si vous le remplissez. La notification reste jusqu'à la fin de la voix. Si la TV ne doit
+pas parler à ce moment, par exemple en mode Ne pas déranger, elle affiche quand même la
+notification, et **Nombre de TV qui la disent** est plus petit que le nombre de TV.
+
+La voix est celle de la TV, dans la langue réglée sur celle-ci. Certaines TV n'en ont pas :
+utilisez alors **Parler sur une enceinte**, une action de Gladys, avec le
+[haut-parleur](#lappareil-tv) de la TV.
+
+### Afficher une page web
+
+**Afficher une page web sur la TV** (Pro) ouvre toute adresse qui commence par `http://` ou
+`https://`.
+
+- La TV ouvre la page elle-même, sans vos identifiants. Le tableau de bord de Gladys demande
+  une connexion : il ne s'y affiche donc pas. Ne mettez jamais de mot de passe dans l'adresse.
+- La page reste 30 secondes. Dans **Durée**, 0 la garde jusqu'à ce que quelqu'un la ferme.
+- Une page qui remplit la fenêtre n'a pas de hauteur propre : saisissez **Hauteur**.
+- Il faut une version récente de Herald sur la TV, et une TV dont Herald peut utiliser le
+  navigateur.
 
 ### Statuts et Quick Controls
 

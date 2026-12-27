@@ -182,6 +182,13 @@ const FREE_LIMITS = [
     ],
   ],
   [
+    /more than (two|four) buttons/,
+    (count) => [
+      `Herald Free shows ${count} answers. Leave the others empty, or use Herald Pro.`,
+      `Herald Free affiche ${count === 'two' ? 'deux' : 'quatre'} réponses. Laissez les autres vides, ou utilisez Herald Pro.`,
+    ],
+  ],
+  [
     /automatic camera rotation/,
     () => [
       'Herald Free does not change the camera by itself. Choose a wall, or one at a time with the remote, or use Herald Pro.',

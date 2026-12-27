@@ -58,11 +58,13 @@ export class Scenes {
     this.cameras = cameras;
     this.actions = {
       show_notification: (fields) => this.showNotification(fields),
+      speak_notification: (fields) => this.speakNotification(fields),
       ask: (fields) => this.ask(fields),
       show_camera: (fields) => this.showCamera(fields),
       show_cameras: (fields) => this.showCameras(fields),
       show_many_cameras: (fields) => this.showManyCameras(fields),
       run_tour: (fields) => this.runTour(fields),
+      show_web_page: (fields) => this.showWebPage(fields),
       set_status: (fields) => this.showStatus(fields, readStatus(fields)),
       set_tile: (fields) => this.showStatus(fields, readTile(fields)),
       clear_status: (fields) => this.clearStatus(fields),
@@ -87,14 +89,22 @@ export class Scenes {
     return results.filter(({ status }) => status === 'fulfilled').map(({ value }) => value);
   }
 
-  /** Show a card. Resolves with the reason when the TV chose not to show it. */
+  /**
+   * Show a card. Resolves with why the TV chose not to show it (`skipped`), if it did, and
+   * with whether it says it (`spoken`).
+   */
   async post(tv, card, onEnd, route = 'cards') {
     await this.tvs.streams.watch(tv.id, card.id, onEnd);
     try {
-      const { state, reason } = await this.tvs.request(tv.id, route, { body: card });
-      if (state !== 'skipped' && state !== 'ended') return undefined;
-      this.tvs.streams.forget(tv.id, card.id);
-      return reason ?? state;
+      const { state, reason, announce } = await this.tvs.request(tv.id, route, { body: card });
+      if (state === 'skipped' || state === 'ended') {
+        this.tvs.streams.forget(tv.id, card.id);
+        return { skipped: reason ?? state, spoken: false };
+      }
+      // A TV that may not speak now still shows the card, and says why it stays silent.
+      const silence = announce?.skipped ?? announce?.error;
+      if (silence) logger.info(`${tv.name} shows the notification in silence: ${silence}`);
+      return { spoken: Boolean(announce?.job) };
     } catch (error) {
       this.tvs.streams.forget(tv.id, card.id);
       throw error;
@@ -125,6 +135,48 @@ export class Scenes {
       // How long it stays is a matter of its category on the TV.
       style: compact({ placement: fields.position }),
     });
+  }
+
+  /** A notification that the TV also says, with its own voice. */
+  async speakNotification(fields) {
+    const card = await this.display(fields, {
+      message: text(fields.message),
+      category: fields.category,
+      priority: fields.priority,
+      icon: fields.icon,
+      // Without a text of its own, the TV says the title and the message.
+      announce: compact({
+        text: text(fields.speech),
+        volume: fields.volume,
+        chime: fields.chime,
+      }),
+      style: compact({ placement: fields.position }),
+    });
+    const spoken = card.answers.filter((answer) => answer.spoken).length;
+    return { ...this.count(card), spoken_count: spoken };
+  }
+
+  async showWebPage(fields) {
+    const url = readUrl(fields.url);
+    if (!url) {
+      throw new UserError('Enter the address of a page.', "Saisissez l'adresse d'une page.");
+    }
+    const content = {
+      category: fields.category,
+      web: compact({ url, height: fields.height, zoom: fields.zoom }),
+      style: compact({
+        placement: fields.position,
+        size: fields.size,
+        duration: fields.duration,
+        stacking: 'stack',
+      }),
+    };
+    const needs = [
+      'web',
+      'Herald cannot show a web page on this TV. Update it, or use another TV.',
+      'Herald ne peut pas afficher de page web sur cette TV. Mettez-le à jour, ou utilisez une autre TV.',
+    ];
+    return this.count(await this.display(fields, content, { needs }));
   }
 
   async showCamera(fields) {
@@ -202,9 +254,9 @@ export class Scenes {
       style: compact({ placement: fields.position, duration: fields.duration }),
     });
     const closed = (tv) => (_button, reason) => reason && this.closed(tv, body, reason);
-    const answers = await this.each(fields.tvs, async (tv) => ({
-      skipped: await this.post(tv, body, closed(tv), 'monitors'),
-    }));
+    const answers = await this.each(fields.tvs, (tv) =>
+      this.post(tv, body, closed(tv), 'monitors'),
+    );
     return this.count({ id: body.id, answers });
   }
 
@@ -251,23 +303,27 @@ export class Scenes {
         );
   }
 
-  /** `onCard` gets the id of the card before any TV shows it. */
-  async display(fields, content, onCard) {
+  /**
+   * `onCard` gets the id of the card before any TV shows it. `needs` is what a TV must be able
+   * to do: see Tvs.need().
+   */
+  async display(fields, content, { onCard, needs } = {}) {
     const title = text(fields.title);
     const buttons = readButtons(fields.button_1, fields.button_2);
     const card = compact({ id: newCardId(), title, ...content });
     if (buttons.length) card.buttons = buttons;
-    if (!card.title && !card.message && !card.image && !card.video) {
+    if (!card.title && !card.message && !card.image && !card.video && !card.web) {
       throw new UserError('Enter a title or a message.', 'Saisissez un titre ou un message.');
     }
     onCard?.(card.id);
-    const answers = await this.each(fields.tvs, async (tv) => ({
-      tv,
-      skipped: await this.post(tv, card, (button, reason) => {
+    const answers = await this.each(fields.tvs, async (tv) => {
+      if (needs) await this.tvs.need(tv, ...needs);
+      const answer = await this.post(tv, card, (button, reason) => {
         if (button) this.pressed(tv, card, buttons, button);
         if (button || reason) this.closed(tv, card, button ? 'button' : reason);
-      }),
-    }));
+      });
+      return { tv, ...answer };
+    });
     return { id: card.id, answers };
   }
 
@@ -313,7 +369,7 @@ export class Scenes {
   /** Ask a question and wait for the first answer given on any TV. */
   async ask(fields) {
     const seconds = fields.wait ?? 60;
-    const buttons = readButtons(fields.answer_1, fields.answer_2);
+    const buttons = readButtons(fields.answer_1, fields.answer_2, fields.answer_3);
     if (buttons.length === 0) throw new UserError('Enter an answer.', 'Saisissez une réponse.');
     const card = compact({
       id: newCardId(),
@@ -346,7 +402,7 @@ export class Scenes {
       this.each(fields.tvs, async (tv) => {
         open.add(tv);
         try {
-          const skipped = await this.post(tv, card, (button) => {
+          const { skipped } = await this.post(tv, card, (button) => {
             if (button) answer.resolve({ tv, button });
             close(tv);
           });
