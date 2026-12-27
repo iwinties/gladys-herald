@@ -121,8 +121,12 @@ export class Cameras {
     };
   }
 
+  names() {
+    return this.store.cameras.map(({ name }) => name);
+  }
+
   list() {
-    const names = this.store.cameras.map(({ name }) => name).join(', ');
+    const names = this.names().join(', ');
     return names
       ? { en: `Saved cameras: ${names}.`, fr: `Caméras enregistrées : ${names}.` }
       : { en: 'No camera is saved.', fr: 'Aucune caméra enregistrée.' };

@@ -27,6 +27,10 @@
 - **Show a Quick Control on TV**: a tile in the HUD with the state, the text and the level that
   a scene gives it.
 - The **Status or Quick Control pressed on TV** trigger.
+- **Show many cameras on TV**: up to 16 saved cameras on a wall with pages, one after the other
+  (Pro), or one at a time with the remote.
+- **Run a camera tour on TV** (Pro): starts, stops, pauses or steps through a tour saved on the
+  TV.
 - The **TV notification closed** trigger, with the reason, and **App opened on TV**.
 
 ### Changed

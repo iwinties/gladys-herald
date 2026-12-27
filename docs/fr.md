@@ -47,21 +47,23 @@ liste que ceux-là. Voir [plus bas](#supprimer-un-thème).
 
 ## Dans vos scènes
 
-| Action                                                     | Effet                                                                         |
-| ---------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| **Afficher une notification sur la TV**                    | Un titre, un message, une icône ou image, et jusqu'à 2 boutons                |
-| **Poser une question sur la TV**                           | Attend une réponse pendant 110 secondes au maximum                            |
-| **Afficher une caméra sur la TV**                          | Diffuse une caméra en direct, ou affiche une image                            |
-| **Afficher plusieurs caméras sur la TV**                   | Jusqu'à 4 caméras en direct côte à côte                                       |
-| **Afficher un statut sur la TV**                           | Une petite ligne dans un coin, avec un compte à rebours ou un bouton si voulu |
-| **Afficher une tuile Quick Controls sur la TV**            | Une tuile dans le HUD de la TV, que la télécommande peut presser              |
-| **Retirer un statut ou une tuile Quick Controls de la TV** | Un seul par son nom, ou tous                                                  |
-| **Parler sur la TV**                                       | Dit un texte avec la voix de la TV                                            |
-| **Jouer un son sur la TV**                                 | Joue un son à partir de son adresse                                           |
-| **Arrêter le son de Herald sur la TV**                     | Arrête la voix ou le son                                                      |
-| **Fermer les notifications de la TV**                      | Retire les notifications et caméras affichées par Gladys                      |
-| **Ouvrir une application sur la TV** (Pro)                 | Par son nom sur la TV, son package, ou un lien                                |
-| **Contrôler la TV** (Pro)                                  | Lecture, pause, suivant, volume, [allumer](#allumer-la-tv)                    |
+| Action                                                     | Effet                                                                                |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| **Afficher une notification sur la TV**                    | Un titre, un message, une icône ou image, et jusqu'à 2 boutons                       |
+| **Poser une question sur la TV**                           | Attend une réponse pendant 110 secondes au maximum                                   |
+| **Afficher une caméra sur la TV**                          | Diffuse une caméra en direct, ou affiche une image                                   |
+| **Afficher plusieurs caméras sur la TV**                   | Jusqu'à 4 caméras en direct côte à côte                                              |
+| **Afficher de nombreuses caméras sur la TV**               | Jusqu'à 16 caméras en direct, [à tour de rôle ou sur un mur](#de-nombreuses-caméras) |
+| **Lancer une ronde de caméras sur la TV** (Pro)            | Démarre, arrête ou fait défiler une ronde enregistrée sur la TV                      |
+| **Afficher un statut sur la TV**                           | Une petite ligne dans un coin, avec un compte à rebours ou un bouton si voulu        |
+| **Afficher une tuile Quick Controls sur la TV**            | Une tuile dans le HUD de la TV, que la télécommande peut presser                     |
+| **Retirer un statut ou une tuile Quick Controls de la TV** | Un seul par son nom, ou tous                                                         |
+| **Parler sur la TV**                                       | Dit un texte avec la voix de la TV                                                   |
+| **Jouer un son sur la TV**                                 | Joue un son à partir de son adresse                                                  |
+| **Arrêter le son de Herald sur la TV**                     | Arrête la voix ou le son                                                             |
+| **Fermer les notifications de la TV**                      | Retire les notifications et caméras affichées par Gladys                             |
+| **Ouvrir une application sur la TV** (Pro)                 | Par son nom sur la TV, son package, ou un lien                                       |
+| **Contrôler la TV** (Pro)                                  | Lecture, pause, suivant, volume, [allumer](#allumer-la-tv)                           |
 
 Laissez **TV** vide pour utiliser toutes les TV appairées. Si une TV est éteinte,
 les autres reçoivent quand même la notification.
@@ -148,6 +150,30 @@ une adresse dans la scène, mais toute personne qui peut modifier vos scènes pe
 | **WebRTC (WHEP)**              | `http://192.168.1.30:8889/camera/whep`              |
 | **MJPEG**                      | `http://utilisateur:motdepasse@192.168.1.30/mjpeg`  |
 | **Image rafraîchie**           | `http://utilisateur:motdepasse@192.168.1.30/image`  |
+
+### De nombreuses caméras
+
+**Afficher plusieurs caméras sur la TV** met jusqu'à 4 caméras côte à côte, chacune dans son
+champ. Pour en afficher plus, utilisez **Afficher de nombreuses caméras sur la TV** et
+saisissez les noms de vos caméras enregistrées dans **Caméras**, séparés par des virgules.
+Laissé vide, ce champ les affiche toutes. Une TV en accepte 16 au maximum.
+
+| Mode                                              | Ce que la TV affiche                                                                         |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| **Côte à côte**                                   | Un mur, 4 caméras par page. Les flèches gauche et droite de la télécommande changent de page |
+| **L'une après l'autre** (Pro)                     | Une caméra, puis la suivante après **Intervalle**, 15 secondes si laissé vide                |
+| **Une à la fois, à changer avec la télécommande** | Une caméra. Les flèches gauche et droite la changent                                         |
+
+Herald Pro change aussi les pages d'un mur tout seul, avec **Intervalle**, et affiche jusqu'à
+9 caméras par page. Le nombre de caméras fluides dépend de la TV et de la taille de leur
+vidéo : utilisez le petit flux de chaque caméra, si elle en a un.
+
+Les caméras restent jusqu'à ce que quelqu'un les ferme, qu'une scène le fasse avec **Fermer les
+notifications de la TV**, ou que **Durée** soit écoulée.
+
+**Lancer une ronde de caméras sur la TV** (Pro) concerne les rondes créées dans Herald sur la
+TV, avec les caméras qui y sont enregistrées. Gladys ne peut pas en créer. Les rondes de Home
+Assistant ne sont pas dans la liste.
 
 ### Les caméras de Gladys
 

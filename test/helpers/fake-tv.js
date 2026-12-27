@@ -157,6 +157,9 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room', ma
     // Why this TV does not open its HUD.
     hudRefusal: null,
     viewing: { revision: 3, selection: 'normal' },
+    // The tours of cameras saved on the TV, and the one that runs.
+    tours: [],
+    tour: '',
     overlay: true,
     apps: [{ package: 'com.example.video', label: 'Video', leanback: true }],
     events: [],
@@ -236,6 +239,23 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room', ma
     tv.events = [];
     tv.cards.clear();
     for (const wake of tv.waiting) wake();
+  };
+  // Several cameras in one view. A mode refuses the fields of another one.
+  tv.monitorRefusal = ({ mode = 'single', interval, max, streams, style = {} }) => {
+    const seconds = Number.isInteger(interval) && interval >= 5 && interval <= 600;
+    if (interval !== undefined && (mode === 'single' || !seconds)) return [400, 'bad monitor'];
+    if (max !== undefined && (mode !== 'wall' || !(max >= 1 && max <= 9))) {
+      return [400, 'bad monitor'];
+    }
+    if (streams.length < 1 || streams.length > 16) return [400, 'bad streams'];
+    if (style.duration !== undefined && !whole(3600)(style.duration)) return [400, 'bad style'];
+    if (tv.pro) return undefined;
+    if (mode === 'rotate') return [402, 'Herald Pro required for automatic camera rotation'];
+    if (interval) return [402, 'Herald Pro required for automatic wall paging'];
+    if (Math.min(max ?? 4, streams.length) > 4) {
+      return [402, 'Herald Pro required for more than four wall feeds'];
+    }
+    return undefined;
   };
   // Herald Free of today shows 3 statuses and 2 Quick Controls, whoever sent them.
   tv.putChip = (chipId, chip) => {
@@ -473,8 +493,28 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room', ma
     },
     'GET cards': () => ({ cards: [...tv.cards.values()].map((card) => ({ id: card.id })) }),
     'POST monitors': ({ body }) => {
+      const refusal = tv.monitorRefusal(body);
+      if (refusal) return refusal;
+      if (!tv.screenOn) return { id: body.id, state: 'skipped', reason: 'screen_off' };
       tv.cards.set(body.id, body);
       return { id: body.id, state: 'showing', reason: null };
+    },
+    'GET tours': () => {
+      if (!tv.make) return undefined;
+      if (tv.viewing.selection === 'guest') {
+        return { items: [], active: '', state: 'idle', reason: 'privacy' };
+      }
+      return { items: tv.tours, active: tv.tour, state: tv.tour ? 'running' : 'idle' };
+    },
+    'POST tours/run': ({ body: { id, action } }) => {
+      if (action === 'start') {
+        if (!tv.tours.some((tour) => tour.id === id)) return [404, 'unknown tour'];
+        if (!tv.pro) return [402, 'Herald Pro required for named camera tours'];
+        if (!tv.screenOn) return [409, 'screen off'];
+        tv.tour = id;
+      } else if (tv.tour !== id) return [409, 'tour inactive'];
+      if (action === 'stop') tv.tour = '';
+      return { active: tv.tour };
     },
     'GET chips': () => ({ chips: [...tv.chips.keys()].map((chipId) => ({ id: chipId })) }),
     'POST announce': () => (tv.dnd ? [409, 'dnd'] : { job: randomUUID() }),

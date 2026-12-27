@@ -50,6 +50,8 @@ those only. See [below](#delete-a-theme).
 | **Ask a question on TV**                       | Waits up to 110 seconds for an answer                              |
 | **Show a camera on TV**                        | Plays a live camera, or shows a picture                            |
 | **Show several cameras on TV**                 | Up to 4 live cameras side by side                                  |
+| **Show many cameras on TV**                    | Up to 16 live cameras, [in turn or on a wall](#many-cameras)       |
+| **Run a camera tour on TV** (Pro)              | Starts, stops or steps through a tour saved on the TV              |
 | **Show a status on TV**                        | A small line in a corner, with a countdown or a button if you want |
 | **Show a Quick Control on TV**                 | A tile in the HUD of the TV, that the remote can press             |
 | **Remove a status or a Quick Control from TV** | One by its name, or all of them                                    |
@@ -138,6 +140,29 @@ in the scene, but everyone who can edit your scenes can read it.
 | **WebRTC (WHEP)**           | `http://192.168.1.30:8889/camera/whep`      |
 | **MJPEG**                   | `http://user:password@192.168.1.30/mjpeg`   |
 | **Refreshed snapshot**      | `http://user:password@192.168.1.30/picture` |
+
+### Many cameras
+
+**Show several cameras on TV** puts up to 4 cameras side by side, each in its own field. For
+more, use **Show many cameras on TV** and type the names of your saved cameras in
+**Cameras**, separated by commas. Left empty, it shows all of them. A TV takes 16 at most.
+
+| Mode                                       | What the TV shows                                                                  |
+| ------------------------------------------ | ---------------------------------------------------------------------------------- |
+| **Side by side**                           | A wall, 4 cameras per page. The left and right arrows of the remote turn the pages |
+| **One after the other** (Pro)              | One camera, then the next one after **Interval**, 15 seconds when left empty       |
+| **One at a time, changed with the remote** | One camera. The left and right arrows change it                                    |
+
+Herald Pro also turns the pages of a wall by itself, with **Interval**, and shows up to 9
+cameras per page. How many cameras play smoothly depends on the TV and on the size of their
+video: use the small stream of each camera, if it has one.
+
+The cameras stay until someone dismisses them, a scene does it with **Dismiss TV
+notifications**, or **Duration** is over.
+
+**Run a camera tour on TV** (Pro) is for the tours made in Herald on the TV, under **Camera
+tours**, with the cameras saved there. Gladys cannot make one. Tours made in Home Assistant
+are not in the list.
 
 ### The cameras of Gladys
 

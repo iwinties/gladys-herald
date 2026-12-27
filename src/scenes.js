@@ -11,6 +11,8 @@ const logger = createLogger({ name: 'scenes' });
 // Every card of Gladys starts with this: the others are left alone.
 const CARD_PREFIX = 'gladys_';
 const MAX_LABEL = 24;
+// For one view with several cameras.
+const MAX_CAMERAS = 16;
 
 // Why a TV did not show a card, when the user can do something about it.
 const SKIPS = {
@@ -59,6 +61,8 @@ export class Scenes {
       ask: (fields) => this.ask(fields),
       show_camera: (fields) => this.showCamera(fields),
       show_cameras: (fields) => this.showCameras(fields),
+      show_many_cameras: (fields) => this.showManyCameras(fields),
+      run_tour: (fields) => this.runTour(fields),
       set_status: (fields) => this.showStatus(fields, readStatus(fields)),
       set_tile: (fields) => this.showStatus(fields, readTile(fields)),
       clear_status: (fields) => this.clearStatus(fields),
@@ -142,36 +146,109 @@ export class Scenes {
     return this.count(card);
   }
 
-  /** Several cameras side by side. They stay until they are dismissed. */
-  async showCameras(fields) {
-    const streams = [1, 2, 3, 4]
-      .map((number) => text(fields[`camera_${number}`]))
-      .filter(Boolean)
-      .map((value) => {
-        const { video, name } = this.cameras.read(value);
-        if (!video) {
-          throw new UserError(
-            'A picture cannot be shown among several cameras.',
-            'Une image ne peut pas être affichée parmi plusieurs caméras.',
-          );
-        }
-        return compact({ name, ...video });
-      });
+  /** Up to four cameras side by side. They stay until they are dismissed. */
+  showCameras(fields) {
+    const cameras = [1, 2, 3, 4].map((number) => text(fields[`camera_${number}`])).filter(Boolean);
+    return this.showMonitor(fields, cameras, { mode: 'wall' });
+  }
+
+  /** More of them, that take turns or fill a wall with pages. */
+  showManyCameras(fields) {
+    const named = text(fields.cameras)
+      .split(/[,;\n]/)
+      .map(text)
+      .filter(Boolean);
+    const cameras = named.length ? named : this.cameras.names();
+    if (cameras.length === 0) {
+      throw new UserError(
+        'Save a camera in the configuration of the Herald integration first.',
+        "Enregistrez d'abord une caméra dans la configuration de l'intégration Herald.",
+      );
+    }
+    if (cameras.length > MAX_CAMERAS) {
+      throw new UserError(
+        `A TV takes ${MAX_CAMERAS} cameras at most. Enter the names of those to show.`,
+        `Une TV accepte ${MAX_CAMERAS} caméras au maximum. Saisissez les noms de celles à afficher.`,
+      );
+    }
+    const mode = fields.mode || 'wall';
+    // The TV refuses what a mode has no use for.
+    return this.showMonitor(fields, cameras, {
+      mode,
+      interval: mode === 'single' ? undefined : fields.interval,
+      max: mode === 'wall' ? fields.per_page : undefined,
+    });
+  }
+
+  async showMonitor(fields, cameras, options) {
+    const streams = cameras.map((value) => {
+      const { video, name } = this.cameras.read(value);
+      if (!video) {
+        throw new UserError(
+          'A picture cannot be shown among several cameras.',
+          'Une image ne peut pas être affichée parmi plusieurs caméras.',
+        );
+      }
+      return compact({ name, ...video });
+    });
     const body = compact({
       id: newCardId(),
       title: text(fields.title),
       category: fields.category,
       icon: 'camera',
-      mode: 'wall',
+      ...options,
       start: fields.fullscreen ? 'expanded' : 'minimized',
       streams,
-      style: compact({ placement: fields.position }),
+      style: compact({ placement: fields.position, duration: fields.duration }),
     });
     const closed = (tv) => (_button, reason) => reason && this.closed(tv, body, reason);
     const answers = await this.each(fields.tvs, async (tv) => ({
       skipped: await this.post(tv, body, closed(tv), 'monitors'),
     }));
     return this.count({ id: body.id, answers });
+  }
+
+  /** A tour of cameras that was made in Herald, on the TV itself. */
+  async runTour(fields) {
+    const action = fields.command || 'start';
+    const done = await this.each(fields.tvs, async (tv) => {
+      const id = await this.findTour(tv, text(fields.tour), action);
+      if (id) await this.tvs.request(tv.id, 'tours/run', { body: { id, action } });
+      return id;
+    });
+    return { tv_count: done.filter(Boolean).length };
+  }
+
+  /** The id of a tour: by its name, or the one that runs, or the only one there is. */
+  async findTour(tv, wanted, action) {
+    const { items, active, reason } = await this.tvs.request(tv.id, 'tours');
+    if (reason === 'privacy') {
+      throw new UserError(
+        `The guest mode of ${tv.name} is on: its tours are hidden.`,
+        `Le mode invité de ${tv.name} est activé : ses rondes sont masquées.`,
+      );
+    }
+    if (!wanted && action !== 'start') {
+      // Nothing to stop is what the scene wanted.
+      if (active || action === 'stop') return active;
+      throw new UserError(
+        `No camera tour is running on ${tv.name}.`,
+        `Aucune ronde de caméras n'est en cours sur ${tv.name}.`,
+      );
+    }
+    const tour = items.find(({ name }) => name.toLowerCase() === wanted.toLowerCase());
+    if (tour) return tour.id;
+    if (!wanted && items.length === 1) return items[0].id;
+    const names = items.map(({ name }) => name).join(', ');
+    throw names
+      ? new UserError(
+          `Enter the name of a tour of ${tv.name}: ${names}.`,
+          `Saisissez le nom d'une ronde de ${tv.name} : ${names}.`,
+        )
+      : new UserError(
+          `${tv.name} has no camera tour. Make one in Herald on the TV.`,
+          `${tv.name} n'a aucune ronde de caméras. Créez-en une dans Herald sur la TV.`,
+        );
   }
 
   /** `onCard` gets the id of the card before any TV shows it. */

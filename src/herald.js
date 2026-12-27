@@ -63,6 +63,18 @@ const REFUSALS = {
     'Herald brings this theme: it cannot be deleted.',
     'Ce thème est fourni par Herald : il ne peut pas être supprimé.',
   ],
+  'tour inactive': [
+    'This tour is not running on the TV.',
+    "Cette ronde n'est pas en cours sur la TV.",
+  ],
+  'tour conflict': [
+    'Another app, such as Home Assistant, runs a camera tour on this TV.',
+    'Une autre application, comme Home Assistant, a une ronde de caméras en cours sur cette TV.',
+  ],
+  'camera missing': [
+    'A camera of this tour is no longer on the TV. Change the tour in Herald on the TV.',
+    "Une caméra de cette ronde n'est plus sur la TV. Modifiez la ronde dans Herald sur la TV.",
+  ],
   'too many chips': [
     'The TV has no room for one more. Remove a status or a Quick Control.',
     "La TV n'a plus de place. Retirez un statut ou une tuile Quick Controls.",
@@ -167,6 +179,34 @@ const FREE_LIMITS = [
     () => [
       'Herald Free shows 3 statuses on a TV. Remove one, or use Herald Pro.',
       'Herald Free affiche 3 statuts sur une TV. Retirez-en un, ou utilisez Herald Pro.',
+    ],
+  ],
+  [
+    /automatic camera rotation/,
+    () => [
+      'Herald Free does not change the camera by itself. Choose a wall, or one at a time with the remote, or use Herald Pro.',
+      'Herald Free ne change pas de caméra tout seul. Choisissez un mur, ou une à la fois avec la télécommande, ou utilisez Herald Pro.',
+    ],
+  ],
+  [
+    /automatic wall paging/,
+    () => [
+      'Herald Free changes the pages of a wall with the remote. Leave the interval empty, or use Herald Pro.',
+      "Herald Free change les pages d'un mur avec la télécommande. Laissez l'intervalle vide, ou utilisez Herald Pro.",
+    ],
+  ],
+  [
+    /more than four wall feeds/,
+    () => [
+      'Herald Free shows 4 cameras at once. Choose 4 per page, or use Herald Pro.',
+      'Herald Free affiche 4 caméras à la fois. Choisissez 4 par page, ou utilisez Herald Pro.',
+    ],
+  ],
+  [
+    /named camera tours/,
+    () => [
+      'The tours saved on the TV need Herald Pro.',
+      'Les rondes enregistrées sur la TV nécessitent Herald Pro.',
     ],
   ],
   [

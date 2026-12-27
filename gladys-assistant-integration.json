@@ -2677,6 +2677,386 @@
       ]
     },
     {
+      "key": "show_many_cameras",
+      "label": {
+        "en": "Show many cameras on TV",
+        "fr": "Afficher de nombreuses caméras sur la TV"
+      },
+      "description": {
+        "en": "Up to 16 live cameras that take turns, or on a wall with several pages.",
+        "fr": "Jusqu'à 16 caméras en direct, à tour de rôle ou sur un mur de plusieurs pages."
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "tvs",
+          "type": "multi_select",
+          "label": {
+            "en": "TVs",
+            "fr": "TV"
+          },
+          "source": "devices",
+          "description": {
+            "en": "Leave empty for every paired TV.",
+            "fr": "Laissez vide pour toutes les TV appairées."
+          }
+        },
+        {
+          "key": "cameras",
+          "type": "string",
+          "label": {
+            "en": "Cameras",
+            "fr": "Caméras"
+          },
+          "description": {
+            "en": "The names of saved cameras, separated by commas. Leave empty for all of them.",
+            "fr": "Les noms de caméras enregistrées, séparés par des virgules. Laissez vide pour toutes."
+          },
+          "placeholder": {
+            "en": "Gate, Garden, Garage",
+            "fr": "Portail, Jardin, Garage"
+          }
+        },
+        {
+          "key": "mode",
+          "type": "select",
+          "label": {
+            "en": "Mode",
+            "fr": "Mode"
+          },
+          "options": [
+            {
+              "value": "wall",
+              "label": {
+                "en": "Side by side",
+                "fr": "Côte à côte"
+              }
+            },
+            {
+              "value": "rotate",
+              "label": {
+                "en": "One after the other (Herald Pro)",
+                "fr": "L'une après l'autre (Herald Pro)"
+              }
+            },
+            {
+              "value": "single",
+              "label": {
+                "en": "One at a time, changed with the remote",
+                "fr": "Une à la fois, à changer avec la télécommande"
+              }
+            }
+          ],
+          "default": "wall"
+        },
+        {
+          "key": "interval",
+          "type": "number",
+          "label": {
+            "en": "Interval (s)",
+            "fr": "Intervalle (s)"
+          },
+          "min": 5,
+          "max": 600,
+          "description": {
+            "en": "How long each camera, or each page of a wall, stays. Needs Herald Pro.",
+            "fr": "Le temps de chaque caméra, ou de chaque page d'un mur. Nécessite Herald Pro."
+          }
+        },
+        {
+          "key": "per_page",
+          "type": "number",
+          "label": {
+            "en": "Cameras per page",
+            "fr": "Caméras par page"
+          },
+          "min": 1,
+          "max": 9,
+          "description": {
+            "en": "Side by side only. 4 when left empty. More than 4 needs Herald Pro.",
+            "fr": "Côte à côte seulement. 4 si laissé vide. Plus de 4 nécessite Herald Pro."
+          }
+        },
+        {
+          "key": "title",
+          "type": "string",
+          "label": {
+            "en": "Title",
+            "fr": "Titre"
+          }
+        },
+        {
+          "key": "fullscreen",
+          "type": "boolean",
+          "label": {
+            "en": "Full screen",
+            "fr": "Plein écran"
+          },
+          "default": false
+        },
+        {
+          "key": "duration",
+          "type": "number",
+          "label": {
+            "en": "Duration (s)",
+            "fr": "Durée (s)"
+          },
+          "min": 0,
+          "max": 3600,
+          "description": {
+            "en": "Leave empty to keep them until they are dismissed.",
+            "fr": "Laissez vide pour les garder jusqu'à ce qu'elles soient fermées."
+          }
+        },
+        {
+          "key": "position",
+          "type": "select",
+          "label": {
+            "en": "Position",
+            "fr": "Position"
+          },
+          "options": [
+            {
+              "value": "top_left",
+              "label": {
+                "en": "Top left",
+                "fr": "En haut à gauche"
+              }
+            },
+            {
+              "value": "top",
+              "label": {
+                "en": "Top",
+                "fr": "En haut"
+              }
+            },
+            {
+              "value": "top_right",
+              "label": {
+                "en": "Top right",
+                "fr": "En haut à droite"
+              }
+            },
+            {
+              "value": "bottom_left",
+              "label": {
+                "en": "Bottom left",
+                "fr": "En bas à gauche"
+              }
+            },
+            {
+              "value": "bottom",
+              "label": {
+                "en": "Bottom",
+                "fr": "En bas"
+              }
+            },
+            {
+              "value": "bottom_right",
+              "label": {
+                "en": "Bottom right",
+                "fr": "En bas à droite"
+              }
+            }
+          ]
+        },
+        {
+          "key": "category",
+          "type": "select",
+          "label": {
+            "en": "Category",
+            "fr": "Catégorie"
+          },
+          "description": {
+            "en": "The card takes the theme, the color and the duration this category has on the TV. Empty: General.",
+            "fr": "La carte prend le thème, la couleur et la durée de cette catégorie sur la TV. Vide : Général."
+          },
+          "options": [
+            {
+              "value": "general",
+              "label": {
+                "en": "General",
+                "fr": "Général"
+              }
+            },
+            {
+              "value": "doorbell",
+              "label": {
+                "en": "Doorbell",
+                "fr": "Sonnette"
+              }
+            },
+            {
+              "value": "camera",
+              "label": {
+                "en": "Camera",
+                "fr": "Caméra"
+              }
+            },
+            {
+              "value": "alarm",
+              "label": {
+                "en": "Alarm",
+                "fr": "Alarme"
+              }
+            },
+            {
+              "value": "media",
+              "label": {
+                "en": "Media",
+                "fr": "Média"
+              }
+            },
+            {
+              "value": "announcement",
+              "label": {
+                "en": "Announcement",
+                "fr": "Annonce"
+              }
+            },
+            {
+              "value": "reminder",
+              "label": {
+                "en": "Reminder",
+                "fr": "Rappel"
+              }
+            },
+            {
+              "value": "system",
+              "label": {
+                "en": "System",
+                "fr": "Système"
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "key": "tv_count",
+          "type": "number",
+          "label": {
+            "en": "Number of TVs",
+            "fr": "Nombre de TV"
+          }
+        },
+        {
+          "key": "card_id",
+          "type": "string",
+          "label": {
+            "en": "Card ID",
+            "fr": "Identifiant de la carte"
+          }
+        }
+      ]
+    },
+    {
+      "key": "run_tour",
+      "label": {
+        "en": "Run a camera tour on TV",
+        "fr": "Lancer une ronde de caméras sur la TV"
+      },
+      "description": {
+        "en": "A tour made in Herald on the TV. Needs Herald Pro.",
+        "fr": "Une ronde créée dans Herald sur la TV. Nécessite Herald Pro."
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "tvs",
+          "type": "multi_select",
+          "label": {
+            "en": "TVs",
+            "fr": "TV"
+          },
+          "source": "devices",
+          "description": {
+            "en": "Leave empty for every paired TV.",
+            "fr": "Laissez vide pour toutes les TV appairées."
+          }
+        },
+        {
+          "key": "tour",
+          "type": "string",
+          "label": {
+            "en": "Tour",
+            "fr": "Ronde"
+          },
+          "description": {
+            "en": "Its name on the TV. Leave empty for the one that is running, or the only one.",
+            "fr": "Son nom sur la TV. Laissez vide pour celle en cours, ou la seule."
+          },
+          "placeholder": {
+            "en": "Outside",
+            "fr": "Extérieur"
+          }
+        },
+        {
+          "key": "command",
+          "type": "select",
+          "label": {
+            "en": "Command",
+            "fr": "Commande"
+          },
+          "options": [
+            {
+              "value": "start",
+              "label": {
+                "en": "Start",
+                "fr": "Démarrer"
+              }
+            },
+            {
+              "value": "stop",
+              "label": {
+                "en": "Stop",
+                "fr": "Arrêter"
+              }
+            },
+            {
+              "value": "pause",
+              "label": {
+                "en": "Pause",
+                "fr": "Mettre en pause"
+              }
+            },
+            {
+              "value": "resume",
+              "label": {
+                "en": "Resume",
+                "fr": "Reprendre"
+              }
+            },
+            {
+              "value": "next",
+              "label": {
+                "en": "Next camera",
+                "fr": "Caméra suivante"
+              }
+            },
+            {
+              "value": "previous",
+              "label": {
+                "en": "Previous camera",
+                "fr": "Caméra précédente"
+              }
+            }
+          ],
+          "default": "start"
+        }
+      ],
+      "outputs": [
+        {
+          "key": "tv_count",
+          "type": "number",
+          "label": {
+            "en": "Number of TVs",
+            "fr": "Nombre de TV"
+          }
+        }
+      ]
+    },
+    {
       "key": "set_status",
       "label": {
         "en": "Show a status on TV",
