@@ -4,9 +4,14 @@
 // are remembered: one that is off, or that sends its sound to a soundbar for an evening, keeps
 // its controls in Gladys and in the scenes.
 
-import { DEVICE_FEATURE_CATEGORIES, DEVICE_FEATURE_TYPES } from '@gladysassistant/integration-sdk';
+import {
+  DEVICE_FEATURE_CATEGORIES,
+  DEVICE_FEATURE_TYPES,
+  DEVICE_FEATURE_UNITS,
+} from '@gladysassistant/integration-sdk';
 
 const { TELEVISION, SWITCH, MUSIC, TEXT, BUTTON } = DEVICE_FEATURE_CATEGORIES;
+const { PERCENT } = DEVICE_FEATURE_UNITS;
 const TYPES = DEVICE_FEATURE_TYPES;
 const DAY = 24 * 60 * 60;
 
@@ -14,24 +19,50 @@ const DAY = 24 * 60 * 60;
 const confirmed = { read_only: false, has_feedback: true };
 const shown = { category: MUSIC, read_only: true, max: 0 };
 
+const toggle = { category: SWITCH, type: TYPES.SWITCH.BINARY, read_only: false };
+const slider = { category: SWITCH, type: TYPES.SWITCH.DIMMER, read_only: false, unit: PERCENT };
+const list = { category: TEXT, type: TYPES.TEXT.SELECT, read_only: false, max: 0 };
+
+// Gladys shows one text for all languages here.
+const VISIBILITY = {
+  always: 'Always / Toujours',
+  with_cards: 'With a notification / Avec une notification',
+  on_demand: 'In the HUD / Dans le HUD',
+};
+const VIEWING_MODES = {
+  normal: 'Normal',
+  auto: 'Auto',
+  cinema: 'Cinema / Cinéma',
+  gaming: 'Gaming / Jeu',
+  guest: 'Guest / Invité',
+  night: 'Night / Nuit',
+};
+const DECODERS = { auto: 'Auto', hardware: 'Hardware / Matériel', software: 'Software / Logiciel' };
+const AT_NIGHT = {
+  always: 'Always / Toujours',
+  urgent: 'Urgent only / Urgent seulement',
+  never: 'Never / Jamais',
+};
+
+/** The settings of Herald behind some of the controls: a group and a name in `/v1/settings`. */
+const SETTINGS = {
+  do_not_disturb: ['display', 'dnd'],
+  clock: ['display', 'clock_enabled'],
+  chime: ['audio', 'chime'],
+  dim: ['display', 'tint_opacity'],
+  announcement_volume: ['audio', 'volume_tv'],
+  speaker_volume: ['audio', 'volume_speaker'],
+  speaker_at_night: ['audio', 'speaker_at_night'],
+  status_visibility: ['display', 'chip_visibility'],
+  clock_visibility: ['display', 'clock_visibility'],
+  video_decoder: ['display', 'video_decoder'],
+};
+
 const FEATURES = [
   { key: 'screen', name: 'Screen', category: TELEVISION, type: TYPES.TELEVISION.BINARY },
-  {
-    key: 'do_not_disturb',
-    name: 'Do Not Disturb',
-    category: SWITCH,
-    type: TYPES.SWITCH.BINARY,
-    read_only: false,
-  },
+  { key: 'do_not_disturb', name: 'Do Not Disturb', ...toggle },
   // A list of the themes this TV has: Gladys learns them with each publication.
-  {
-    key: 'theme',
-    name: 'Theme',
-    category: TEXT,
-    type: TYPES.TEXT.SELECT,
-    read_only: false,
-    max: 0,
-  },
+  { key: 'theme', name: 'Theme', ...list },
   {
     key: 'speaker',
     name: 'Speaker',
@@ -121,6 +152,48 @@ const FEATURES = [
     ...confirmed,
     needs: 'mute',
   },
+  // What Herald shows and says, as in its settings on the TV.
+  { key: 'viewing_mode', name: 'Viewing mode', ...list, options: VIEWING_MODES, needs: 'viewing' },
+  { key: 'hud', name: 'HUD', ...toggle, needs: 'hud' },
+  { key: 'clock', name: 'Clock', ...toggle, needs: 'clock' },
+  {
+    key: 'clock_visibility',
+    name: 'Show the clock',
+    ...list,
+    options: VISIBILITY,
+    needs: 'clock_visibility',
+  },
+  {
+    key: 'status_visibility',
+    name: 'Show the statuses',
+    ...list,
+    options: VISIBILITY,
+    needs: 'status_visibility',
+  },
+  { key: 'dim', name: 'Screen dim', ...slider, max: 60, step: 5, needs: 'dim' },
+  { key: 'chime', name: 'Announcement chime', ...toggle, needs: 'chime' },
+  {
+    key: 'announcement_volume',
+    name: 'Announcement volume',
+    ...slider,
+    max: 100,
+    needs: 'announcement_volume',
+  },
+  { key: 'speaker_volume', name: 'Speaker volume', ...slider, max: 100, needs: 'speaker_volume' },
+  {
+    key: 'speaker_at_night',
+    name: 'Speaker at night',
+    ...list,
+    options: AT_NIGHT,
+    needs: 'speaker_at_night',
+  },
+  {
+    key: 'video_decoder',
+    name: 'Video decoder',
+    ...list,
+    options: DECODERS,
+    needs: 'video_decoder',
+  },
 ];
 
 const playback = ({ tv_control_v1: control, tv }) =>
@@ -130,6 +203,11 @@ const playback = ({ tv_control_v1: control, tv }) =>
 const titles = (status) =>
   playback(status) &&
   (status.edition === 'webos' || status.tv.notification_listener_supported === true);
+
+const known = (key) => (status, settings) => readSettings(settings)[key] !== undefined;
+/** The speaker of the box itself, next to the one of the TV. Few boxes have one. */
+const speaker = (key) => (status, settings) =>
+  known(key)(status, settings) && status.outputs?.includes('speaker') === true;
 
 // An older Herald says none of this: its TV keeps the first four controls.
 const ABILITIES = {
@@ -142,22 +220,62 @@ const ABILITIES = {
   mute: ({ tv }) => typeof tv?.muted === 'boolean' && tv.volume_fixed !== true,
   // Every Herald that can turn a screen on says so, and the others say that they cannot.
   power: ({ screen_wake_v1: wakes }) => typeof wakes === 'boolean',
+  viewing: ({ viewing_v1: modes }) => modes === true,
+  hud: ({ hud_open: open }) => typeof open === 'boolean',
+  clock: known('clock'),
+  clock_visibility: known('clock_visibility'),
+  status_visibility: known('status_visibility'),
+  dim: known('dim'),
+  chime: known('chime'),
+  announcement_volume: known('announcement_volume'),
+  speaker_volume: speaker('speaker_volume'),
+  speaker_at_night: speaker('speaker_at_night'),
+  video_decoder: known('video_decoder'),
 };
 
-/** The abilities a TV had, and those its status shows now. */
-export function abilities(known = [], status) {
-  const now = Object.keys(ABILITIES).filter((name) => ABILITIES[name](status));
-  return [...new Set([...known, ...now])].sort();
+/** The abilities a TV had, and those its status and its settings show now. */
+export function abilities(before = [], status = {}, settings = {}) {
+  const now = Object.keys(ABILITIES).filter((name) => ABILITIES[name](status, settings));
+  return [...new Set([...before, ...now])].sort();
 }
 
 /** The features of a TV with these abilities, ready to publish but for their ids. */
-export const featuresOf = (known = []) =>
-  FEATURES.filter(({ needs }) => !needs || known.includes(needs)).map(
-    ({ needs: _needs, ...feature }) => ({
+export const featuresOf = (can = []) =>
+  FEATURES.filter(({ needs }) => !needs || can.includes(needs)).map(
+    ({ needs: _needs, options, ...feature }) => ({
       read_only: true,
       has_feedback: false,
       min: 0,
       max: 1,
       ...feature,
+      ...(options && {
+        supported_options: Object.entries(options).map(([value, label], index) => ({
+          value,
+          label,
+          sort_order: index,
+        })),
+      }),
     }),
   );
+
+// --- The settings of Herald -------------------------------------------------
+
+export const SETTING_KEYS = Object.keys(SETTINGS);
+
+/** The value of each control, in the settings a TV sent. */
+export const readSettings = (settings) =>
+  Object.fromEntries(
+    Object.entries(SETTINGS).map(([key, [group, name]]) => [key, settings?.[group]?.[name]]),
+  );
+
+/** The change to send for one control. Gladys gives numbers, Herald wants its own steps. */
+export function writeSetting(key, value) {
+  const [group, name] = SETTINGS[key];
+  const { type, max, step = 1 } = FEATURES.find((feature) => feature.key === key);
+  const values = {
+    [TYPES.SWITCH.BINARY]: () => Boolean(value),
+    [TYPES.SWITCH.DIMMER]: () => Math.min(max, Math.max(0, Math.round(value / step) * step)),
+    [TYPES.TEXT.SELECT]: () => value,
+  };
+  return { [group]: { [name]: values[type]() } };
+}

@@ -5,7 +5,7 @@ import { isIPv4 } from 'node:net';
 import { setTimeout as delay } from 'node:timers/promises';
 import { DEVICE_POLL_FREQUENCIES, createLogger } from '@gladysassistant/integration-sdk';
 import { readUrl } from './cameras.js';
-import { abilities, featuresOf } from './features.js';
+import { SETTING_KEYS, abilities, featuresOf, readSettings, writeSetting } from './features.js';
 import { CLIENT_NAME, call, formatFingerprint, identify, parseAddress } from './herald.js';
 import { Streams } from './stream.js';
 import { Television } from './television.js';
@@ -190,8 +190,8 @@ export class Tvs {
     // Pairing again replaces the access: do not leave the old one on the TV.
     if (previous) await this.revoke({ ...previous, host, port, pin }).catch(() => {});
     // Known before the user adds the TV: its device then comes with every control it can have.
-    await this.request(id, 'status')
-      .then((status) => this.learn(id, status))
+    await Promise.all([this.request(id, 'status'), this.request(id, 'settings')])
+      .then(([status, settings]) => this.learn(id, status, settings))
       .catch((error) => logger.warn(error.text?.en ?? error.message));
     await this.publish();
     logger.info(`${name} paired`);
@@ -256,12 +256,13 @@ export class Tvs {
   }
 
   /** Remember what a TV can do. Resolves with whether it brought something new. */
-  async learn(tvId, status) {
+  async learn(tvId, status, settings) {
     const { can: known, edition, pro } = this.store.tvs.get(tvId) ?? {};
-    const can = abilities(known, status);
+    const can = abilities(known, status, settings);
     const grown = can.length > (known?.length ?? 0);
-    if (grown || edition !== status.edition || pro !== status.pro) {
-      await this.store.update(tvId, { can, edition: status.edition, pro: status.pro });
+    const now = status ?? { edition, pro };
+    if (grown || edition !== now.edition || pro !== now.pro) {
+      await this.store.update(tvId, { can, edition: now.edition, pro: now.pro });
     }
     return grown;
   }
@@ -319,24 +320,33 @@ export class Tvs {
     await this.license.offer(tv, status);
     this.background(this.power.learn(tv, status));
     const device = this.created(tv);
-    if (!device) return;
+    if (!device) {
+      // Its controls are listed before the user adds it.
+      if (this.settings.get(tvId) !== status.settings_revision) await this.readSettings(tv, status);
+      return;
+    }
     await this.publishTransport(device, {
       transport: 'local',
       ...(status.overlay_allowed === false && { degraded: true, message: OVERLAY_NOT_ALLOWED }),
     });
-    await this.publishStates(tv, { screen: status.screen_on });
+    await this.publishStates(tv, {
+      screen: status.screen_on,
+      hud: status.hud_open,
+      viewing_mode: status.viewing_selection,
+    });
     await this.television.show(tv, status);
     // Herald Pro brings more themes, without any change of the settings.
     const proChanged = this.pro.get(tvId) !== status.pro;
     this.pro.set(tvId, status.pro);
-    if (this.settings.get(tvId) !== status.settings_revision) await this.readSettings(tv);
+    if (this.settings.get(tvId) !== status.settings_revision) await this.readSettings(tv, status);
     else if (proChanged) await this.readThemes(tv);
   }
 
-  async readSettings(tv) {
-    const { display, revision } = await this.request(tv.id, 'settings');
-    await this.publishStates(tv, { do_not_disturb: display?.dnd });
-    this.settings.set(tv.id, revision);
+  async readSettings(tv, status) {
+    const settings = await this.request(tv.id, 'settings');
+    if (await this.learn(tv.id, status, settings)) await this.publish();
+    await this.publishStates(tv, readSettings(settings));
+    this.settings.set(tv.id, settings.revision);
     await this.readThemes(tv);
   }
 
@@ -386,6 +396,8 @@ export class Tvs {
       // LG sends no event for what the app plays.
       if (tv.edition === 'webos') await this.refresh(tv);
     }
+    if (event.type === 'hud') await this.publishStates(tv, { hud: event.open });
+    if (event.type === 'viewing.changed') await this.refresh(tv);
     if (event.type === 'settings.changed' && this.created(tv)) await this.readSettings(tv);
     if (event.type === 'license.changed') {
       await this.store.update(tvId, { pro: event.pro });
@@ -444,7 +456,22 @@ export class Tvs {
 
   /** What each control of the device does. */
   setters = {
-    do_not_disturb: (tv, value) => this.setDnd(tv, Boolean(value)),
+    ...Object.fromEntries(
+      SETTING_KEYS.map((key) => [key, (tv, value) => this.setSetting(tv, key, value)]),
+    ),
+    hud: async (tv, value) => {
+      const { open } = await this.request(tv.id, 'hud', {
+        method: 'PUT',
+        body: { open: Boolean(value) },
+      });
+      await this.publishStates(tv, { hud: open });
+    },
+    viewing_mode: async (tv, value) => {
+      const { revision } = await this.request(tv.id, 'viewing');
+      const body = { revision, selection: value };
+      const { selection } = await this.request(tv.id, 'viewing', { method: 'PUT', body });
+      await this.publishStates(tv, { viewing_mode: selection });
+    },
     theme: async (tv, value) => {
       await this.themes.apply(tv, value);
       await this.publishStates(tv, { theme: value });
@@ -463,11 +490,15 @@ export class Tvs {
     position: (tv, value) => this.television.seek(tv, value),
   };
 
-  async setDnd(tv, dnd) {
-    const body = { display: { dnd } };
-    const { revision } = await this.request(tv.id, 'settings', { method: 'PUT', body });
-    this.settings.set(tv.id, revision);
-    await this.publishStates(tv, { do_not_disturb: dnd });
+  setDnd(tv, dnd) {
+    return this.setSetting(tv, 'do_not_disturb', dnd);
+  }
+
+  async setSetting(tv, key, value) {
+    const body = writeSetting(key, value);
+    const settings = await this.request(tv.id, 'settings', { method: 'PUT', body });
+    this.settings.set(tv.id, settings.revision);
+    await this.publishStates(tv, { [key]: readSettings(settings)[key] });
   }
 
   // Gladys stores the badge with the device: only send it when it changes.

@@ -179,6 +179,14 @@ test('says when Herald may not draw over other apps', async (t) => {
   assert.match(fake.transports.at(-1).message.fr, /pas autorisé/);
 });
 
+test('listens to no TV any more once it stops', async (t) => {
+  const { app, fake } = await setup(t);
+  app.tvs.streams.close();
+  // What was still being read ends by publishing the TVs.
+  await fake.scanRequest();
+  assert.equal(app.tvs.streams.streams.size, 0);
+});
+
 test('stops listening to an unpaired TV', async (t) => {
   const { fake, app, tv } = await setup(t);
   await run(fake.action('unpair_tv', {}));

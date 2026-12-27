@@ -18,6 +18,8 @@
 - What each TV plays, its volume, its apps and a **Turn on** button on its device. The
   **Music** widget of Gladys shows and controls it. Changing anything needs Herald Pro. Use
   **Update** in the Discovery tab on a TV you already have.
+- The settings of Herald on the device of each TV: clock, HUD, screen dim, announcement volume
+  and chime, video decoder, when the clock and the statuses show, and the viewing mode (Pro).
 - **Turn on** in **Control the TV**: the scene waits until the screen is on. Samsung and LG
   TVs are woken over the network.
 

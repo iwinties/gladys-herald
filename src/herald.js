@@ -97,6 +97,22 @@ const REFUSALS = {
     'Herald cannot do this on this TV. Home and Back need the Herald Remote Keys add-on, on Android TV or Fire TV.',
     'Herald ne peut pas faire cela sur cette TV. Accueil et Retour nécessitent le module Herald Remote Keys, sur Android TV ou Fire TV.',
   ],
+  'revision conflict': [
+    'Herald changed at the same moment. Try again.',
+    'Herald a changé au même moment. Réessayez.',
+  ],
+  'HUD is empty': [
+    'The HUD of this TV has nothing to show: no status, no clock.',
+    "Le HUD de cette TV n'a rien à afficher : ni statut, ni horloge.",
+  ],
+  'another card has focus': [
+    'Someone is using a notification on the TV. Try again after it.',
+    "Quelqu'un utilise une notification sur la TV. Réessayez ensuite.",
+  ],
+  'HUD focus unavailable': [
+    'The TV does not let Herald open its HUD now. Try again.',
+    'La TV ne laisse pas Herald ouvrir son HUD maintenant. Réessayez.',
+  ],
   'audio unavailable': [
     'The TV did not change its sound. Try again.',
     "La TV n'a pas changé son volume. Réessayez.",

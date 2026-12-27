@@ -34,7 +34,9 @@ export async function setup(t, count = 1, { make, ...options } = {}) {
     app.tvs.streams.close();
     await Promise.all(tvs.map((tv) => tv.close()));
     await gladys.disconnect();
-    await rm(dataDirectory, { recursive: true });
+    // The answer of a TV may still be being saved.
+    await app.store.saving;
+    await rm(dataDirectory, { recursive: true, maxRetries: 5 });
   });
   await app.start();
   await gladys.connect();
@@ -43,6 +45,37 @@ export async function setup(t, count = 1, { make, ...options } = {}) {
   const stream = (tv) => app.tvs.streams.streams.get(tv.id);
   const [tv] = tvs;
   return { gladys, fake: gladys.fake, app, tvs, tv, pair, dataDirectory, deviceId, stream };
+}
+
+/** A TV of a make, added to Gladys, with Herald Pro unless said otherwise. */
+export async function added(t, make, prepare = () => {}) {
+  const context = await setup(t, 0, { make });
+  const { fake, gladys, pair } = context;
+  const tv = await pair((it) => {
+    it.pro = true;
+    prepare(it);
+  });
+  const id = (key) => gladys.externalIds('tv', tv.id).feature(key);
+  const feature = (key) =>
+    fake.discoveredDevices[0].features.find(({ external_id: item }) => item === id(key));
+  const [device] = fake.discoveredDevices;
+  await fake.deviceCreated(device);
+  return {
+    ...context,
+    tv,
+    device,
+    id,
+    feature,
+    keys: () =>
+      fake.discoveredDevices[0].features.map((item) => item.external_id.split(':').at(-1)),
+    names: (key) => feature(key).supported_options.map(({ label }) => label),
+    state: (key) => fake.lastState(id(key)),
+    set: (key, value) => fake.setValue(device, feature(key), value),
+    // How often Gladys heard about a feature.
+    heard: (key) => fake.states.filter((it) => it.device_feature_external_id === id(key)).length,
+    commands: () => tv.sent('tv/media').map(({ body }) => body.command),
+    shown: (key, value) => until(() => fake.lastState(id(key)) === value, `${key} ${value}`),
+  };
 }
 
 /** Fail the test when a command failed. */

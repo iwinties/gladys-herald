@@ -280,6 +280,30 @@ Ces commandes servent aussi dans les scènes : **Contrôler un appareil** change
 ouvre une application, et le déclencheur **Changement d'état de l'appareil** lance une scène
 quand l'application ou le titre change.
 
+### Ce que Herald affiche et dit
+
+Les réglages de Herald sur la TV qu'il est utile de changer depuis un tableau de bord ou une
+scène. Seul **Viewing mode** nécessite Herald Pro.
+
+| Commande                                      | Ce qu'elle fait                                                        |
+| --------------------------------------------- | ---------------------------------------------------------------------- |
+| **Clock** (horloge)                           | Une horloge à l'écran, par-dessus ce qui passe                         |
+| **HUD**                                       | Ouvre et ferme la vue avec l'horloge et les statuts                    |
+| **Show the clock** (afficher l'horloge)       | Toujours, avec une notification, ou seulement dans le HUD              |
+| **Show the statuses** (afficher les statuts)  | De même pour les [statuts](#dans-vos-scènes)                           |
+| **Screen dim** (assombrir l'écran)            | Assombrit toute l'image, de 0 à 60 % par pas de 5                      |
+| **Announcement chime** (carillon d'annonce)   | Le son avant que Herald parle                                          |
+| **Announcement volume** (volume des annonces) | Le volume de la voix de Herald                                         |
+| **Viewing mode** (mode de visionnage) (Pro)   | Normal, Auto, Cinéma, Jeu, Invité ou Nuit, tels que réglés dans Herald |
+| **Video decoder** (décodeur vidéo)            | Comment la TV décode les caméras : à changer si une caméra reste noire |
+
+Quelques boîtiers ont leur propre haut-parleur : **Speaker volume** (son volume) et **Speaker
+at night** (son usage la nuit) apparaissent alors aussi.
+
+Ce que quelqu'un change sur la TV apparaît aussitôt dans Gladys. Un Herald plus ancien en
+connaît moins : mettez-le à jour sur la TV, puis cliquez sur **Mettre à jour** dans l'onglet
+**Découverte**.
+
 ### Allumer la TV
 
 Utilisez **Turn on** sur l'appareil, ou **Contrôler la TV** avec **Allumer** dans une scène.

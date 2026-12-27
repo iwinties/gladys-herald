@@ -261,6 +261,29 @@ With a soundbar, many TVs no longer let Herald set the volume.
 These controls work in scenes too: **Set device value** changes the volume or opens an app,
 and the trigger **Device state change** starts a scene when the app or the title changes.
 
+### What Herald shows and says
+
+The settings of Herald on the TV that are worth changing from a dashboard or a scene. Only
+**Viewing mode** needs Herald Pro.
+
+| Control                 | What it does                                                             |
+| ----------------------- | ------------------------------------------------------------------------ |
+| **Clock**               | A clock on the screen, over what is playing                              |
+| **HUD**                 | Opens and closes the view with the clock and the statuses                |
+| **Show the clock**      | Always, only with a notification, or only in the HUD                     |
+| **Show the statuses**   | The same for the [statuses](#in-your-scenes)                             |
+| **Screen dim**          | Darkens the whole picture, from 0 to 60 % by steps of 5                  |
+| **Announcement chime**  | The sound before Herald speaks                                           |
+| **Announcement volume** | How loud Herald speaks                                                   |
+| **Viewing mode** (Pro)  | Normal, Auto, Cinema, Gaming, Guest or Night, as set in Herald on the TV |
+| **Video decoder**       | How the TV decodes cameras: change it when a camera stays black          |
+
+A few boxes have a speaker of their own: **Speaker volume** and **Speaker at night** then
+appear too.
+
+What someone changes on the TV shows in Gladys at once. An older Herald knows fewer of these:
+update it on the TV, then click **Update** in the **Discovery** tab.
+
 ### Turn the TV on
 
 **Turn on** on the device, or **Control the TV** with **Turn on** in a scene. The scene

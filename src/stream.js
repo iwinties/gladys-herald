@@ -161,7 +161,9 @@ export class Streams {
     this.streams.get(tvId)?.cards.delete(cardId);
   }
 
+  /** For good: something still being read may ask to listen again. */
   close() {
     this.follow([]);
+    this.follow = () => {};
   }
 }

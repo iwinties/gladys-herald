@@ -53,6 +53,30 @@ const MAKES = {
     },
   },
 };
+const SETTINGS = {
+  display: {
+    dnd: false,
+    clock_enabled: false,
+    tint_opacity: 0,
+    chip_visibility: 'always',
+    clock_visibility: 'always',
+    video_decoder: 'auto',
+  },
+  audio: { volume_tv: 70, volume_speaker: 50, speaker_at_night: 'urgent', chime: true },
+};
+const VISIBILITIES = ['always', 'with_cards', 'on_demand'];
+const percent = (value) => Number.isInteger(value) && value >= 0 && value <= 100;
+// What Herald takes for each setting. It refuses the rest, and what it does not know.
+const VALID = {
+  tint_opacity: (value) => percent(value) && value <= 60 && value % 5 === 0,
+  chip_visibility: (value) => VISIBILITIES.includes(value),
+  clock_visibility: (value) => VISIBILITIES.includes(value),
+  video_decoder: (value) => ['auto', 'hardware', 'software'].includes(value),
+  volume_tv: percent,
+  volume_speaker: percent,
+  speaker_at_night: (value) => ['always', 'urgent', 'never'].includes(value),
+};
+const VIEWING = ['normal', 'auto', 'cinema', 'gaming', 'guest', 'night'];
 const COMMANDS = ['play', 'pause', 'play_pause', 'stop', 'next', 'previous', 'volume_up']
   .concat(['volume_down', 'volume_set', 'mute', 'seek', 'wake', 'home', 'back'])
   .sort();
@@ -92,8 +116,14 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room', ma
     requests: [],
     cards: new Map(),
     chips: new Map(),
-    dnd: false,
     revision: 1,
+    // An old Herald knows fewer settings than one of today.
+    settings: { display: { dnd: false }, ...(make && structuredClone(SETTINGS)) },
+    outputs: ['tv'],
+    hud: false,
+    // Why this TV does not open its HUD.
+    hudRefusal: null,
+    viewing: { revision: 3, selection: 'normal' },
     overlay: true,
     apps: [{ package: 'com.example.video', label: 'Video', leanback: true }],
     events: [],
@@ -144,8 +174,29 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room', ma
   };
   tv.setDnd = (dnd) => {
     tv.dnd = dnd;
-    tv.revision += 1;
-    tv.emit('settings.changed', { revision: tv.revision });
+    tv.changed();
+  };
+  tv.putSettings = (changes) => {
+    const entries = Object.entries(changes).flatMap(([group, values]) =>
+      Object.entries(values).map(([name, value]) => ({ group, name, value })),
+    );
+    const known = ({ group, name }) => tv.settings[group]?.[name] !== undefined;
+    const valid = ({ name, value }) => (VALID[name] ?? ((it) => typeof it === 'boolean'))(value);
+    if (!entries.every((entry) => known(entry) && valid(entry))) return [400, 'bad settings'];
+    for (const { group, name, value } of entries) tv.settings[group][name] = value;
+    tv.changed();
+    return { revision: tv.revision, ...tv.settings };
+  };
+  // The same on the TV itself, with its remote.
+  tv.openHud = (open) => {
+    tv.hud = open;
+    tv.emit('hud', { open });
+    return { open, paused: false };
+  };
+  tv.select = (selection) => {
+    tv.viewing = { revision: tv.viewing.revision + 1, selection };
+    tv.emit('viewing.changed', { mode: selection, revision: tv.viewing.revision });
+    return tv.viewing;
   };
   tv.reboot = () => {
     tv.stream = randomUUID();
@@ -206,7 +257,14 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room', ma
     lastRead = tv.media;
     const app = make === 'tizen' ? null : tv.app;
     const sound = { volume_level: tv.volume, muted: tv.muted };
-    return { ...tv.make.status, tv: { ...tv.make.tv, ...sound, app, media } };
+    return {
+      ...tv.make.status,
+      outputs: tv.outputs,
+      hud_open: tv.hud,
+      viewing_v1: true,
+      viewing_selection: tv.viewing.selection,
+      tv: { ...tv.make.tv, ...sound, app, media },
+    };
   };
   tv.control = ({ command, level, position_ms: position }) => {
     if (!COMMANDS.includes(command)) return [400, 'bad command'];
@@ -291,15 +349,25 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room', ma
     'GET categories': () => ({
       categories: Object.keys(tv.categoryThemes).map(tv.category),
     }),
-    'GET settings': () => ({ revision: tv.revision, display: { dnd: tv.dnd } }),
-    'PUT settings': ({ body }) => {
-      tv.setDnd(body.display.dnd);
-      return { revision: tv.revision, display: { dnd: tv.dnd } };
+    'GET settings': () => ({ revision: tv.revision, ...tv.settings }),
+    'PUT settings': ({ body }) => tv.putSettings(body),
+    'PUT hud': ({ body }) => {
+      if (!tv.make) return undefined;
+      return body.open && tv.hudRefusal ? [409, tv.hudRefusal] : tv.openHud(body.open);
+    },
+    'GET viewing': () => tv.make && tv.viewing,
+    'PUT viewing': ({ body }) => {
+      if (!VIEWING.includes(body.selection)) return [400, 'bad viewing'];
+      if (!tv.pro && body.selection !== 'normal') {
+        return [402, 'Herald Pro required for viewing profiles'];
+      }
+      if (body.revision !== tv.viewing.revision) return [409, 'revision conflict'];
+      return tv.select(body.selection);
     },
     'GET events': async ({ query, signal }) => {
       const after = Number(query.get('after'));
       const fresh = () => tv.events.filter(({ seq }) => seq > after);
-      if (fresh().length === 0) {
+      if (fresh().length === 0 && !signal.aborted) {
         await new Promise((resolve) => {
           const wake = () => {
             clearTimeout(timer);
@@ -421,6 +489,12 @@ export async function createFakeTv({ id = randomUUID(), name = 'Living room', ma
     for (const socket of sockets) socket.destroy();
     await once(server, 'close');
   };
+  Object.defineProperty(tv, 'dnd', {
+    get: () => tv.settings.display.dnd,
+    set: (dnd) => {
+      tv.settings.display.dnd = dnd;
+    },
+  });
   Object.defineProperty(tv, 'theme', {
     get: () => tv.categoryThemes.general,
     set: (look) => {

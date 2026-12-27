@@ -2,44 +2,21 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import { createFakeTv } from './helpers/fake-tv.js';
-import { run, setup, until } from './helpers/setup.js';
+import { added, run, setup, until } from './helpers/setup.js';
 
 const FIRST = ['screen', 'do_not_disturb', 'theme', 'speaker'];
+const HERALD = [
+  'viewing_mode',
+  'hud',
+  'clock',
+  'clock_visibility',
+  'status_visibility',
+  'dim',
+].concat(['chime', 'announcement_volume', 'video_decoder']);
 const PLAYER = ['playback_state', 'previous', 'next', 'title', 'artist'];
 const SOUND = ['volume', 'mute'];
 const VIDEO = { package: 'com.example.video', label: 'Video' };
 const SONG = { state: 'playing', title: 'Song', artist: 'Band' };
-
-/** A TV of a make, added to Gladys, with Herald Pro unless said otherwise. */
-async function added(t, make, prepare = () => {}) {
-  const context = await setup(t, 0, { make });
-  const { fake, gladys, pair } = context;
-  const tv = await pair((it) => {
-    it.pro = true;
-    prepare(it);
-  });
-  const id = (key) => gladys.externalIds('tv', tv.id).feature(key);
-  const feature = (key) =>
-    fake.discoveredDevices[0].features.find(({ external_id: item }) => item === id(key));
-  const [device] = fake.discoveredDevices;
-  await fake.deviceCreated(device);
-  return {
-    ...context,
-    tv,
-    device,
-    id,
-    feature,
-    keys: () =>
-      fake.discoveredDevices[0].features.map((item) => item.external_id.split(':').at(-1)),
-    names: (key) => feature(key).supported_options.map(({ label }) => label),
-    state: (key) => fake.lastState(id(key)),
-    set: (key, value) => fake.setValue(device, feature(key), value),
-    // How often Gladys heard about a feature.
-    heard: (key) => fake.states.filter((it) => it.device_feature_external_id === id(key)).length,
-    commands: () => tv.sent('tv/media').map(({ body }) => body.command),
-    shown: (key, value) => until(() => fake.lastState(id(key)) === value, `${key} ${value}`),
-  };
-}
 
 test('the user finds every control of the TV as soon as it is paired', async (t) => {
   const { fake, gladys } = await setup(t, 0);
@@ -57,19 +34,22 @@ test('the device has the controls its TV can offer', async (t) => {
   const android = await added(t, 'android');
   assert.deepEqual(
     android.keys().sort(),
-    [...FIRST, 'turn_on', 'app', ...PLAYER, ...SOUND]
+    [...FIRST, ...HERALD, 'turn_on', 'app', ...PLAYER, ...SOUND]
       .concat(['album', 'artwork', 'duration', 'position'])
       .sort(),
   );
   const lg = await added(t, 'webos');
-  assert.deepEqual(lg.keys().sort(), [...FIRST, 'turn_on', 'app', ...PLAYER, ...SOUND].sort());
+  assert.deepEqual(
+    lg.keys().sort(),
+    [...FIRST, ...HERALD, 'turn_on', 'app', ...PLAYER, ...SOUND].sort(),
+  );
   // The Standard edition of Herald may not listen to the player, only send it keys.
   const standard = await added(t, 'android', ({ make }) => {
     make.tv.notification_listener_supported = false;
     make.tv.volume_set_supported = false;
   });
   assert.deepEqual(
-    standard.keys().filter((key) => !FIRST.includes(key)),
+    standard.keys().filter((key) => ![...FIRST, ...HERALD].includes(key)),
     ['turn_on', 'app', 'playback_state', 'previous', 'next', 'mute'],
   );
 });
