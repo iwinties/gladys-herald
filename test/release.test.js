@@ -50,14 +50,14 @@ test('bumpManifest leaves the image of a sub-container alone', () => {
 
 test('bumpManifest points the sub-containers running its own image at the release', async () => {
   const text = `{
-  "version": "1.0.0",
-  "docker_image": "ghcr.io/me/my-integration:1.0.0",
-  "containers": [
-    { "name": "worker", "docker_image": "ghcr.io/me/my-integration:1.0.0" },
-    { "name": "stale", "docker_image": "ghcr.io/me/my-integration:0.9.0" },
-    { "name": "mqtt", "docker_image": "eclipse-mosquitto:2.0.20" },
-    { "name": "lookalike", "docker_image": "ghcr.io/me/my-integration-db:1.0.0" }
-  ]
+	"version": "1.0.0",
+	"docker_image": "ghcr.io/me/my-integration:1.0.0",
+	"containers": [
+		{ "name": "worker", "docker_image": "ghcr.io/me/my-integration:1.0.0" },
+		{ "name": "stale", "docker_image": "ghcr.io/me/my-integration:0.9.0" },
+		{ "name": "mqtt", "docker_image": "eclipse-mosquitto:2.0.20" },
+		{ "name": "lookalike", "docker_image": "ghcr.io/me/my-integration-db:1.0.0" }
+	]
 }
 `;
   const bumped = bumpManifest(text, '1.1.0', 'ghcr.io/me/my-integration:1.1.0');
