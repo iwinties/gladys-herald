@@ -342,7 +342,7 @@ avez importé ou dessiné. Les thèmes fournis par Herald ne sont pas dans sa li
 ## Herald Pro
 
 Herald Pro débloque les actions marquées Pro, plus de thèmes et plus de modèles à vous. Voir
-[ce qu'il apporte](https://herald.tbrkr.co/#pro). Une clé de foyer l'active sur toutes les
+[ce qu'il apporte](https://herald.tbrkr.co/?ref=gladys#pro). Une clé de foyer l'active sur toutes les
 TV de la maison :
 
 1. Dans l'onglet **Configuration**, ouvrez **Activer Herald Pro** et suivez **Obtenir
@@ -695,3 +695,9 @@ Laissez l'arrêt automatique de la TV s'en charger.
   sauf si la priorité [l'allume](#allumer-la-tv), et en mode Ne pas déranger sauf si elle est
   critique. Une nouvelle
   notification peut aussi attendre que la précédente quitte l'écran.
+
+## Vos retours
+
+Dites-nous comment cela s'est passé dans le
+[sujet Herald du forum Gladys](https://community.gladysassistant.com/t/11788). Les bugs vont dans
+les [issues GitHub](https://github.com/iwinties/gladys-herald/issues).

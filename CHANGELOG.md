@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The documentation ends with where to tell us how it went and where bugs go.
+
 ## [0.3.0] - 2026-12-27
 
 ### Before you update

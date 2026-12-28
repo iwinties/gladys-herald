@@ -319,7 +319,7 @@ the TV. The themes that come with Herald are not in its list.
 ## Herald Pro
 
 Herald Pro unlocks the actions marked Pro, more themes and more designs of your own. See
-[what it brings](https://herald.tbrkr.co/#pro). One household key turns it on for every TV
+[what it brings](https://herald.tbrkr.co/?ref=gladys#pro). One household key turns it on for every TV
 of your home:
 
 1. In the **Configuration** tab, open **Activate Herald Pro** and follow **Get Herald
@@ -648,3 +648,9 @@ the sleep timer of the TV.
   priority [turns it on](#turn-the-tv-on), and in Do Not Disturb unless the priority is
   critical. A new notification can also wait
   for the previous one to leave the screen.
+
+## Feedback
+
+Tell us how it went in the
+[Herald topic on the Gladys forum](https://community.gladysassistant.com/t/11788). Bugs go to
+[GitHub issues](https://github.com/iwinties/gladys-herald/issues).
