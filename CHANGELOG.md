@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.3.1] - 2027-01-02
+
 ### Changed
 
 - Compact integration manifest under the Gladys store size limit.
@@ -89,7 +91,8 @@ Herald since before version 0.11.0 (0.4.0 on Samsung, 0.2.0 on LG) keeps its old
 - Scene triggers: TV button pressed, and TV remote key pressed.
 - TV device: screen, Do Not Disturb, and a speaker for the spoken messages of Gladys.
 
-[Unreleased]: https://github.com/iwinties/gladys-herald/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/iwinties/gladys-herald/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/iwinties/gladys-herald/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/iwinties/gladys-herald/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/iwinties/gladys-herald/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/iwinties/gladys-herald/releases/tag/v0.1.0
