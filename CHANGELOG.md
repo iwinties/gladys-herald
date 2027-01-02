@@ -4,7 +4,8 @@
 
 ### Changed
 
-- The documentation ends with where to tell us how it went and where bugs go.
+- Compact integration manifest under the Gladys store size limit.
+- Added feedback, bug-report, and Herald Pro links to the documentation.
 
 ## [0.3.0] - 2026-12-27
 
